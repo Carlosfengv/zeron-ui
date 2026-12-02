@@ -14,7 +14,9 @@ import { inspectRenderedControls, parseControlCheckArgs } from "../.agents/skill
 
 let browser;
 // Browser process startup/shutdown needs a separate budget from the UI assertions.
-beforeAll(async () => { browser = await chromium.launch({ headless: true }); }, 30000);
+beforeAll(async () => {
+  browser = await chromium.launch({ headless: true, ignoreDefaultArgs: ["--hide-scrollbars"] });
+}, 30000);
 afterAll(async () => { await browser?.close(); }, 30000);
 const svg = '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>';
 const css = '<style>button{display:inline-flex;align-items:center;gap:8px;padding:8px;font:14px/20px Arial;white-space:nowrap}svg{display:block;flex-shrink:0}button>span{display:flex;align-items:center;gap:8px}</style>';
@@ -64,6 +66,72 @@ it("renders fixed, content-sized and link controls at their intended heights", a
     expect(linkButton.minHeight).toBe("0px");
     expect(linkButton.height).toBeGreaterThan(0);
     expect(linkButton.height).toBeLessThan(32);
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
+it("keeps table scroll bounds stable when the hover highlight moves", async () => {
+  const page = await browser.newPage();
+  try {
+    await renderFixture(page, "table-hover-overflow");
+    await page.addStyleTag({
+      content: `
+        html { font-size: 18px; }
+        [data-slot="table-container"] { scrollbar-width: auto; scrollbar-color: auto; }
+        [data-slot="table-container"]::-webkit-scrollbar { width: 15px; height: 15px; }
+        .test-constrained-table { max-height: 140px; }
+      `,
+    });
+    const highlightSelector = '[data-slot="table-hover-highlight"]';
+    const readBounds = locator => locator.evaluate(element => ({
+      clientWidth: element.clientWidth,
+      clientHeight: element.clientHeight,
+      scrollWidth: element.scrollWidth,
+      scrollHeight: element.scrollHeight,
+    }));
+    const expectHighlight = async (container, row) => {
+      const highlight = container.locator(highlightSelector);
+      await highlight.waitFor({ state: "visible" });
+      await expectIndicator(highlight, row);
+      await expect.poll(() => highlight.evaluate(element => getComputedStyle(element).opacity)).toBe("1");
+    };
+
+    const naturalTable = page.getByRole("table", { name: "Natural-height table" });
+    const naturalContainer = naturalTable.locator("..");
+    const naturalBounds = await readBounds(naturalContainer);
+    expect(naturalBounds.clientWidth).toBe(478);
+    expect(naturalBounds.scrollHeight).toBe(naturalBounds.clientHeight);
+    const naturalRow = naturalTable.getByRole("row", { name: "Last row" });
+    await naturalRow.hover();
+    await naturalTable.locator("tr.is-active").waitFor({ state: "attached" });
+    expect(await readBounds(naturalContainer)).toEqual(naturalBounds);
+    await expectHighlight(naturalContainer, naturalRow);
+    expect(await readBounds(naturalContainer)).toEqual(naturalBounds);
+    await page.mouse.move(0, 0);
+    await naturalContainer.locator(highlightSelector).waitFor({ state: "detached" });
+    expect(await readBounds(naturalContainer)).toEqual(naturalBounds);
+
+    const constrainedTable = page.getByRole("table", { name: "Constrained table" });
+    const constrainedContainer = constrainedTable.locator("..");
+    const constrainedBounds = await readBounds(constrainedContainer);
+    expect(constrainedBounds.scrollHeight).toBeGreaterThan(constrainedBounds.clientHeight);
+    expect(constrainedBounds.scrollWidth).toBeGreaterThan(constrainedBounds.clientWidth);
+    const scrollPosition = await constrainedContainer.evaluate(element => {
+      element.scrollTop = element.scrollHeight;
+      element.scrollLeft = element.scrollWidth;
+      return { top: element.scrollTop, left: element.scrollLeft };
+    });
+    expect(scrollPosition.top).toBe(constrainedBounds.scrollHeight - constrainedBounds.clientHeight);
+    expect(scrollPosition.left).toBe(constrainedBounds.scrollWidth - constrainedBounds.clientWidth);
+    const fourthRow = constrainedTable.getByRole("row", { name: "Row 4 Value 4" });
+    const fifthRow = constrainedTable.getByRole("row", { name: "Row 5 Value 5" });
+    await fourthRow.getByRole("cell", { name: "Value 4" }).hover();
+    await expectHighlight(constrainedContainer, fourthRow);
+    expect(await readBounds(constrainedContainer)).toEqual(constrainedBounds);
+    await fifthRow.getByRole("cell", { name: "Value 5" }).hover();
+    await expectHighlight(constrainedContainer, fifthRow);
+    expect(await readBounds(constrainedContainer)).toEqual(constrainedBounds);
   } finally {
     await page.close();
   }

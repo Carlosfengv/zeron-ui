@@ -59,6 +59,12 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
     }, [measureItems, children]);
 
     const activeRect = activeIndex !== null ? itemRects[activeIndex] : null;
+    const highlight = activeRect && {
+      attrX: activeRect.left,
+      attrY: activeRect.top,
+      width: activeRect.width,
+      height: activeRect.height,
+    };
 
     const contextValue = useMemo(
       () => ({ registerItem, activeIndex, variant, size }),
@@ -79,32 +85,26 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
           onMouseMove={handlers.onMouseMove}
           onMouseLeave={handlers.onMouseLeave}
         >
-          {/* Hover background */}
+          {/* SVG paint keeps the animated highlight out of the scrollable layout. */}
           <AnimatePresence>
-            {activeRect && (
-              <motion.div
+            {highlight && (
+              <svg
                 key={sessionRef.current}
-                className="pointer-events-none absolute left-0 top-0 bg-hover"
-                initial={{
-                  opacity: 0,
-                  x: activeRect.left,
-                  y: activeRect.top,
-                  width: activeRect.width,
-                  height: activeRect.height,
-                }}
-                animate={{
-                  opacity: 1,
-                  x: activeRect.left,
-                  y: activeRect.top,
-                  width: activeRect.width,
-                  height: activeRect.height,
-                }}
-                exit={{ opacity: 0, transition: spring.fast.exit }}
-                transition={{
-                  ...spring.fast,
-                  opacity: { duration: spring.fast.duration },
-                }}
-              />
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 size-full overflow-visible"
+              >
+                <motion.rect
+                  data-slot="table-hover-highlight"
+                  className="fill-hover"
+                  initial={{ ...highlight, opacity: 0 }}
+                  animate={{ ...highlight, opacity: 1 }}
+                  exit={{ opacity: 0, transition: spring.fast.exit }}
+                  transition={{
+                    ...spring.fast,
+                    opacity: { duration: spring.fast.duration },
+                  }}
+                />
+              </svg>
             )}
           </AnimatePresence>
 
