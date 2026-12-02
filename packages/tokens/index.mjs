@@ -311,7 +311,7 @@ const tokenData = {
     {
       "name": "primary-action",
       "light": "#0060D2",
-      "dark": "#0060D2",
+      "dark": "#0A66DA",
       "usage": "主要操作的默认填充；默认主题与白色前景配对",
       "classification": {
         "channel": "fill",
@@ -321,7 +321,7 @@ const tokenData = {
     {
       "name": "primary-action-hover",
       "light": "#004DAF",
-      "dark": "#004DAF",
+      "dark": "#1872E6",
       "usage": "主要操作的悬停填充；自定义品牌主题可重新计算",
       "classification": {
         "channel": "fill",
@@ -334,7 +334,7 @@ const tokenData = {
     {
       "name": "primary-action-active",
       "light": "#003B8B",
-      "dark": "#003B8B",
+      "dark": "#0054BF",
       "usage": "主要操作的按下或展开填充；自定义品牌主题可重新计算",
       "classification": {
         "channel": "fill",
@@ -347,7 +347,7 @@ const tokenData = {
     {
       "name": "neutral-action",
       "light": "#00030A",
-      "dark": "#737373",
+      "dark": "#363A45",
       "usage": "中性高强调操作的默认填充",
       "classification": {
         "channel": "fill",
@@ -357,7 +357,7 @@ const tokenData = {
     {
       "name": "neutral-action-hover",
       "light": "#001033",
-      "dark": "#525252",
+      "dark": "#434856",
       "usage": "中性高强调操作的悬停填充",
       "classification": {
         "channel": "fill",
@@ -370,7 +370,7 @@ const tokenData = {
     {
       "name": "neutral-action-active",
       "light": "#001748",
-      "dark": "#404040",
+      "dark": "#2D303A",
       "usage": "中性高强调操作的按下或展开填充",
       "classification": {
         "channel": "fill",
@@ -383,7 +383,7 @@ const tokenData = {
     {
       "name": "destructive-action",
       "light": "#DC2626",
-      "dark": "#DC2626",
+      "dark": "#C81E1E",
       "usage": "危险操作的默认填充",
       "classification": {
         "channel": "fill",
@@ -393,7 +393,7 @@ const tokenData = {
     {
       "name": "destructive-action-hover",
       "light": "#B91C1C",
-      "dark": "#B91C1C",
+      "dark": "#DC2626",
       "usage": "危险操作的悬停填充",
       "classification": {
         "channel": "fill",
@@ -406,11 +406,47 @@ const tokenData = {
     {
       "name": "destructive-action-active",
       "light": "#991B1B",
-      "dark": "#991B1B",
+      "dark": "#A61B1B",
       "usage": "危险操作的按下填充",
       "classification": {
         "channel": "fill",
         "intent": "danger",
+        "variant": {
+          "interaction": "active"
+        }
+      }
+    },
+    {
+      "name": "warning-action",
+      "light": "#F59E0B",
+      "dark": "#F59E0B",
+      "usage": "警告高强调操作的默认填充；与 fg-on-warning-strong 配对",
+      "classification": {
+        "channel": "fill",
+        "intent": "warning"
+      }
+    },
+    {
+      "name": "warning-action-hover",
+      "light": "#D97706",
+      "dark": "#FBBF24",
+      "usage": "警告高强调操作的悬停填充",
+      "classification": {
+        "channel": "fill",
+        "intent": "warning",
+        "variant": {
+          "interaction": "hover"
+        }
+      }
+    },
+    {
+      "name": "warning-action-active",
+      "light": "#C26606",
+      "dark": "#D97706",
+      "usage": "警告高强调操作的按下填充",
+      "classification": {
+        "channel": "fill",
+        "intent": "warning",
         "variant": {
           "interaction": "active"
         }
@@ -521,7 +557,7 @@ const tokenData = {
     {
       "name": "danger-surface-subtle",
       "light": "#FEF2F2",
-      "dark": "#450A0A",
+      "dark": "#2A0F12",
       "usage": "错误、失败和风险状态的最低强调背景；用于大面积状态容器",
       "classification": {
         "channel": "fill",
@@ -531,7 +567,7 @@ const tokenData = {
     {
       "name": "danger-surface",
       "light": "#FEE2E2",
-      "dark": "#991B1B",
+      "dark": "#3B1518",
       "usage": "错误、失败和风险信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -541,7 +577,7 @@ const tokenData = {
     {
       "name": "danger-surface-raised",
       "light": "#FECACA",
-      "dark": "#B91C1C",
+      "dark": "#4F1C21",
       "usage": "错误、失败和风险信息内的次级强调背景；用于嵌套告警内容",
       "classification": {
         "channel": "fill",
@@ -551,7 +587,7 @@ const tokenData = {
     {
       "name": "warning-surface-subtle",
       "light": "#FFFBEB",
-      "dark": "#451A03",
+      "dark": "#291A0A",
       "usage": "警告状态的最低强调背景；用于大面积状态容器",
       "classification": {
         "channel": "fill",
@@ -561,7 +597,7 @@ const tokenData = {
     {
       "name": "warning-surface",
       "light": "#FEF3C7",
-      "dark": "#92400E",
+      "dark": "#38230D",
       "usage": "警告信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -571,7 +607,7 @@ const tokenData = {
     {
       "name": "warning-surface-raised",
       "light": "#FDE68A",
-      "dark": "#B45309",
+      "dark": "#4C3012",
       "usage": "警告信息内的次级强调背景；用于嵌套告警内容",
       "classification": {
         "channel": "fill",
@@ -581,7 +617,7 @@ const tokenData = {
     {
       "name": "success-surface",
       "light": "#EAF8EF",
-      "dark": "#123B25",
+      "dark": "#122D20",
       "usage": "成功、完成和正向结果信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -591,7 +627,7 @@ const tokenData = {
     {
       "name": "info-surface",
       "light": "#DBEAFE",
-      "dark": "#1E40AF",
+      "dark": "#122544",
       "usage": "说明、提示和信息反馈的低强调背景",
       "classification": {
         "channel": "fill",
@@ -601,7 +637,7 @@ const tokenData = {
     {
       "name": "info-surface-raised",
       "light": "#BFDBFE",
-      "dark": "#1D4ED8",
+      "dark": "#1A345E",
       "usage": "说明、提示和信息反馈内的次级强调背景；用于嵌套状态内容",
       "classification": {
         "channel": "fill",
@@ -611,7 +647,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface",
       "light": "#F5F5F5",
-      "dark": "#262626",
+      "dark": "#23252C",
       "usage": "一般状态信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -621,7 +657,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface-raised",
       "light": "#E5E5E5",
-      "dark": "#404040",
+      "dark": "#2E313B",
       "usage": "一般状态信息内的次级强调背景；用于嵌套状态内容",
       "classification": {
         "channel": "fill",
@@ -696,8 +732,8 @@ const tokenData = {
     },
     {
       "name": "input",
-      "light": "#E5E5E5",
-      "dark": "#404040",
+      "light": "rgb(52 57 71 / 0.16)",
+      "dark": "rgb(255 255 255 / 0.12)",
       "usage": "输入和选择控件的静止边界；随主题保持低强调层级",
       "classification": {
         "channel": "boundary",
@@ -706,8 +742,8 @@ const tokenData = {
     },
     {
       "name": "input-hover",
-      "light": "rgb(23 23 23 / 0.24)",
-      "dark": "rgb(245 245 245 / 0.24)",
+      "light": "rgb(52 57 71 / 0.28)",
+      "dark": "rgb(255 255 255 / 0.22)",
       "usage": "输入和选择控件的悬停边界；在静止边界之上提供临时反馈",
       "classification": {
         "channel": "boundary",
@@ -1116,7 +1152,7 @@ const tokenData = {
     {
       "name": "primary-action",
       "light": "#0060D2",
-      "dark": "#0060D2",
+      "dark": "#0A66DA",
       "usage": "主要操作的默认填充；默认主题与白色前景配对",
       "classification": {
         "channel": "fill",
@@ -1126,7 +1162,7 @@ const tokenData = {
     {
       "name": "primary-action-hover",
       "light": "#004DAF",
-      "dark": "#004DAF",
+      "dark": "#1872E6",
       "usage": "主要操作的悬停填充；自定义品牌主题可重新计算",
       "classification": {
         "channel": "fill",
@@ -1139,7 +1175,7 @@ const tokenData = {
     {
       "name": "primary-action-active",
       "light": "#003B8B",
-      "dark": "#003B8B",
+      "dark": "#0054BF",
       "usage": "主要操作的按下或展开填充；自定义品牌主题可重新计算",
       "classification": {
         "channel": "fill",
@@ -1152,7 +1188,7 @@ const tokenData = {
     {
       "name": "neutral-action",
       "light": "#00030A",
-      "dark": "#737373",
+      "dark": "#363A45",
       "usage": "中性高强调操作的默认填充",
       "classification": {
         "channel": "fill",
@@ -1162,7 +1198,7 @@ const tokenData = {
     {
       "name": "neutral-action-hover",
       "light": "#001033",
-      "dark": "#525252",
+      "dark": "#434856",
       "usage": "中性高强调操作的悬停填充",
       "classification": {
         "channel": "fill",
@@ -1175,7 +1211,7 @@ const tokenData = {
     {
       "name": "neutral-action-active",
       "light": "#001748",
-      "dark": "#404040",
+      "dark": "#2D303A",
       "usage": "中性高强调操作的按下或展开填充",
       "classification": {
         "channel": "fill",
@@ -1188,7 +1224,7 @@ const tokenData = {
     {
       "name": "destructive-action",
       "light": "#DC2626",
-      "dark": "#DC2626",
+      "dark": "#C81E1E",
       "usage": "危险操作的默认填充",
       "classification": {
         "channel": "fill",
@@ -1198,7 +1234,7 @@ const tokenData = {
     {
       "name": "destructive-action-hover",
       "light": "#B91C1C",
-      "dark": "#B91C1C",
+      "dark": "#DC2626",
       "usage": "危险操作的悬停填充",
       "classification": {
         "channel": "fill",
@@ -1211,11 +1247,47 @@ const tokenData = {
     {
       "name": "destructive-action-active",
       "light": "#991B1B",
-      "dark": "#991B1B",
+      "dark": "#A61B1B",
       "usage": "危险操作的按下填充",
       "classification": {
         "channel": "fill",
         "intent": "danger",
+        "variant": {
+          "interaction": "active"
+        }
+      }
+    },
+    {
+      "name": "warning-action",
+      "light": "#F59E0B",
+      "dark": "#F59E0B",
+      "usage": "警告高强调操作的默认填充；与 fg-on-warning-strong 配对",
+      "classification": {
+        "channel": "fill",
+        "intent": "warning"
+      }
+    },
+    {
+      "name": "warning-action-hover",
+      "light": "#D97706",
+      "dark": "#FBBF24",
+      "usage": "警告高强调操作的悬停填充",
+      "classification": {
+        "channel": "fill",
+        "intent": "warning",
+        "variant": {
+          "interaction": "hover"
+        }
+      }
+    },
+    {
+      "name": "warning-action-active",
+      "light": "#C26606",
+      "dark": "#D97706",
+      "usage": "警告高强调操作的按下填充",
+      "classification": {
+        "channel": "fill",
+        "intent": "warning",
         "variant": {
           "interaction": "active"
         }
@@ -1326,7 +1398,7 @@ const tokenData = {
     {
       "name": "danger-surface-subtle",
       "light": "#FEF2F2",
-      "dark": "#450A0A",
+      "dark": "#2A0F12",
       "usage": "错误、失败和风险状态的最低强调背景；用于大面积状态容器",
       "classification": {
         "channel": "fill",
@@ -1336,7 +1408,7 @@ const tokenData = {
     {
       "name": "danger-surface",
       "light": "#FEE2E2",
-      "dark": "#991B1B",
+      "dark": "#3B1518",
       "usage": "错误、失败和风险信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -1346,7 +1418,7 @@ const tokenData = {
     {
       "name": "danger-surface-raised",
       "light": "#FECACA",
-      "dark": "#B91C1C",
+      "dark": "#4F1C21",
       "usage": "错误、失败和风险信息内的次级强调背景；用于嵌套告警内容",
       "classification": {
         "channel": "fill",
@@ -1356,7 +1428,7 @@ const tokenData = {
     {
       "name": "warning-surface-subtle",
       "light": "#FFFBEB",
-      "dark": "#451A03",
+      "dark": "#291A0A",
       "usage": "警告状态的最低强调背景；用于大面积状态容器",
       "classification": {
         "channel": "fill",
@@ -1366,7 +1438,7 @@ const tokenData = {
     {
       "name": "warning-surface",
       "light": "#FEF3C7",
-      "dark": "#92400E",
+      "dark": "#38230D",
       "usage": "警告信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -1376,7 +1448,7 @@ const tokenData = {
     {
       "name": "warning-surface-raised",
       "light": "#FDE68A",
-      "dark": "#B45309",
+      "dark": "#4C3012",
       "usage": "警告信息内的次级强调背景；用于嵌套告警内容",
       "classification": {
         "channel": "fill",
@@ -1386,7 +1458,7 @@ const tokenData = {
     {
       "name": "success-surface",
       "light": "#EAF8EF",
-      "dark": "#123B25",
+      "dark": "#122D20",
       "usage": "成功、完成和正向结果信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -1396,7 +1468,7 @@ const tokenData = {
     {
       "name": "info-surface",
       "light": "#DBEAFE",
-      "dark": "#1E40AF",
+      "dark": "#122544",
       "usage": "说明、提示和信息反馈的低强调背景",
       "classification": {
         "channel": "fill",
@@ -1406,7 +1478,7 @@ const tokenData = {
     {
       "name": "info-surface-raised",
       "light": "#BFDBFE",
-      "dark": "#1D4ED8",
+      "dark": "#1A345E",
       "usage": "说明、提示和信息反馈内的次级强调背景；用于嵌套状态内容",
       "classification": {
         "channel": "fill",
@@ -1416,7 +1488,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface",
       "light": "#F5F5F5",
-      "dark": "#262626",
+      "dark": "#23252C",
       "usage": "一般状态信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -1426,7 +1498,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface-raised",
       "light": "#E5E5E5",
-      "dark": "#404040",
+      "dark": "#2E313B",
       "usage": "一般状态信息内的次级强调背景；用于嵌套状态内容",
       "classification": {
         "channel": "fill",
@@ -1503,8 +1575,8 @@ const tokenData = {
     },
     {
       "name": "input",
-      "light": "#E5E5E5",
-      "dark": "#404040",
+      "light": "rgb(52 57 71 / 0.16)",
+      "dark": "rgb(255 255 255 / 0.12)",
       "usage": "输入和选择控件的静止边界；随主题保持低强调层级",
       "classification": {
         "channel": "boundary",
@@ -1513,8 +1585,8 @@ const tokenData = {
     },
     {
       "name": "input-hover",
-      "light": "rgb(23 23 23 / 0.24)",
-      "dark": "rgb(245 245 245 / 0.24)",
+      "light": "rgb(52 57 71 / 0.28)",
+      "dark": "rgb(255 255 255 / 0.22)",
       "usage": "输入和选择控件的悬停边界；在静止边界之上提供临时反馈",
       "classification": {
         "channel": "boundary",
@@ -1675,8 +1747,8 @@ const tokenData = {
     {
       "name": "alert-info-surface",
       "light": "#DBEAFE",
-      "dark": "#0C2846",
-      "usage": "Alert 信息状态的背景；浅色使用色板 100，深色使用色板 950",
+      "dark": "#122544",
+      "usage": "Alert 信息状态的背景；浅色使用色板 100，深色与 info-surface 保持一致",
       "classification": {
         "channel": "component",
         "intent": "info"
@@ -1685,8 +1757,8 @@ const tokenData = {
     {
       "name": "alert-warning-surface",
       "light": "#FEF3C7",
-      "dark": "#451A03",
-      "usage": "Alert 警告状态的背景；浅色使用色板 100，深色使用色板 950",
+      "dark": "#38230D",
+      "usage": "Alert 警告状态的背景；浅色使用色板 100，深色与 warning-surface 保持一致",
       "classification": {
         "channel": "component",
         "intent": "warning"
@@ -1695,8 +1767,8 @@ const tokenData = {
     {
       "name": "alert-danger-surface",
       "light": "#FEE2E2",
-      "dark": "#450A0A",
-      "usage": "Alert 错误状态的背景；浅色使用色板 100，深色使用色板 950",
+      "dark": "#3B1518",
+      "usage": "Alert 错误状态的背景；浅色使用色板 100，深色与 danger-surface 保持一致",
       "classification": {
         "channel": "component",
         "intent": "danger"
@@ -1706,7 +1778,7 @@ const tokenData = {
       "name": "card-background",
       "utility": "card",
       "light": "#FFFFFF",
-      "dark": "#292929",
+      "dark": "#1C1D22",
       "usage": "Card 与卡片式资源项的默认背景填充",
       "classification": {
         "channel": "component",
@@ -1788,7 +1860,7 @@ const tokenData = {
     {
       "name": "base",
       "light": "#F6F8FB",
-      "dark": "#1B1B1B",
+      "dark": "#141518",
       "usage": "应用的最低承载面；用于页面和应用画布",
       "classification": {
         "channel": "surface",
@@ -1798,8 +1870,8 @@ const tokenData = {
     {
       "name": "raised",
       "light": "#F0F3F8",
-      "dark": "#292929",
-      "usage": "相对基底轻微抬升；用于工具区和低强调容器",
+      "dark": "#1C1D22",
+      "usage": "相对基底轻微抬升；用于工具区、卡片和低强调容器",
       "classification": {
         "channel": "surface",
         "intent": "neutral"
@@ -1808,7 +1880,7 @@ const tokenData = {
     {
       "name": "floating",
       "light": "#FFFFFF",
-      "dark": "#1F1F1F",
+      "dark": "#23252C",
       "usage": "脱离普通文档流；用于菜单、下拉菜单和弹出框",
       "classification": {
         "channel": "surface",
@@ -1818,7 +1890,7 @@ const tokenData = {
     {
       "name": "overlay",
       "light": "#FFFFFF",
-      "dark": "#292929",
+      "dark": "#282A33",
       "usage": "位于遮罩或主要内容之上；用于对话框、抽屉和侧滑面板",
       "classification": {
         "channel": "surface",
@@ -1828,7 +1900,7 @@ const tokenData = {
     {
       "name": "top",
       "light": "#FFFFFF",
-      "dark": "#404040",
+      "dark": "#313440",
       "usage": "最高临时承载面；用于模态框内的下拉菜单和工具提示",
       "classification": {
         "channel": "surface",
@@ -1851,30 +1923,38 @@ const tokenData = {
     },
     {
       "name": "raised",
-      "light": "0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color)",
-      "dark": "inset 0 1px 0 0 var(--dm-hi-base), inset 0 0 0 1px var(--dm-ring-base), 0 1px 1px -0.5px var(--dm-drop)",
+      "light": "0 0 0 0.5px rgb(52 57 71 / 0.12), 0 1px 2px -0.5px rgb(0 0 0 / 0.05)",
+      "dark": "inset 0 0.5px 0 0 var(--dm-hi-base), inset 0 0 0 0.5px var(--dm-ring-base), 0 1px 2px 0 var(--dm-drop)",
       "usage": "低高度容器的轻微边缘分离"
     },
     {
       "name": "floating-drop",
-      "light": "0 1px 1px -0.5px var(--shadow-color), 0 3px 3px -1.5px var(--shadow-color)",
-      "dark": "0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop)",
+      "light": "0 1px 2px -0.5px rgb(0 0 0 / 0.05), 0 4px 10px -2px rgb(0 0 0 / 0.06)",
+      "dark": "0 4px 12px -2px var(--dm-drop), 0 10px 24px -6px rgb(0 0 0 / 0.32)",
       "usage": "已使用明确边框的菜单、下拉菜单和弹出框的纯投影"
     },
     {
       "name": "floating",
-      "light": "0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color), 0 3px 3px -1.5px var(--shadow-color)",
-      "dark": "inset 0 1px 0 0 var(--dm-hi-mid), inset 0 0 0 1px var(--dm-ring-base), 0 0 0 1px rgba(0,0,0,0.12), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop)",
+      "light": "0 0 0 0.5px rgb(52 57 71 / 0.12), 0 1px 2px -0.5px rgb(0 0 0 / 0.05), 0 4px 10px -2px rgb(0 0 0 / 0.06)",
+      "dark": "inset 0 0.5px 0 0 var(--dm-hi-mid), inset 0 0 0 0.5px var(--dm-ring-base), 0 4px 12px -2px var(--dm-drop), 0 10px 24px -6px rgb(0 0 0 / 0.32)",
       "usage": "菜单、下拉菜单、弹出框等临时浮层"
     },
     {
       "name": "overlay",
-      "light": "0 0 0 1px var(--shadow-color), 0 1px 1px -0.5px var(--shadow-color), 0 3px 3px -1.5px var(--shadow-color), 0 6px 6px -3px var(--shadow-color), 0 12px 12px -6px var(--shadow-color)",
-      "dark": "inset 0 1px 0 0 var(--dm-hi-high), inset 0 0 0 1px var(--dm-ring-mid), 0 0 0 1px rgba(0,0,0,0.16), 0 1px 1px -0.5px var(--dm-drop), 0 3px 3px -1.5px var(--dm-drop), 0 6px 6px -3px var(--dm-drop), 0 12px 12px -6px var(--dm-drop)",
+      "light": "0 0 0 0.5px rgb(52 57 71 / 0.12), 0 1px 2px -0.5px rgb(0 0 0 / 0.05), 0 4px 10px -2px rgb(0 0 0 / 0.06), 0 12px 24px -6px rgb(0 0 0 / 0.07), 0 22px 40px -12px rgb(0 0 0 / 0.08)",
+      "dark": "inset 0 0.5px 0 0 var(--dm-hi-high), inset 0 0 0 0.5px var(--dm-ring-mid), 0 12px 32px -4px rgb(0 0 0 / 0.48), 0 24px 48px -12px rgb(0 0 0 / 0.42)",
       "usage": "对话框、抽屉、侧滑面板等模态承载面"
     }
   ],
   "typography": [
+    {
+      "name": "micro",
+      "size": "0.6875rem",
+      "px": 11,
+      "lineHeight": "1rem",
+      "linePx": 16,
+      "usage": "键帽、微标签和分组眉标"
+    },
     {
       "name": "label",
       "size": "0.75rem",
@@ -1882,6 +1962,14 @@ const tokenData = {
       "lineHeight": "1rem",
       "linePx": 16,
       "usage": "紧凑控件标签和徽标"
+    },
+    {
+      "name": "ui",
+      "size": "0.8125rem",
+      "px": 13,
+      "lineHeight": "1.125rem",
+      "linePx": 18,
+      "usage": "高密度桌面工作台导航、列表与紧凑控件"
     },
     {
       "name": "code",
@@ -1898,6 +1986,14 @@ const tokenData = {
       "lineHeight": "1.25rem",
       "linePx": 20,
       "usage": "默认正文"
+    },
+    {
+      "name": "subtitle",
+      "size": "0.9375rem",
+      "px": 15,
+      "lineHeight": "1.375rem",
+      "linePx": 22,
+      "usage": "对话框、卡片与分区副标题"
     },
     {
       "name": "title",

@@ -19,7 +19,14 @@ export const borderWidthClasses = borderWidthTokens.flatMap(({ name }) => [
   ...["x", "y", "s", "e", "t", "r", "b", "l"].map((side) => `border-${side}-${name}`),
 ]);
 // These are selectors consumed by component/Shadow DOM CSS, not Tailwind utilities.
-export const stateMarkerClasses = ["is-active", "zeron-code-block"];
+export const stateMarkerClasses = [
+  "is-active",
+  "zeron-code-block",
+  "concentric-lg",
+  "concentric-xl",
+  "concentric-2xl",
+  "rounded-concentric",
+];
 export const restyleCategories = [
   "layout",
   "spacing",
@@ -34,6 +41,8 @@ export const generatedUtilityClasses = [
   "z-*",
   "h-control-*",
   "min-h-control-*",
+  "concentric-*",
+  "rounded-concentric",
   "scroll-fade",
   "scroll-fade-x",
   "scrollbar-hide",
