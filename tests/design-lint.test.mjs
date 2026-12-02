@@ -179,9 +179,9 @@ describe("Zeron design lint", () => {
     expect(found[0].message).toContain("hover:flex");
   });
 
-  it("accepts generated typography, shadow, hairline, and motion utilities", async () => {
+  it("accepts generated shadow, hairline, radius, and motion utilities", async () => {
     expect(await messages(`
-      export const Page = () => <div className="border-hairline border-border shadow-floating transition-opacity duration-moderate animate-in fade-in" />;
+      export const Page = () => <div className="border-hairline border-border shadow-floating concentric-xl rounded-concentric transition-opacity duration-moderate animate-in fade-in" />;
     `, { unknown: true })).toEqual([]);
   });
 

@@ -19,9 +19,8 @@ export const borderWidthClasses = borderWidthTokens.flatMap(({ name }) => [
   ...["x", "y", "s", "e", "t", "r", "b", "l"].map((side) => `border-${side}-${name}`),
 ]);
 // These are selectors consumed by component/Shadow DOM CSS, not Tailwind utilities.
-export const stateMarkerClasses = [
-  "is-active",
-  "zeron-code-block",
+export const stateMarkerClasses = ["is-active", "zeron-code-block"];
+const concentricRadiusClasses = [
   "concentric-lg",
   "concentric-xl",
   "concentric-2xl",
@@ -41,8 +40,7 @@ export const generatedUtilityClasses = [
   "z-*",
   "h-control-*",
   "min-h-control-*",
-  "concentric-*",
-  "rounded-concentric",
+  ...concentricRadiusClasses,
   "scroll-fade",
   "scroll-fade-x",
   "scrollbar-hide",
@@ -152,7 +150,7 @@ export function createZeronConfig({
           { allow: [...typographyClasses, ...shadowClasses, ...borderWidthClasses] },
         ],
         "shadcn/no-arbitrary-values": ["error", { allow: ["layout"] }],
-        "shadcn/no-unknown-classes": ["error", { allow: stateMarkerClasses }],
+        "shadcn/no-unknown-classes": ["error", { allow: [...stateMarkerClasses, ...concentricRadiusClasses] }],
         // Dynamic style props and class forwarding are common in Zeron's
         // motion and layout components. Audit these separately first.
         "shadcn/no-inline-styles": strict ? "error" : "off",

@@ -73,19 +73,19 @@ export async function verifyConsumerStyles({ consumer, framework, phase }) {
     for (const mode of ["light", "dark"]) {
       await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), mode === "dark");
       const foreground = mode === "light" ? "rgb(0, 3, 10)" : "rgb(249, 249, 249)";
-      await expect(page.locator("body")).toHaveCSS("background-color", mode === "light" ? "rgb(246, 248, 251)" : "rgb(27, 27, 27)");
+      await expect(page.locator("body")).toHaveCSS("background-color", mode === "light" ? "rgb(246, 248, 251)" : "rgb(20, 21, 24)");
       await expect(page.locator("body")).toHaveCSS("color", foreground);
       if (phase === "components") {
         const button = page.getByRole("button", { name: "Save changes", exact: true });
         await expect(button).toHaveCSS("height", "32px");
         await expect(button).toHaveCSS("border-radius", "8px");
         await expect(button).toHaveCSS("color", "rgb(255, 255, 255)");
-        await expect(button.locator('[data-slot="button-background"]')).toHaveCSS("background-color", "rgb(0, 96, 210)");
+        await expect(button.locator('[data-slot="button-background"]')).toHaveCSS("background-color", mode === "light" ? "rgb(0, 96, 210)" : "rgb(10, 102, 218)");
         await expect(page.getByRole("textbox", { name: "Name" })).toHaveCSS("height", "32px");
         await expect(page.getByRole("textbox", { name: "Name" })).toHaveCSS("border-radius", "8px");
         await expect(page.getByRole("textbox", { name: "Name" })).toHaveCSS("color", foreground);
         await expect(page.locator('[data-slot="card"]')).toHaveCSS("border-radius", "12px");
-        await expect(page.locator('[data-slot="card"]')).toHaveCSS("background-color", mode === "light" ? "rgb(255, 255, 255)" : "rgb(41, 41, 41)");
+        await expect(page.locator('[data-slot="card"]')).toHaveCSS("background-color", mode === "light" ? "rgb(255, 255, 255)" : "rgb(28, 29, 34)");
         for (const width of [390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           await page.evaluate(() => document.fonts.ready);
@@ -126,7 +126,7 @@ export async function verifyConsumerStyles({ consumer, framework, phase }) {
       const dialog = page.getByRole("dialog", { name: "Styled dialog" });
       await expect(dialog).toBeVisible();
       await expect(dialog).toHaveCSS("border-radius", "12px");
-      await expect(dialog).toHaveCSS("background-color", "rgb(41, 41, 41)");
+      await expect(dialog).toHaveCSS("background-color", "rgb(40, 42, 51)");
       await expect(dialog).toHaveCSS("position", "fixed");
       await expect(dialog).toHaveCSS("z-index", "50");
       await expect(dialog).not.toHaveCSS("box-shadow", "none");

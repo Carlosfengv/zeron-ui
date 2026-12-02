@@ -27,14 +27,6 @@ const toneClasses: Record<InlineNoticeTone, string> = {
   danger: "bg-danger-surface text-fg-danger",
 };
 
-const defaultBadgeLabels: Record<InlineNoticeTone, string> = {
-  neutral: "Notice",
-  info: "Info",
-  success: "Success",
-  warning: "Warning",
-  danger: "Error",
-};
-
 function isBadgeElement(node: ReactNode): boolean {
   return isValidElement<{ "data-slot"?: string }>(node) &&
     (node.type === Badge || node.props["data-slot"] === "badge");
@@ -51,9 +43,9 @@ function hasBadgeChild(children: ReactNode): boolean {
 
 type InlineNoticeBaseProps = ComponentPropsWithoutRef<"span"> & {
   /**
-   * Optional status badge label or custom `<Badge>` element.
+   * Optional localized status label or custom `<Badge>` element.
    * A Badge child takes precedence. When neither is provided, the notice
-   * renders a semantic status badge automatically. Pass null to omit it.
+   * renders a decorative status dot. Pass null to omit it.
    */
   badge?: ReactNode;
 };
@@ -79,27 +71,28 @@ export type InlineNoticeProps = InlineNoticeBaseProps &
  * A compact, composable notice that sits inside prose, rows, and other tight layouts.
  *
  * Pass a Badge child or the badge prop to supply a custom status label.
- * The default status badge is derived from the notice tone.
+ * The default badge shows a decorative dot using the notice tone.
  * Intentionally silent to assistive technology; consumers opt into live-region semantics.
  */
 const InlineNotice = forwardRef<HTMLSpanElement, InlineNoticeProps>(
   ({ variant = "subtle", tone, badge, children, className, ...props }, ref) => {
     const isEmphasized = variant === "emphasized";
     const resolvedStatus: InlineNoticeTone = tone ?? "neutral";
+    const automaticBadge = badge === undefined;
     const badgeVariant = isEmphasized ? "strong" : "solid";
-    const badgeContent = badge === undefined ? defaultBadgeLabels[resolvedStatus] : badge;
 
     const leadingBadge =
-      hasBadgeChild(children) || badgeContent == null || typeof badgeContent === "boolean"
+      hasBadgeChild(children) || badge === null || typeof badge === "boolean"
         ? null
-        : isBadgeElement(badgeContent) ? badgeContent : (
+        : isBadgeElement(badge) ? badge : (
           <Badge
+            aria-hidden={automaticBadge || undefined}
             size="sm"
-            variant={badgeVariant}
+            variant={automaticBadge ? "dot" : badgeVariant}
             status={resolvedStatus}
             className="shrink-0"
           >
-            {badgeContent}
+            {badge}
           </Badge>
         );
 

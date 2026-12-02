@@ -66,8 +66,11 @@ describe("shared feedback primitives", () => {
     expect(screen.getByText(/Refreshing previous results/)).toBeTruthy();
     expect(container.querySelector(".animate-spin")?.classList.contains("motion-reduce:animate-none")).toBe(true);
     expect(container.querySelector("[data-slot=inline-notice-content]")?.classList.contains("break-words")).toBe(true);
-    expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
-    expect(container.querySelector("[data-slot=badge]")?.getAttribute("data-status")).toBe("info");
+    const badge = container.querySelector("[data-slot=badge]");
+    expect(badge?.getAttribute("data-status")).toBe("info");
+    expect(badge?.getAttribute("aria-hidden")).toBe("true");
+    expect(badge?.querySelector("[data-slot=badge-marker]")).toBeTruthy();
+    expect(container.textContent).toBe("Refreshing previous results with a long explanation");
     expect(screen.queryByRole("status")).toBeNull();
   });
   it("renders a single status badge from the badge prop or an explicit child", () => {
