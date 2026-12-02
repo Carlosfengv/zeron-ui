@@ -72,7 +72,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
           data-slot="table-container"
           className={cn(
             "relative",
-            variant === "bordered" && "max-w-full overflow-x-auto rounded-md border border-border",
+            variant === "bordered" && "max-w-full overflow-x-auto rounded-xl border border-border",
             containerClassName
           )}
           onMouseEnter={handlers.onMouseEnter}
@@ -84,18 +84,18 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
             {activeRect && (
               <motion.div
                 key={sessionRef.current}
-                className="absolute bg-hover pointer-events-none"
+                className="pointer-events-none absolute left-0 top-0 bg-hover"
                 initial={{
                   opacity: 0,
-                  top: activeRect.top,
-                  left: activeRect.left,
+                  x: activeRect.left,
+                  y: activeRect.top,
                   width: activeRect.width,
                   height: activeRect.height,
                 }}
                 animate={{
                   opacity: 1,
-                  top: activeRect.top,
-                  left: activeRect.left,
+                  x: activeRect.left,
+                  y: activeRect.top,
                   width: activeRect.width,
                   height: activeRect.height,
                 }}
@@ -112,7 +112,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
             ref={ref}
             data-slot="table"
             className={cn(
-              "w-full border-collapse",
+              "w-full border-collapse tabular-nums",
               size === "sm" ? "text-label" : "text-body",
               variant === "bordered" && "text-left",
               className

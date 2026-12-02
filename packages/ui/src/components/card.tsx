@@ -54,6 +54,7 @@ interface CardGroupContextValue {
   /** Inner hairline dividers are drawn between adjacent cards. */
   divided: boolean;
   outlined: boolean;
+  proximityHover: boolean;
 }
 
 const CardGroupContext = createContext<CardGroupContextValue | null>(null);
@@ -162,6 +163,7 @@ const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
         separated,
         divided,
         outlined,
+        proximityHover,
       }),
       [
         registerItem,
@@ -173,11 +175,12 @@ const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
         separated,
         divided,
         outlined,
+        proximityHover,
       ]
     );
 
     const activeRect =
-      proximityHover && activeIndex !== null ? itemRects[activeIndex] : null;
+      proximityHover && !separated && activeIndex !== null ? itemRects[activeIndex] : null;
 
     return (
       <CardGroupContext.Provider value={contextValue}>
@@ -194,6 +197,7 @@ const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
           data-orientation={orientation}
           className={cn(
             "relative grid",
+            !separated && "bg-card rounded-xl",
             // A shared frame clips the highlight + dividers to its rounded
             // corners; separated tiles clip themselves.
             outlined && !separated && `border border-border-subtle overflow-hidden rounded-xl`,
@@ -204,29 +208,30 @@ const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
             gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(0, 1fr))`,
             ...style,
           }}
-          onMouseEnter={proximityHover ? handlers.onMouseEnter : undefined}
-          onMouseMove={proximityHover ? handlers.onMouseMove : undefined}
-          onMouseLeave={proximityHover ? handlers.onMouseLeave : undefined}
+          onMouseEnter={proximityHover && !separated ? handlers.onMouseEnter : undefined}
+          onMouseMove={proximityHover && !separated ? handlers.onMouseMove : undefined}
+          onMouseLeave={proximityHover && !separated ? handlers.onMouseLeave : undefined}
         >
-          {/* Proximity highlight — a single magnetic layer that springs to the
-              card nearest the cursor, previewing where a click will land. */}
+          {/* Proximity highlight — for seamless (non-separated) groups only,
+              so the sliding layer never crosses or flashes inside a gap between
+              separated cards. */}
           <AnimatePresence>
             {activeRect && (
               <motion.div
                 key={sessionRef.current}
                 aria-hidden
-                className={cn("absolute bg-hover pointer-events-none z-base", "rounded-xl")}
+                className={cn("pointer-events-none absolute left-0 top-0 z-base bg-hover", "rounded-xl")}
                 initial={{
                   opacity: 0,
-                  top: activeRect.top,
-                  left: activeRect.left,
+                  x: activeRect.left,
+                  y: activeRect.top,
                   width: activeRect.width,
                   height: activeRect.height,
                 }}
                 animate={{
                   opacity: 1,
-                  top: activeRect.top,
-                  left: activeRect.left,
+                  x: activeRect.left,
+                  y: activeRect.top,
                   width: activeRect.width,
                   height: activeRect.height,
                 }}
@@ -444,6 +449,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
           aria-disabled={disabled || undefined}
           className={cn(
             "group/card relative z-content min-w-0 min-h-[60px] bg-card",
+            group && !separated && "bg-transparent",
             inlineImage
               ? // Image on the left; the text + actions ride in a centred
                 // column beside it (see the wrapper in the body below).
@@ -460,6 +466,12 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
           )}
           {...props}
         >
+          {group && separated && group.proximityHover && !disabled && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-underlay rounded-[inherit] bg-hover opacity-0 transition-opacity duration-fast group-hover/card:opacity-100"
+            />
+          )}
           {/* Persistent selected fill + dividers sit behind the static content
               (z-underlay); the stretched overlay (z-raised) sits above content so the
               whole card is clickable, and actions/dismiss (z-action) rise above the

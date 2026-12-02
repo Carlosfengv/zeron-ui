@@ -67,7 +67,7 @@ const AppShellSidebar = forwardRef<HTMLDivElement, AppShellSidebarProps>(
         width !== undefined && "[&:has(>_[data-slot=sidebar][data-collapsible=offcanvas][data-state=collapsed])]:w-0",
         className
       )}
-      style={{ "--app-shell-sidebar-width": width ?? "260px", ...style } as CSSProperties}
+      style={{ "--app-shell-sidebar-width": width ?? "240px", ...style } as CSSProperties}
       {...props}
     />
   )
