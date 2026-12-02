@@ -603,6 +603,14 @@ describe("semantic token generation", () => {
     expect(read("app/app-providers.tsx")).not.toContain("ShapeProvider");
   });
 
+  it("compiles the concentric radius utility for a child selector", async () => {
+    const { build } = await compile(`${renderTokenPackageCss()}\n@tailwind utilities;`);
+    const css = build(["[&>[data-slot=badge]]:rounded-concentric"]);
+
+    expect(css).toContain("&>[data-slot=badge]");
+    expect(css).toContain(`&>[data-slot=badge] {\n    border-radius: ${registryCssVars().theme["radius-concentric"]};`);
+  });
+
   it("keeps the semantic token documentation in sync", () => {
     const documentationPath = join(ROOT, "SEMANTIC-TOKENS.md");
     if (existsSync(documentationPath)) {
