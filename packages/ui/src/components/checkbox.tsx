@@ -30,11 +30,11 @@ function Checkbox({
     <CheckboxPrimitive.Root
       checked={checked === "indeterminate" ? false : checked}
       className={cn(
-        "peer relative inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-input bg-transparent p-0 text-fg-on-brand outline-none transition-[border-color,background-color,box-shadow,opacity,transform] duration-moderate active:scale-[.92] motion-reduce:active:scale-100",
+        "peer relative inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-sm border border-input bg-surface-floating p-0 text-fg-on-brand shadow-control outline-none transition-[border-color,background-color,box-shadow,opacity,transform] duration-fast active:scale-[.92] motion-reduce:active:scale-100",
         "data-unchecked:hover:border-input-hover",
         "data-checked:border-brand data-checked:bg-brand data-indeterminate:border-brand data-indeterminate:bg-brand",
         "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base",
-        "aria-invalid:border-danger-border aria-invalid:ring-1 aria-invalid:ring-danger-border/30 aria-invalid:focus-visible:outline-1 aria-invalid:focus-visible:outline-focus-ring aria-invalid:focus-visible:outline-offset-2",
+        "aria-invalid:border-danger-border aria-invalid:focus-visible:ring-danger-border",
         "data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className
       )}
@@ -43,7 +43,7 @@ function Checkbox({
       {...props}
     >
       <CheckboxPrimitive.Indicator
-        className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center text-current transition-[opacity,transform,filter] duration-moderate data-starting-style:scale-50 data-starting-style:opacity-0 data-ending-style:scale-50 data-ending-style:opacity-0 data-ending-style:blur-[4px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center text-current transition-[opacity,transform] duration-fast data-starting-style:scale-75 data-starting-style:opacity-0 data-ending-style:scale-75 data-ending-style:opacity-0"
         data-slot="checkbox-indicator"
       >
         <motion.svg
@@ -64,9 +64,8 @@ function Checkbox({
               reduceMotion
                 ? { duration: 0 }
                 : {
-                    duration: isIndeterminate ? 0.2 : 0.3,
+                    duration: 0.12,
                     ease: "easeOut",
-                    delay: 0.04,
                   }
             }
           />

@@ -44,7 +44,7 @@ const FieldLabel = forwardRef<HTMLLabelElement, FieldLabelProps>(
     <FieldPrimitive.Label
       ref={ref}
       className={cn(
-        "px-1.5 text-body font-medium text-fg-muted data-disabled:cursor-not-allowed",
+        "px-0 text-label font-medium text-fg-default data-disabled:cursor-not-allowed",
         className
       )}
       data-slot="field-label"
@@ -59,7 +59,7 @@ const FieldDescription = forwardRef<HTMLDivElement, FieldDescriptionProps>(
   ({ className, ...props }, ref) => (
     <FieldPrimitive.Description
       ref={ref}
-      className={cn("px-1.5 text-label text-fg-subtle", className)}
+      className={cn("px-0 text-label text-fg-subtle", className)}
       data-slot="field-description"
       {...props}
     />
@@ -73,7 +73,7 @@ const FieldError = forwardRef<HTMLDivElement, FieldErrorProps>(
     <FieldPrimitive.Error
       ref={ref}
       className={cn(
-        "px-3 text-label font-medium text-fg-danger transition-[opacity,transform] duration-moderate data-starting-style:-translate-y-0.5 data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:opacity-0",
+        "px-0 text-label font-medium text-fg-danger transition-[opacity,transform] duration-moderate data-starting-style:-translate-y-0.5 data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:opacity-0",
         className
       )}
       data-slot="field-error"
@@ -130,7 +130,7 @@ const FieldsetLegend = forwardRef<HTMLDivElement, FieldsetLegendProps>(
   ({ className, ...props }, ref) => (
     <FieldsetPrimitive.Legend
       ref={ref}
-      className={cn("px-1.5 text-body font-medium text-fg-muted", className)}
+      className={cn("px-0 text-label font-medium text-fg-default", className)}
       data-slot="fieldset-legend"
       {...props}
     />
