@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
 import { useThemeContext } from "@zeron/ui/system/theme-context";
 import { useIcon } from "@zeron/icons/context";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@zeron/ui/accordion";
@@ -14,6 +15,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardGroup, CardHeader, 
 import { Checkbox } from "@zeron/ui/checkbox";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@zeron/ui/command";
 import { Container, ContainerBody, ContainerFooter, ContainerHeader } from "@zeron/ui/container";
+import { DataGrid, useDataGrid } from "@zeron/ui/data-grid";
+import { DataTable, DataTableColumnHeader, DataTableToolbar, useDataTable } from "@zeron/ui/data-table";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@zeron/ui/dialog";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@zeron/ui/dropdown";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, Fieldset, FieldsetLegend } from "@zeron/ui/field";
@@ -59,6 +62,189 @@ const BADGE_SIZES = ["sm", "md", "lg"] as const;
 const TABS_VARIANTS: TabsVariant[] = ["pill", "segment", "underline"];
 const TABS_COLORS: TabsColor[] = ["default", "brand", "neutral"];
 const NOTICE_TONES: InlineNoticeTone[] = ["neutral", "info", "success", "warning", "danger"];
+
+interface ServiceRow {
+  id: string;
+  name: string;
+  status: BadgeStatus;
+  p99: string;
+  rpm: string;
+}
+
+const SERVICE_ROWS: ServiceRow[] = [
+  { id: "svc-1", name: "api-gateway", status: "success", p99: "18.4 ms", rpm: "42,810" },
+  { id: "svc-2", name: "auth-worker", status: "info", p99: "24.1 ms", rpm: "15,204" },
+  { id: "svc-3", name: "billing-sync", status: "warning", p99: "142.8 ms", rpm: "1,908" },
+  { id: "svc-4", name: "webhook-relay", status: "danger", p99: "612.0 ms", rpm: "412" },
+];
+
+function KitchenSinkDataTable() {
+  const columns = useMemo<ColumnDef<ServiceRow>[]>(
+    () => [
+      {
+        id: "select",
+        header: ({ table }) => (
+          <Checkbox
+            aria-label="Select all rows"
+            checked={table.getIsAllPageRowsSelected()}
+            indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
+            onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked)}
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            aria-label={`Select ${row.original.name}`}
+            checked={row.getIsSelected()}
+            onCheckedChange={(checked) => row.toggleSelected(checked)}
+          />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+        size: 40,
+      },
+      {
+        accessorKey: "name",
+        header: ({ column }) => <DataTableColumnHeader column={column} label="Service" />,
+        cell: ({ row }) => <span className="font-medium text-fg-default">{row.original.name}</span>,
+        meta: { label: "Service", placeholder: "Filter services...", variant: "text" },
+      },
+      {
+        accessorKey: "status",
+        header: ({ column }) => <DataTableColumnHeader column={column} label="Status" />,
+        cell: ({ row }) => <Badge size="sm" status={row.original.status}>{row.original.status}</Badge>,
+        filterFn: (row, id, value: string[]) => !value?.length || value.includes(row.getValue(id)),
+        meta: {
+          label: "Status",
+          variant: "multiSelect",
+          options: [
+            { label: "success", value: "success" },
+            { label: "info", value: "info" },
+            { label: "warning", value: "warning" },
+            { label: "danger", value: "danger" },
+          ],
+        },
+      },
+      {
+        accessorKey: "p99",
+        header: ({ column }) => <DataTableColumnHeader column={column} label="P99 Latency" />,
+        cell: ({ row }) => row.original.p99,
+        meta: { label: "P99 Latency" },
+      },
+      {
+        accessorKey: "rpm",
+        header: ({ column }) => <DataTableColumnHeader column={column} label="Requests / min" />,
+        cell: ({ row }) => <span className="text-fg-default">{row.original.rpm}</span>,
+        meta: { label: "Requests / min" },
+      },
+    ],
+    []
+  );
+
+  const { table } = useDataTable({
+    data: SERVICE_ROWS,
+    columns,
+    initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
+  });
+
+  return (
+    <DataTable table={table}>
+      <DataTableToolbar table={table} />
+    </DataTable>
+  );
+}
+
+interface GridServiceRow {
+  id: string;
+  name: string;
+  status: string;
+  p99Ms: number;
+  healthy: boolean;
+  updatedAt: string;
+}
+
+const INITIAL_GRID_ROWS: GridServiceRow[] = [
+  { id: "grid-1", name: "api-gateway", status: "healthy", p99Ms: 18.4, healthy: true, updatedAt: "2026-12-01" },
+  { id: "grid-2", name: "auth-worker", status: "deploying", p99Ms: 24.1, healthy: true, updatedAt: "2026-12-01" },
+  { id: "grid-3", name: "billing-sync", status: "degraded", p99Ms: 142.8, healthy: false, updatedAt: "2026-11-30" },
+  { id: "grid-4", name: "webhook-relay", status: "incident", p99Ms: 612.0, healthy: false, updatedAt: "2026-11-29" },
+];
+
+function KitchenSinkDataGrid() {
+  const [data, setData] = useState<GridServiceRow[]>(INITIAL_GRID_ROWS);
+
+  const columns = useMemo<ColumnDef<GridServiceRow>[]>(
+    () => [
+      {
+        accessorKey: "name",
+        header: "Service",
+        minSize: 160,
+        meta: { label: "Service", cell: { variant: "short-text" } },
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        minSize: 140,
+        meta: {
+          label: "Status",
+          cell: {
+            variant: "select",
+            options: [
+              { label: "Healthy", value: "healthy", color: "green" },
+              { label: "Deploying", value: "deploying", color: "blue" },
+              { label: "Degraded", value: "degraded", color: "amber" },
+              { label: "Incident", value: "incident", color: "red" },
+            ],
+          },
+        },
+      },
+      {
+        accessorKey: "p99Ms",
+        header: "P99 (ms)",
+        minSize: 120,
+        meta: { label: "P99 (ms)", cell: { variant: "number", min: 0, step: 0.1 } },
+      },
+      {
+        accessorKey: "healthy",
+        header: "Active",
+        minSize: 96,
+        meta: { label: "Active", cell: { variant: "checkbox" } },
+      },
+      {
+        accessorKey: "updatedAt",
+        header: "Updated",
+        minSize: 136,
+        meta: { label: "Updated", cell: { variant: "date" } },
+      },
+    ],
+    []
+  );
+
+  const { table, ...grid } = useDataGrid({
+    columns,
+    data,
+    enablePaste: true,
+    enableSearch: true,
+    getRowId: (row) => row.id,
+    onDataChange: setData,
+    onRowAdd: () => {
+      const nextIndex = data.length + 1;
+      setData((prev) => [
+        ...prev,
+        {
+          id: `grid-${Date.now()}`,
+          name: `service-${nextIndex}`,
+          status: "healthy",
+          p99Ms: 12.0,
+          healthy: true,
+          updatedAt: "2026-12-02",
+        },
+      ]);
+      return { rowIndex: data.length, columnId: "name" };
+    },
+  });
+
+  return <DataGrid {...grid} table={table} height={260} stretchColumns />;
+}
 
 type RadiusPresetId = "sharp" | "compact" | "default" | "soft";
 const RADIUS_PRESETS: Record<
@@ -929,11 +1115,11 @@ export function KitchenSinkClient() {
           {/* 8. Data & Layout */}
           <Section
             id="layout"
-            title="8. Table, Card, Container & PageLayout"
-            description="验证 Table tabular-nums + GPU 悬停追踪、Container 同心圆角（rounded-2xl + rounded-xl）与 PageTitle 显式 size。"
+            title="8. Table, DataTable, DataGrid, Card, Container & PageLayout"
+            description="验证 Table、DataTable 与 DataGrid 视觉一致性，以及 Container 同心圆角与 PageTitle。"
           >
-            <SubGroup title="Table (bordered, tabular-nums)">
-              <Table variant="bordered" size="sm">
+            <SubGroup title="Table (bordered, md — aligned with DataTable)">
+              <Table variant="bordered" size="md">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Service</TableHead>
@@ -943,23 +1129,26 @@ export function KitchenSinkClient() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {[
-                    { name: "api-gateway", status: "success" as const, p99: "18.4 ms", rpm: "42,810" },
-                    { name: "auth-worker", status: "info" as const, p99: "24.1 ms", rpm: "15,204" },
-                    { name: "billing-sync", status: "warning" as const, p99: "142.8 ms", rpm: "1,908" },
-                    { name: "webhook-relay", status: "danger" as const, p99: "612.0 ms", rpm: "412" },
-                  ].map((row, idx) => (
-                    <TableRow key={row.name} index={idx}>
+                  {SERVICE_ROWS.map((row, idx) => (
+                    <TableRow key={row.id} index={idx}>
                       <TableCell className="font-medium text-fg-default">{row.name}</TableCell>
                       <TableCell>
                         <Badge size="sm" status={row.status}>{row.status}</Badge>
                       </TableCell>
-                      <TableCell className="text-right text-fg-muted">{row.p99}</TableCell>
+                      <TableCell className="text-right">{row.p99}</TableCell>
                       <TableCell className="text-right text-fg-default">{row.rpm}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+            </SubGroup>
+
+            <SubGroup title="DataTable (baseline — toolbar, selection, sorting & pagination)">
+              <KitchenSinkDataTable />
+            </SubGroup>
+
+            <SubGroup title="DataGrid (editable spreadsheet grid — text, select, number, checkbox & date)">
+              <KitchenSinkDataGrid />
             </SubGroup>
 
             <SubGroup title="CardGroup (separated & outlined)">
