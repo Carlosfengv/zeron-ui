@@ -78,7 +78,8 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
           data-slot="table-container"
           className={cn(
             "relative",
-            variant === "bordered" && "max-w-full overflow-x-auto rounded-xl border border-border",
+            variant === "bordered" &&
+              "max-w-full overflow-x-auto rounded-xl border border-border bg-surface-floating",
             containerClassName
           )}
           onMouseEnter={handlers.onMouseEnter}
@@ -134,17 +135,14 @@ Table.displayName = "Table";
 const TableHeader = forwardRef<
   HTMLTableSectionElement,
   HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => {
-  const ctx = useContext(TableContext);
-  return (
-    <thead
-      ref={ref}
-      data-slot="table-header"
-      className={cn(ctx?.variant === "bordered" && "bg-surface-raised text-fg-default", className)}
-      {...props}
-    />
-  );
-});
+>(({ className, ...props }, ref) => (
+  <thead
+    ref={ref}
+    data-slot="table-header"
+    className={cn(className)}
+    {...props}
+  />
+));
 
 TableHeader.displayName = "TableHeader";
 
@@ -312,9 +310,8 @@ const TableHead = forwardRef<
       ref={ref}
       data-slot="table-head"
       className={cn(
-        "px-3 py-2 text-left text-fg-default",
-        ctx?.size === "sm" ? "text-label" : "text-body",
-        ctx?.variant === "bordered" ? "font-semibold" : "font-medium",
+        "px-3 py-2 text-left align-middle font-medium text-fg-default [&>[data-slot=checkbox]]:block",
+        ctx?.size === "sm" ? "h-control-sm text-label" : "h-control-md text-body",
         className
       )}
       {...props}
@@ -329,21 +326,17 @@ TableHead.displayName = "TableHead";
 const TableCell = forwardRef<
   HTMLTableCellElement,
   TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => {
-  const ctx = useContext(TableContext);
-  return (
-    <td
-      ref={ref}
-      data-slot="table-cell"
-      className={cn(
-        "px-3 py-2 transition-colors duration-fast group-[.is-active]/row:text-fg-default",
-        ctx?.variant === "bordered" ? "font-normal text-fg-default" : "text-fg-muted",
-        className
-      )}
-      {...props}
-    />
-  );
-});
+>(({ className, ...props }, ref) => (
+  <td
+    ref={ref}
+    data-slot="table-cell"
+    className={cn(
+      "px-3 py-2 align-middle font-normal text-fg-muted transition-colors duration-fast group-[.is-active]/row:text-fg-default [&>[data-slot=checkbox]]:block",
+      className
+    )}
+    {...props}
+  />
+));
 
 TableCell.displayName = "TableCell";
 
