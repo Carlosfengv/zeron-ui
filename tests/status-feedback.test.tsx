@@ -70,7 +70,7 @@ describe("shared feedback primitives", () => {
     expect(container.querySelector("[data-slot=badge]")?.getAttribute("data-status")).toBe("info");
     expect(screen.queryByRole("status")).toBeNull();
   });
-  it("always pairs InlineNotice with a single status Badge without duplicating explicit badges", () => {
+  it("renders a single status badge from the badge prop or an explicit child", () => {
     const { container, rerender } = render(
       <InlineNotice variant="emphasized" tone="warning" badge="Stale">
         <InlineNoticeContent>Cached snapshot</InlineNoticeContent>
@@ -87,6 +87,23 @@ describe("shared feedback primitives", () => {
     );
     expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
     expect(screen.getByText("Failed")).toBeTruthy();
+  });
+  it("preserves an authored Badge inside a fragment and supports omitting the badge", () => {
+    const { container, rerender } = render(
+      <InlineNotice badge="Fallback">
+        <>
+          <Badge size="sm">预览</Badge>
+          <InlineNoticeContent>仅团队可访问</InlineNoticeContent>
+        </>
+      </InlineNotice>
+    );
+    expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
+    expect(screen.getByText("预览")).toBeTruthy();
+    expect(screen.queryByText("Fallback")).toBeNull();
+
+    rerender(<InlineNotice badge={null}><InlineNoticeContent>仅团队可访问</InlineNoticeContent></InlineNotice>);
+    expect(container.querySelector("[data-slot=badge]")).toBeNull();
+    expect(screen.getByText("仅团队可访问")).toBeTruthy();
   });
   it.each(["danger", undefined] as const)("keeps dot badges unfilled when an icon replaces the marker (%s)", (status) => {
     const { container, rerender } = render(<Badge variant="dot" status={status} color="violet">Failed</Badge>);

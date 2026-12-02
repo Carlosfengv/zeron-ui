@@ -1,5 +1,6 @@
 import {
   Children,
+  Fragment,
   forwardRef,
   isValidElement,
   type ComponentPropsWithoutRef,
@@ -35,22 +36,24 @@ const defaultBadgeLabels: Record<InlineNoticeTone, string> = {
 };
 
 function isBadgeElement(node: ReactNode): boolean {
-  if (!isValidElement(node)) return false;
-  if (node.type === Badge) return true;
-  const props = node.props as { "data-slot"?: string } | null;
-  return props?.["data-slot"] === "badge";
+  return isValidElement<{ "data-slot"?: string }>(node) &&
+    (node.type === Badge || node.props["data-slot"] === "badge");
 }
 
 function hasBadgeChild(children: ReactNode): boolean {
-  return Children.toArray(children).some(isBadgeElement);
+  return Children.toArray(children).some((child) =>
+    isBadgeElement(child) ||
+    (isValidElement<{ children?: ReactNode }>(child) &&
+      child.type === Fragment &&
+      hasBadgeChild(child.props.children))
+  );
 }
 
 type InlineNoticeBaseProps = ComponentPropsWithoutRef<"span"> & {
   /**
    * Optional status badge label or custom `<Badge>` element.
-   * When omitted and no `<Badge>` child is provided, InlineNotice renders a
-   * matching semantic status `<Badge size="sm">` automatically so every
-   * inline notice preserves its badge-led visual grammar.
+   * A Badge child takes precedence. When neither is provided, the notice
+   * renders a semantic status badge automatically. Pass null to omit it.
    */
   badge?: ReactNode;
 };
@@ -75,9 +78,8 @@ export type InlineNoticeProps = InlineNoticeBaseProps &
 /**
  * A compact, composable notice that sits inside prose, rows, and other tight layouts.
  *
- * InlineNotice always pairs a leading status `<Badge size="sm">` with its
- * message content. Pass a `<Badge>` child, pass the `badge` prop, or rely on
- * the automatic semantic status badge derived from `tone`.
+ * Pass a Badge child or the badge prop to supply a custom status label.
+ * The default status badge is derived from the notice tone.
  * Intentionally silent to assistive technology; consumers opt into live-region semantics.
  */
 const InlineNotice = forwardRef<HTMLSpanElement, InlineNoticeProps>(
@@ -85,31 +87,21 @@ const InlineNotice = forwardRef<HTMLSpanElement, InlineNoticeProps>(
     const isEmphasized = variant === "emphasized";
     const resolvedStatus: InlineNoticeTone = tone ?? "neutral";
     const badgeVariant = isEmphasized ? "strong" : "solid";
+    const badgeContent = badge === undefined ? defaultBadgeLabels[resolvedStatus] : badge;
 
     const leadingBadge =
-      badge !== undefined ? (
-        isBadgeElement(badge) ? (
-          badge
-        ) : (
+      hasBadgeChild(children) || badgeContent == null || typeof badgeContent === "boolean"
+        ? null
+        : isBadgeElement(badgeContent) ? badgeContent : (
           <Badge
             size="sm"
             variant={badgeVariant}
             status={resolvedStatus}
             className="shrink-0"
           >
-            {badge}
+            {badgeContent}
           </Badge>
-        )
-      ) : hasBadgeChild(children) ? null : (
-        <Badge
-          size="sm"
-          variant={badgeVariant}
-          status={resolvedStatus}
-          className="shrink-0"
-        >
-          {defaultBadgeLabels[resolvedStatus]}
-        </Badge>
-      );
+        );
 
     return (
       <span

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Slider } from "@zeron/ui/slider";
+import { Slider, SliderComfortable } from "@zeron/ui/slider";
 import { Tooltip } from "@zeron/ui/tooltip";
 
 beforeEach(() => {
@@ -46,5 +46,37 @@ describe("graduated Slider public contract", () => {
     track.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 240, bottom: 36, width: 240, height: 36, toJSON() {} });
     fireEvent.pointerDown(track, { clientX: 186, button: 0 });
     expect(await screen.findByText("1:80")).toBeTruthy();
+  });
+});
+
+describe("SliderComfortable inspector", () => {
+  it("renders a precise slider without allocating a pip for each possible value", () => {
+    render(<SliderComfortable variant="inspector" value={24.125} max={1_000_000_000} step={0.001} label="Budget" onChange={vi.fn()} />);
+    expect(screen.getByRole("slider", { name: "Budget" }).getAttribute("aria-valuenow")).toBe("24.125");
+    expect((screen.getByRole("textbox", { name: "Edit Budget" }) as HTMLInputElement).value).toBe("24.125");
+  });
+
+  it("commits a stepped numeric edit and cancels it with Escape", () => {
+    const onChange = vi.fn();
+    render(<SliderComfortable variant="inspector" value={20} step={5} label="Budget" formatValue={(value) => `${value} credits`} onChange={onChange} />);
+    const slider = screen.getByRole("slider", { name: "Budget" });
+    const editor = screen.getByRole<HTMLInputElement>("textbox", { name: "Edit Budget" });
+
+    expect(editor.value).toBe("20 credits");
+    act(() => slider.focus());
+    fireEvent.keyDown(slider, { key: "Enter" });
+    expect(document.activeElement).toBe(editor);
+    expect(editor.value).toBe("20");
+    fireEvent.change(editor, { target: { value: "32" } });
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith(30);
+    expect(document.activeElement).toBe(slider);
+
+    fireEvent.keyDown(slider, { key: "Enter" });
+    fireEvent.change(editor, { target: { value: "80" } });
+    fireEvent.keyDown(editor, { key: "Escape" });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(editor.value).toBe("20 credits");
+    expect(document.activeElement).toBe(slider);
   });
 });
