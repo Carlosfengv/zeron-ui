@@ -214,6 +214,7 @@
   --color-background: var(--surface-base);
   --color-foreground: var(--fg-default);
   --color-ring: var(--focus-ring);
+  --radius-concentric: max(0px, calc(var(--concentric-outer, var(--radius-xl)) - var(--concentric-pad, var(--spacing))));
   --color-fg-on-danger-strong: var(--fg-on-danger-strong);
   --color-fg-on-warning-strong: var(--fg-on-warning-strong);
   --color-fg-on-success-strong: var(--fg-on-success-strong);

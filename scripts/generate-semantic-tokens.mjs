@@ -32,6 +32,7 @@ const SPRINGS_PATH = `${ROOT}/packages/ui/src/system/springs.ts`;
 const MERGE_TOKENS_PATH = `${ROOT}/packages/ui/src/system/tailwind-merge-tokens.ts`;
 const START = "/* BEGIN GENERATED SEMANTIC TOKENS — DO NOT EDIT */";
 const END = "/* END GENERATED SEMANTIC TOKENS */";
+const concentricBorderRadius = "max(0px, calc(var(--concentric-outer, var(--radius-xl)) - var(--concentric-pad, var(--spacing))))";
 
 const indentLines = (value, spaces = 2) =>
   value.split("\n").map((line) => `${" ".repeat(spaces)}${line}`).join("\n");
@@ -46,6 +47,7 @@ export function registryCssVars() {
     "color-background": "var(--surface-base)",
     "color-foreground": "var(--fg-default)",
     "color-ring": "var(--focus-ring)",
+    "radius-concentric": concentricBorderRadius,
   };
   const light = {
     "font-family-sans": fontTokens.family,
@@ -124,7 +126,7 @@ const concentricRadiusRules = [
   [".concentric-lg", { "--concentric-outer": "var(--radius-lg)", "--concentric-pad": "var(--spacing)" }],
   [".concentric-xl", { "--concentric-outer": "var(--radius-xl)", "--concentric-pad": "var(--spacing)" }],
   [".concentric-2xl", { "--concentric-outer": "var(--radius-2xl)", "--concentric-pad": "var(--spacing)" }],
-  [".rounded-concentric", { "border-radius": "max(0px, calc(var(--concentric-outer, var(--radius-xl)) - var(--concentric-pad, var(--spacing))))" }],
+  [".rounded-concentric", { "border-radius": concentricBorderRadius }],
 ];
 
 function renderConcentricUtilityCss() {
