@@ -1262,11 +1262,13 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
     );
 
     const pipSteps = useMemo(
-      () => Array.from(
-        { length: Math.round((max - min) / step) + 1 },
-        (_, i) => min + i * step
-      ),
-      [min, max, step]
+      () => variant === "pips"
+        ? Array.from(
+            { length: Math.round((max - min) / step) + 1 },
+            (_, i) => min + i * step
+          )
+        : [],
+      [variant, min, max, step]
     );
     const pipCount = pipSteps.length;
 
@@ -1576,8 +1578,8 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
               getAriaLabel={label ? () => label : undefined}
               getAriaValueText={inspector ? (_, number) => formatValue(number) : undefined}
               className="block outline-none"
-              onFocus={(e) => {
-                if ((e.currentTarget as HTMLElement).matches(":focus-visible")) setIsFocused(true);
+              onFocus={() => {
+                if (thumbInputRef.current?.matches(":focus-visible")) setIsFocused(true);
               }}
               onBlur={() => setIsFocused(false)}
             />
