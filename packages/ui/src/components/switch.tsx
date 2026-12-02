@@ -304,7 +304,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
           className={cn(
             "relative shrink-0 rounded-full border-hairline border-border outline-none cursor-pointer",
             "transition-colors duration-fast",
-            "focus-visible:ring-1 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base"
+            "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base"
           )}
           style={{
             width: TRACK_WIDTH,
@@ -333,7 +333,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
                 <motion.span
                   {...rest}
                   data-slot="switch-thumb"
-                  className="absolute top-0 left-0 block rounded-full bg-fg-on-brand shadow-knob"
+                  className="absolute top-0 left-0 block rounded-full bg-fg-on-primary-action shadow-knob"
                   initial={false}
                   style={{
                     ...(baseStyle as React.CSSProperties | undefined),

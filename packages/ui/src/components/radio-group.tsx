@@ -28,11 +28,11 @@ function RadioGroupItem({ className, ...props }: RadioGroupItemProps) {
   return (
     <RadioPrimitive.Root
       className={cn(
-        "peer relative inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border border-input bg-transparent p-0 outline-none transition-[border-color,box-shadow,opacity,transform] duration-moderate active:scale-[.92] motion-reduce:active:scale-100",
+        "peer relative inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border border-input bg-surface-floating p-0 shadow-control outline-none transition-[border-color,box-shadow,opacity,transform] duration-fast active:scale-[.92] motion-reduce:active:scale-100",
         "data-unchecked:hover:border-input-hover",
         "data-checked:border-brand",
         "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base",
-        "aria-invalid:border-danger-border aria-invalid:ring-1 aria-invalid:ring-danger-border/30 aria-invalid:focus-visible:outline-1 aria-invalid:focus-visible:outline-focus-ring aria-invalid:focus-visible:outline-offset-2",
+        "aria-invalid:border-danger-border aria-invalid:focus-visible:ring-danger-border",
         "data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className
       )}
@@ -40,12 +40,12 @@ function RadioGroupItem({ className, ...props }: RadioGroupItemProps) {
       {...props}
     >
       <RadioPrimitive.Indicator
-        className="pointer-events-none absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-moderate data-starting-style:scale-50 data-starting-style:opacity-0 data-ending-style:scale-50 data-ending-style:opacity-0"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-fast data-starting-style:scale-50 data-starting-style:opacity-0 data-ending-style:scale-50 data-ending-style:opacity-0"
         data-slot="radio-group-indicator"
       >
         <motion.span
           animate={{ opacity: 1, scale: 1 }}
-          className="size-2.5 rounded-full bg-brand"
+          className="size-2 rounded-full bg-brand"
           initial={false}
           transition={reduceMotion ? { duration: 0 } : spring.fast}
         />

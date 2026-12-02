@@ -20,11 +20,11 @@ import {
 } from "#tokens/control-size";
 
 const buttonSizeVariants = {
-  xs: cn(controlSizeClasses.xs, controlButtonPaddingClasses.xs, "text-label gap-1"),
-  sm: cn(controlSizeClasses.sm, controlButtonPaddingClasses.sm, "text-label gap-1"),
-  md: cn(controlSizeClasses.md, controlButtonPaddingClasses.md, "text-body gap-1.5"),
-  lg: cn(controlSizeClasses.lg, controlButtonPaddingClasses.lg, "text-body gap-1.5"),
-  xl: cn(controlSizeClasses.xl, controlButtonPaddingClasses.xl, "text-body gap-2"),
+  xs: cn(controlSizeClasses.xs, controlButtonPaddingClasses.xs, "rounded-md text-label gap-1"),
+  sm: cn(controlSizeClasses.sm, controlButtonPaddingClasses.sm, "rounded-md text-label gap-1"),
+  md: cn(controlSizeClasses.md, controlButtonPaddingClasses.md, "rounded-lg text-body gap-1.5"),
+  lg: cn(controlSizeClasses.lg, controlButtonPaddingClasses.lg, "rounded-lg text-body gap-1.5"),
+  xl: cn(controlSizeClasses.xl, controlButtonPaddingClasses.xl, "rounded-lg text-body gap-2"),
 } satisfies Record<ControlSize, string>;
 
 const spinnerSizeClasses: Record<ControlSize, string> = {
@@ -43,10 +43,10 @@ const iconOnlyIconSizeClasses: Partial<Record<ControlSize, string>> = {
 
 const buttonVariants = cva(
   [
-    "group group/button relative isolate inline-flex shrink-0 items-center justify-center whitespace-nowrap outline-none cursor-pointer",
+    "group group/button relative isolate inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap outline-none cursor-pointer",
     "transition-colors duration-fast",
     "disabled:opacity-50 disabled:pointer-events-none",
-    "focus-visible:ring-1 focus-visible:ring-focus-ring",
+    "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base",
   ],
   {
     variants: {
@@ -113,21 +113,21 @@ interface ButtonProps
 type ButtonTone = "default" | "warning";
 
 const bgVariants: Record<string, string> = {
-  primary: "bg-primary-action group-hover/button:bg-primary-action-hover group-active/button:bg-primary-action-active",
-  neutral: "bg-neutral-action group-hover/button:bg-neutral-action-hover group-active/button:bg-neutral-action-active",
-  destructive: "bg-destructive-action group-hover/button:bg-destructive-action-hover group-active/button:bg-destructive-action-active",
+  primary: "bg-primary-action shadow-control group-hover/button:bg-primary-action-hover group-active/button:bg-primary-action-active",
+  neutral: "bg-neutral-action shadow-control group-hover/button:bg-neutral-action-hover group-active/button:bg-neutral-action-active",
+  destructive: "bg-destructive-action shadow-control group-hover/button:bg-destructive-action-hover group-active/button:bg-destructive-action-active",
   secondary: "bg-secondary-action group-hover/button:bg-secondary-action-hover group-active/button:bg-secondary-action-active",
-  tertiary: "border border-border bg-surface-floating group-hover/button:bg-hover group-active/button:bg-active",
+  tertiary: "border border-border bg-surface-floating shadow-control group-hover/button:bg-secondary-action-hover group-active/button:bg-secondary-action-active",
   ghost: "bg-transparent group-hover/button:bg-hover group-active/button:bg-active",
   link: "bg-transparent",
 };
 
 const activeBgVariants: Record<string, string> = {
-  primary: "bg-primary-action-active",
-  neutral: "bg-neutral-action-active",
-  destructive: "bg-destructive-action-active",
+  primary: "bg-primary-action-active shadow-control",
+  neutral: "bg-neutral-action-active shadow-control",
+  destructive: "bg-destructive-action-active shadow-control",
   secondary: "bg-secondary-action-active",
-  tertiary: "border border-border bg-active",
+  tertiary: "border border-border bg-secondary-action-active shadow-control",
   ghost: "bg-active",
   link: "bg-transparent",
 };
@@ -177,13 +177,14 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const resolvedSize = (size ?? "md") as ControlSize;
     const iconSize = controlSizeRecipe[resolvedSize].icon;
     const spinnerSizeClass = spinnerSizeClasses[resolvedSize];
+    const resolvedVariant = variant ?? "primary";
     const bgClass = tone === "warning"
       ? active
-        ? "border-0 bg-[color-mix(in_srgb,var(--warning-surface)_65%,var(--warning-border))]"
-        : "border-0 bg-warning-surface group-hover/button:bg-[color-mix(in_srgb,var(--warning-surface)_80%,var(--warning-border))] group-active/button:bg-[color-mix(in_srgb,var(--warning-surface)_65%,var(--warning-border))]"
+        ? "bg-warning-action-active shadow-control"
+        : "bg-warning-action shadow-control group-hover/button:bg-warning-action-hover group-active/button:bg-warning-action-active"
       : active
-        ? activeBgVariants[variant ?? "primary"]
-        : bgVariants[variant ?? "primary"];
+        ? activeBgVariants[resolvedVariant]
+        : bgVariants[resolvedVariant];
 
     const internals = (
       <>
@@ -235,7 +236,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             <span
               data-slot="button-icon"
               className={cn(
-                "[&_svg]:stroke-[1.5] [&_svg]:transition-[stroke-width] [&_svg]:duration-fast group-hover/button:[&_svg]:stroke-[2]",
+                "[&_svg]:stroke-[1.75]",
                 iconOnlyIconSizeClasses[resolvedSize]
               )}
             >
@@ -247,8 +248,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 <LeadingIcon
                   data-slot="button-leading-icon"
                   size={iconSize}
-                  strokeWidth={1.5}
-                  className="transition-[stroke-width] duration-fast group-hover/button:stroke-[2]"
+                  strokeWidth={1.75}
                 />
               )}
               <span data-slot="button-label" className={cn("min-w-0", labelClassName)}>{label}</span>
@@ -256,8 +256,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 <TrailingIcon
                   data-slot="button-trailing-icon"
                   size={iconSize}
-                  strokeWidth={1.5}
-                  className="transition-[stroke-width] duration-fast group-hover/button:stroke-[2]"
+                  strokeWidth={1.75}
                 />
               )}
             </>
@@ -275,8 +274,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     });
     const rootClassName = cn(
       variantClasses,
-      "rounded-lg",
-      tone === "warning" && "text-fg-warning",
+      tone === "warning" && "text-fg-on-warning-strong",
       contentSized && "h-auto min-h-control-sm px-1.5 py-1",
       variant === "link" && "h-auto min-h-0 px-0 py-0",
       className
@@ -305,6 +303,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref as React.Ref<HTMLButtonElement>}
         className={rootClassName}
         disabled={disabled || loading}
+        aria-busy={loading || undefined}
         style={style}
         data-slot="button"
         data-tone={tone === "default" ? undefined : tone}

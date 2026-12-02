@@ -30,7 +30,7 @@ describe("focus modality contract", () => {
 
   it("binds compound editing rings to explicit focus-visible controls", () => {
     expect(inputGroup).toContain(
-      "has-[[data-slot=input-group-control]:focus-visible]:ring-1"
+      "has-[[data-slot=input-group-control]:focus-visible]:ring-2"
     );
     expect(inputGroup).not.toContain("focus-within:ring-focus-ring");
     expect(calendar).toContain("has-[select:focus-visible]:ring-1");

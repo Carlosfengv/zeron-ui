@@ -846,14 +846,18 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(
             }}
             transition={reduceMotion ? { duration: 0 } : spring.fast}
             style={{
-              backgroundColor: thumbColor ?? (ticks ? "var(--surface-floating)" : colorStyle.onFill),
-              boxShadow: "var(--shadow-raised)",
-              border: thumbBorderColor ? `1px solid ${thumbBorderColor}` : ticks ? "1px solid var(--border)" : undefined,
+              backgroundColor: thumbColor ?? (ticks ? "var(--surface-floating)" : "var(--fg-on-primary-action)"),
+              boxShadow: "var(--shadow-knob)",
+              border: thumbBorderColor
+                ? `1px solid ${thumbBorderColor}`
+                : ticks
+                  ? "1px solid var(--border)"
+                  : "var(--border-width-hairline) solid var(--border)",
             }}
           />
           {/* Focus ring */}
           <motion.span
-            className="absolute rounded-full border border-focus-ring pointer-events-none"
+            className="absolute rounded-full border-2 border-focus-ring pointer-events-none"
             initial={false}
             animate={{
               opacity: focusedThumb === index ? 1 : 0,
@@ -1161,7 +1165,9 @@ interface SliderComfortableCommonProps
   disabled?: boolean;
 }
 
-interface SliderComfortableSingleProps extends SliderComfortableCommonProps {
+interface SliderComfortableSingleProps extends Omit<SliderComfortableCommonProps, "variant"> {
+  /** Compact scrubber with an inline numeric field for exact values. */
+  variant?: SliderComfortableCommonProps["variant"] | "inspector";
   value: number;
   onChange: (value: number) => void;
 }
@@ -1197,6 +1203,30 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const colorStyle = sliderColors[color];
+    const inspector = variant === "inspector";
+    const scrubber = variant !== "pips";
+    const thumbInputRef = useRef<HTMLInputElement>(null);
+    const numberInputRef = useRef<HTMLInputElement>(null);
+    const skipNumberCommit = useRef(false);
+    const [draft, setDraft] = useState<string | null>(null);
+    const editing = draft !== null;
+    useLayoutEffect(() => {
+      if (editing) numberInputRef.current?.select();
+    }, [editing]);
+
+    function commitNumber(next: string) {
+      setDraft(null);
+      if (skipNumberCommit.current) {
+        skipNumberCommit.current = false;
+        return;
+      }
+      const input = next.trim();
+      const numeric = Number(input);
+      if (disabled || !input || !Number.isFinite(numeric)) return;
+      const snapped = Number((min + Math.round((numeric - min) / step) * step).toPrecision(15));
+      const bounded = Math.max(min, Math.min(max, snapped));
+      if (bounded !== value) onChange(bounded);
+    }
     const dragging = useRef(false);
     const handleDragging = useRef(false);
     const [isHovered, setIsHovered] = useState(false);
@@ -1389,7 +1419,7 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
         const newVal = getValueFromX(e.clientX);
         onChange(newVal);
         const newPercent = Math.max(0, Math.min(1, (newVal - min) / (max - min)));
-        if (variant === "scrubber") {
+        if (variant !== "pips") {
           fillPercent.set(newPercent);
         } else {
           animate(fillPercent, newPercent, spring.fast);
@@ -1460,7 +1490,7 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
           }
         }}
         onMouseMove={(e) => {
-          if (disabled || dragging.current || handleDragging.current) return;
+          if (disabled || inspector || dragging.current || handleDragging.current) return;
           computeHoverPreview(e.clientX);
         }}
       >
@@ -1499,12 +1529,14 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
 
       <motion.div
         ref={mergedRef}
+        data-variant={variant}
         className={cn(
           "relative w-full h-control-md select-none touch-none border border-border overflow-hidden outline-offset-2",
-          variant === "scrubber"
+          scrubber
             ? "flex items-center gap-3 px-4 cursor-ew-resize"
             : "cursor-ew-resize",
           "rounded-lg",
+          inspector && "h-control-sm gap-2 rounded-md bg-surface-base px-2.5 focus-within:border-focus-ring",
           disabled && "opacity-50 pointer-events-none",
           className
         )}
@@ -1527,6 +1559,11 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
           max={max}
           step={step}
           disabled={disabled}
+          onKeyDownCapture={(event) => {
+            if (!inspector || event.key !== "Enter" || event.target !== thumbInputRef.current) return;
+            event.preventDefault();
+            numberInputRef.current?.focus();
+          }}
           className="absolute inset-0 opacity-0 pointer-events-none [&_*]:pointer-events-none"
         >
           <SliderPrimitive.Control className="w-full h-full">
@@ -1535,7 +1572,9 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
             </SliderPrimitive.Track>
             <SliderPrimitive.Thumb
               index={0}
-              aria-label={label}
+              inputRef={thumbInputRef}
+              getAriaLabel={label ? () => label : undefined}
+              getAriaValueText={inspector ? (_, number) => formatValue(number) : undefined}
               className="block outline-none"
               onFocus={(e) => {
                 if ((e.currentTarget as HTMLElement).matches(":focus-visible")) setIsFocused(true);
@@ -1687,9 +1726,9 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
         )}
 
         {/* Scrubber: fill */}
-        {variant === "scrubber" && (
+        {scrubber && (
           <motion.div
-            className="absolute left-0 top-0 bottom-0 pointer-events-none"
+            className={cn("absolute left-0 top-0 bottom-0 pointer-events-none", inspector && "opacity-15")}
             style={{
               width: fillWidthStyle,
               backgroundColor: colorStyle.fill,
@@ -1720,15 +1759,41 @@ const SliderComfortableSingle = forwardRef<HTMLDivElement, SliderComfortableSing
         )}
 
         {/* Scrubber: label */}
-        {variant === "scrubber" && label && (
+        {scrubber && label && (
           <motion.span
-            className="text-body shrink-0 z-content"
+            className={cn(
+              "text-body shrink-0 z-content",
+              inspector && "min-w-0 shrink truncate text-label"
+            )}
             initial={false}
             animate={{ color: isActive ? "var(--fg-default)" : "var(--fg-muted)" }}
             transition={spring.fast}
           >
             {label}
           </motion.span>
+        )}
+
+        {inspector && (
+          <input
+            ref={numberInputRef}
+            type="text"
+            inputMode="decimal"
+            aria-label={label ? `Edit ${label}` : "Edit slider value"}
+            value={draft ?? formatValue(value)}
+            disabled={disabled}
+            className="z-content ml-auto w-20 min-w-0 shrink-0 cursor-text rounded-sm bg-transparent px-1 text-right text-label text-fg-default tabular-nums outline-none focus-visible:bg-surface-floating"
+            onPointerDown={(event) => event.stopPropagation()}
+            onFocus={() => setDraft(String(value))}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onBlur={(event) => commitNumber(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== "Escape") return;
+              event.preventDefault();
+              event.stopPropagation();
+              skipNumberCommit.current = event.key === "Escape";
+              thumbInputRef.current?.focus();
+            }}
+          />
         )}
 
         {/* Scrubber: flex-1 spacer + value */}

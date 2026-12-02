@@ -152,7 +152,7 @@ export function RuleWorkflow({ initial, onSave, onCancel }: { initial?: RuleForm
       </div>
       <div className={styles.topActions}>
         <span className={styles.savedState}>{dirty ? "有未保存的修改" : initial ? "已保存" : "尚未保存"}</span>
-        {issues.length ? <Button aria-label={`配置异常，共 ${issues.length} 项，跳转到第一处`} onClick={checkConfiguration} size="md" tone="warning" type="button" variant="tertiary"><span className="inline-flex items-center gap-1.5"><span>配置异常</span><Badge aria-hidden size="sm" status="warning">{issues.length}</Badge></span></Button> : <span className="inline-flex h-control-md items-center gap-1.5 rounded-lg px-2 text-body text-fg-default"><Check aria-hidden className="size-4 text-fg-brand" />配置正常</span>}
+        {issues.length ? <Button aria-label={`配置异常，共 ${issues.length} 项，跳转到第一处`} onClick={checkConfiguration} size="md" tone="warning" type="button"><span className="inline-flex items-center gap-1.5"><span>配置异常</span><Badge aria-hidden size="sm" status="warning">{issues.length}</Badge></span></Button> : <span className="inline-flex h-control-md items-center gap-1.5 rounded-lg px-2 text-body text-fg-default"><Check aria-hidden className="size-4 text-fg-brand" />配置正常</span>}
         <Button onClick={() => openPreview("test")} variant="tertiary" leadingIcon={Play} size="md">试运行</Button>
         <Button onClick={requestExit} variant="tertiary" size="md">取消</Button>
         {issues.length ? <Tooltip content={`还有 ${issues.length} 项配置需要完善`}><span aria-label={`保存规则不可用，还有 ${issues.length} 项配置需要完善`} className="inline-flex" tabIndex={0}><Button disabled onClick={save} variant="primary" size="md">保存规则</Button></span></Tooltip> : <Button onClick={save} variant="primary" size="md">保存规则</Button>}

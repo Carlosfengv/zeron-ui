@@ -77,8 +77,8 @@ describe("form field primitives contract", () => {
       expect(source).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
     }
     expect(fieldSource).toContain("text-fg-danger");
-    expect(fieldSource.match(/px-1\.5 text-body font-medium text-fg-muted/g)).toHaveLength(2);
-    expect(fieldSource).toContain("px-1.5 text-label text-fg-subtle");
+    expect(fieldSource.match(/px-0 text-label font-medium text-fg-default/g)).toHaveLength(2);
+    expect(fieldSource).toContain("px-0 text-label text-fg-subtle");
     expect(textareaSource).toContain("focus-visible:ring-focus-ring");
     expect(textareaSource).toContain("border-input");
   });
