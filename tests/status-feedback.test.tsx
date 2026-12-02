@@ -66,7 +66,27 @@ describe("shared feedback primitives", () => {
     expect(screen.getByText(/Refreshing previous results/)).toBeTruthy();
     expect(container.querySelector(".animate-spin")?.classList.contains("motion-reduce:animate-none")).toBe(true);
     expect(container.querySelector("[data-slot=inline-notice-content]")?.classList.contains("break-words")).toBe(true);
+    expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
+    expect(container.querySelector("[data-slot=badge]")?.getAttribute("data-status")).toBe("info");
     expect(screen.queryByRole("status")).toBeNull();
+  });
+  it("always pairs InlineNotice with a single status Badge without duplicating explicit badges", () => {
+    const { container, rerender } = render(
+      <InlineNotice variant="emphasized" tone="warning" badge="Stale">
+        <InlineNoticeContent>Cached snapshot</InlineNoticeContent>
+      </InlineNotice>
+    );
+    expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
+    expect(screen.getByText("Stale")).toBeTruthy();
+    expect(container.querySelector("[data-slot=badge]")?.getAttribute("data-status")).toBe("warning");
+    rerender(
+      <InlineNotice variant="emphasized" tone="danger">
+        <Badge size="sm" variant="strong" status="danger">Failed</Badge>
+        <InlineNoticeContent>Request failed</InlineNoticeContent>
+      </InlineNotice>
+    );
+    expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
+    expect(screen.getByText("Failed")).toBeTruthy();
   });
   it.each(["danger", undefined] as const)("keeps dot badges unfilled when an icon replaces the marker (%s)", (status) => {
     const { container, rerender } = render(<Badge variant="dot" status={status} color="violet">Failed</Badge>);

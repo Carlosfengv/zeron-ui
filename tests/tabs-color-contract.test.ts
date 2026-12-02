@@ -9,17 +9,17 @@ describe("Tabs selected color contract", () => {
   const tabs = source("packages/ui/src/components/tabs.tsx");
   const docs = source("docs/pages/components/tabs/page.tsx");
 
-  it("defaults to the brand treatment and exposes neutral and default alternatives", () => {
+  it("defaults to the neutral default treatment and exposes brand and neutral alternatives", () => {
     expect(tabs).toContain('export type TabsColor = "brand" | "neutral" | "default";');
-    expect(tabs).toContain('color = "brand"');
-    expect(docs).toContain('{ name: "color", type: \'"brand" | "neutral" | "default"\', default: \'"brand"\'');
+    expect(tabs).toContain('color = "default"');
+    expect(docs).toContain('{ name: "color", type: \'"brand" | "neutral" | "default"\', default: \'"default"\'');
   });
 
   it("pairs each selected background with its semantic foreground", () => {
-    expect(tabs).toContain('brand: "bg-brand"');
-    expect(tabs).toContain('neutral: "bg-inverse-background"');
+    expect(tabs).toContain('brand: "bg-primary-action shadow-control"');
+    expect(tabs).toContain('neutral: "bg-inverse-background shadow-control"');
     expect(tabs).toContain(
-      'default: "border-hairline border-border bg-surface-floating"'
+      'default: "border-hairline border-border bg-surface-floating shadow-control"'
     );
     expect(tabs).toContain('brand: "text-fg-on-primary-action"');
     expect(tabs).toContain('neutral: "text-fg-on-inverse"');
@@ -32,7 +32,7 @@ describe("Tabs selected color contract", () => {
   });
 
   it("exposes the color choice in the interactive documentation", () => {
-    expect(docs).toContain('const [color, setColor] = useState<TabsColor>("brand")');
+    expect(docs).toContain('const [color, setColor] = useState<TabsColor>("default")');
     expect(docs).toContain('color={color}');
     expect(docs).toContain('{ value: "neutral", label: t("neutral") }');
     expect(docs).toContain('{ value: "default", label: t("default") }');

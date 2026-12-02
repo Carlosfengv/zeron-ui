@@ -136,7 +136,7 @@ const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
           }}
           role="group"
           className={cn(
-            `relative flex flex-col gap-0.5 w-72 max-w-full rounded-xl p-1 select-none`,
+            `concentric-xl relative flex flex-col gap-0.5 w-72 max-w-full rounded-xl p-1 select-none`,
             className
           )}
           {...props}
@@ -145,11 +145,11 @@ const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
           <AnimatePresence>
             {checkedRect && (
               <motion.div
-                className={`absolute rounded-lg bg-active pointer-events-none`}
+                className={`pointer-events-none absolute left-0 top-0 rounded-concentric bg-active`}
                 initial={false}
                 animate={{
-                  top: checkedRect.top,
-                  left: checkedRect.left,
+                  x: checkedRect.left,
+                  y: checkedRect.top,
                   width: checkedRect.width,
                   height: checkedRect.height,
                   opacity: 1,
@@ -168,18 +168,18 @@ const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
             {activeRect && (
               <motion.div
                 key={sessionRef.current}
-                className={`absolute rounded-lg bg-hover pointer-events-none`}
+                className={`pointer-events-none absolute left-0 top-0 rounded-concentric bg-hover`}
                 initial={{
                   opacity: 0,
-                  top: checkedRect?.top ?? activeRect.top,
-                  left: checkedRect?.left ?? activeRect.left,
+                  x: checkedRect?.left ?? activeRect.left,
+                  y: checkedRect?.top ?? activeRect.top,
                   width: checkedRect?.width ?? activeRect.width,
                   height: checkedRect?.height ?? activeRect.height,
                 }}
                 animate={{
                   opacity: 1,
-                  top: activeRect.top,
-                  left: activeRect.left,
+                  x: activeRect.left,
+                  y: activeRect.top,
                   width: activeRect.width,
                   height: activeRect.height,
                 }}
@@ -196,11 +196,11 @@ const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
           <AnimatePresence>
             {focusRect && (
               <motion.div
-                className={`absolute rounded-lg pointer-events-none z-raised outline outline-1 outline-focus-ring outline-offset-2`}
+                className={`pointer-events-none absolute left-0 top-0 z-raised rounded-concentric outline outline-2 outline-focus-ring outline-offset-2`}
                 initial={false}
                 animate={{
-                  left: focusRect.left,
-                  top: focusRect.top,
+                  x: focusRect.left,
+                  y: focusRect.top,
                   width: focusRect.width,
                   height: focusRect.height,
                 }}
@@ -535,7 +535,7 @@ const DropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(
                 className={cn(
                   // Match shadcn's compact menu sizing: content determines
                   // the width, with a 128px minimum and viewport-bound height.
-                  `relative flex flex-col gap-0.5 min-w-32 max-h-[var(--available-height)] overflow-y-auto rounded-xl p-1 select-none outline-none`,
+                  `concentric-xl relative flex flex-col gap-0.5 min-w-32 max-h-[var(--available-height)] overflow-y-auto rounded-xl p-1 select-none outline-none`,
                   className
                 )}
               >
@@ -543,11 +543,11 @@ const DropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(
                 <AnimatePresence>
                   {checkedRect && (
                     <motion.div
-                      className={`absolute rounded-lg bg-active pointer-events-none`}
+                      className={`pointer-events-none absolute left-0 top-0 rounded-concentric bg-active`}
                       initial={false}
                       animate={{
-                        top: checkedRect.top,
-                        left: checkedRect.left,
+                        x: checkedRect.left,
+                        y: checkedRect.top,
                         width: checkedRect.width,
                         height: checkedRect.height,
                         opacity: 1,
@@ -566,18 +566,18 @@ const DropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(
                   {activeRect && (
                     <motion.div
                       key={sessionRef.current}
-                      className={`absolute rounded-lg bg-hover pointer-events-none`}
+                      className={`pointer-events-none absolute left-0 top-0 rounded-concentric bg-hover`}
                       initial={{
                         opacity: 0,
-                        top: checkedRect?.top ?? activeRect.top,
-                        left: checkedRect?.left ?? activeRect.left,
+                        x: checkedRect?.left ?? activeRect.left,
+                        y: checkedRect?.top ?? activeRect.top,
                         width: checkedRect?.width ?? activeRect.width,
                         height: checkedRect?.height ?? activeRect.height,
                       }}
                       animate={{
                         opacity: 1,
-                        top: activeRect.top,
-                        left: activeRect.left,
+                        x: activeRect.left,
+                        y: activeRect.top,
                         width: activeRect.width,
                         height: activeRect.height,
                       }}
@@ -594,11 +594,11 @@ const DropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(
                 <AnimatePresence>
                   {focusRect && (
                     <motion.div
-                      className={`absolute rounded-lg pointer-events-none z-raised outline outline-1 outline-focus-ring outline-offset-2`}
+                      className={`pointer-events-none absolute left-0 top-0 z-raised rounded-concentric outline outline-2 outline-focus-ring outline-offset-2`}
                       initial={false}
                       animate={{
-                        left: focusRect.left,
-                        top: focusRect.top,
+                        x: focusRect.left,
+                        y: focusRect.top,
                         width: focusRect.width,
                         height: focusRect.height,
                       }}

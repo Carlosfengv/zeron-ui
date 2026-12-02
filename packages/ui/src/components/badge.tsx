@@ -24,9 +24,9 @@ const badgeVariants = cva(
         plain: "rounded-none font-normal",
       },
       size: {
-        sm: "h-badge-sm px-2 text-label gap-1",
-        md: "h-badge-md px-2.5 text-label gap-1.5",
-        lg: "h-badge-lg px-3 text-body gap-1.5",
+        sm: "h-badge-sm rounded-sm px-2 text-label gap-1",
+        md: "h-badge-md rounded-md px-2.5 text-label gap-1.5",
+        lg: "h-badge-lg rounded-md px-3 text-body gap-1.5",
       },
     },
     compoundVariants: [{ variant: "plain", className: "h-auto px-0 py-0" }],
@@ -102,7 +102,7 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
         className={cn(
           badgeVariants({ variant, size }),
           statusColors && variant === "solid" && "border",
-          !plain && "rounded-lg",
+          plain && "rounded-none",
           className
         )}
         style={{ ...colorStyle, ...style }}
@@ -123,7 +123,19 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
             }}
           />
         )}
-        {leadingIcon != null && <span aria-hidden="true" data-slot="badge-icon" className="inline-flex shrink-0 items-center justify-center [&_svg]:size-4" style={variant === "dot" ? { color: dotColor } : undefined}>{leadingIcon}</span>}
+        {leadingIcon != null && (
+          <span
+            aria-hidden="true"
+            data-slot="badge-icon"
+            className={cn(
+              "inline-flex shrink-0 items-center justify-center",
+              size === "sm" ? "[&_svg]:size-3" : size === "lg" ? "[&_svg]:size-4" : "[&_svg]:size-3.5"
+            )}
+            style={variant === "dot" ? { color: dotColor } : undefined}
+          >
+            {leadingIcon}
+          </span>
+        )}
         {children != null && <span data-slot="badge-label">{children}</span>}
       </span>
     );

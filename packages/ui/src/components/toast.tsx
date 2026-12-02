@@ -26,7 +26,7 @@ import {
 } from "#system/surface-context";
 import { surfaceClasses } from "#system/surface-classes";
 
-type ToastStatus = "neutral" | "info" | "loading" | "success" | "error";
+type ToastStatus = "neutral" | "info" | "loading" | "success" | "warning" | "danger" | "error";
 type ToastPosition =
   | "top-left"
   | "top-center"
@@ -164,6 +164,8 @@ const STATUS_STYLE: Record<ToastStatus, string> = {
   info: "bg-info-surface text-fg-info",
   loading: "bg-info-surface text-fg-info",
   success: "bg-success-surface text-fg-success",
+  warning: "bg-warning-surface text-fg-warning",
+  danger: "bg-danger-surface text-fg-danger",
   error: "bg-danger-surface text-fg-danger",
 };
 
@@ -339,6 +341,7 @@ const Toast = memo(function Toast({
   const InfoIcon = useIcon("info");
   const LoadingIcon = useIcon("loader");
   const SuccessIcon = useIcon("check");
+  const WarningIcon = useIcon("shield");
   const ErrorIcon = useIcon("circle-x");
   const CloseIcon = useIcon("x");
   const status = item.status ?? "neutral";
@@ -347,6 +350,8 @@ const Toast = memo(function Toast({
     info: InfoIcon,
     loading: LoadingIcon,
     success: SuccessIcon,
+    warning: WarningIcon,
+    danger: ErrorIcon,
     error: ErrorIcon,
   };
   const StatusIcon = statusIcons[status];
@@ -370,7 +375,7 @@ const Toast = memo(function Toast({
   return (
     <motion.li
       layout="position"
-      role={status === "error" ? "alert" : "status"}
+      role={status === "error" || status === "danger" ? "alert" : "status"}
       aria-atomic="true"
       initial={
         reduceMotion
@@ -422,7 +427,7 @@ const Toast = memo(function Toast({
               <motion.span
                 layout="position"
                 className={cn(
-                  "inline-flex h-control-sm w-7 shrink-0 items-center justify-center rounded-lg",
+                  "inline-flex h-control-sm w-7 shrink-0 items-center justify-center rounded-md",
                   !isSingleLine && "mt-0.5",
                   STATUS_STYLE[status],
                   classNames?.icon,
