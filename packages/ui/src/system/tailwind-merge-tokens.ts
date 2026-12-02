@@ -2,4 +2,4 @@
 export const mergeBorderWidthTokenNames = ["hairline"] as const;
 export const mergeHeightTokenNames = ["control-xs","control-sm","control-md","control-lg","control-xl","badge-sm","badge-md","badge-lg"] as const;
 export const mergeMotionDurationTokenNames = ["fast","fast-exit","moderate","moderate-exit","slow","slow-exit"] as const;
-export const mergeTypographyTokenNames = ["label","code","body","title","heading","display"] as const;
+export const mergeTypographyTokenNames = ["micro","label","ui","code","body","subtitle","title","heading","display"] as const;

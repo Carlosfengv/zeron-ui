@@ -120,10 +120,27 @@ export function registryCssVars() {
   return { theme, light, dark };
 }
 
+const concentricRadiusRules = [
+  [".concentric-lg", { "--concentric-outer": "var(--radius-lg)", "--concentric-pad": "var(--spacing)" }],
+  [".concentric-xl", { "--concentric-outer": "var(--radius-xl)", "--concentric-pad": "var(--spacing)" }],
+  [".concentric-2xl", { "--concentric-outer": "var(--radius-2xl)", "--concentric-pad": "var(--spacing)" }],
+  [".rounded-concentric", { "border-radius": "max(0px, calc(var(--concentric-outer, var(--radius-xl)) - var(--concentric-pad, var(--spacing))))" }],
+];
+
+function renderConcentricUtilityCss() {
+  return concentricRadiusRules
+    .map(([selector, props]) => {
+      const body = Object.entries(props).map(([k, v]) => `${k}: ${v};`).join(" ");
+      return `${selector} { ${body} }`;
+    })
+    .join("\n");
+}
+
 export function registryCssRules() {
-  return Object.fromEntries(
-    layerTokens.map((token) => [`.z-${token.name}`, { "z-index": `var(--layer-${token.name})` }])
-  );
+  return Object.fromEntries([
+    ...layerTokens.map((token) => [`.z-${token.name}`, { "z-index": `var(--layer-${token.name})` }]),
+    ...concentricRadiusRules,
+  ]);
 }
 
 export function renderTailwindMergeTokensModule() {
@@ -250,6 +267,7 @@ ${indentLines(renderThemeDeclarations())}
 
 @layer utilities {
 ${indentLines(layerClasses)}
+${indentLines(renderConcentricUtilityCss())}
 }
 ${END}`;
 }
@@ -297,6 +315,7 @@ ${indentLines(renderThemeDeclarations())}
 
 @layer utilities {
 ${indentLines(layerClasses)}
+${indentLines(renderConcentricUtilityCss())}
 }
 `;
 }
@@ -641,11 +660,24 @@ Badge 不借用 Control Height。\`h-badge-*\` 只用于状态标签等非标准
 
 | Tailwind | 默认值 | 用途 |
 | --- | --- | --- |
-| \`rounded-lg\` | 8px | 按钮、输入框、独立交互项与局部状态背景 |
-| \`rounded-xl\` | 12px | 卡片、菜单组、对话框和大容器 |
-| \`rounded-full\` | 完全圆角 | Avatar、圆点、旋钮和有意的局部胶囊结构 |
+| \`rounded-sm\` | 4px | 微控件：Checkbox (16px)、Kbd、Badge sm、行内链接 |
+| \`rounded-md\` | 6px | 紧凑控件：Button/Input/Select xs/sm、Badge md/lg、Tooltip、Toast 图标底 |
+| \`rounded-lg\` | 8px | 常规交互控件：Button/Input/Select md/lg/xl、Textarea、InlineNotice 外框 |
+| \`rounded-xl\` | 12px | 卡片、浮层面板、菜单组、对话框、Alert、Table bordered、PageContent |
+| \`rounded-2xl\` | 16px | 外层包裹容器：Container 外框 |
+| \`rounded-full\` | 完全圆角 | Avatar、Radio、Switch、Slider 圆形滑块、状态圆点 |
 
-组件会跟随宿主 Tailwind Theme 对 \`--radius-lg\` 和 \`--radius-xl\` 的配置。需要按四个角动画选区的组件从实际元素的 computed \`border-radius\` 读取数值，不能在 JavaScript 中重复写死圆角。
+### 动态同心圆角（Concentric Radius）
+
+嵌套容器严格遵守 $R_{\\text{inner}} = \\max(0,\\; R_{\\text{outer}} - \\text{padding})$。外层容器通过 \`concentric-lg\` / \`concentric-xl\` / \`concentric-2xl\` 声明当前外圆角基准，内层元素使用 \`rounded-concentric\` 由纯 CSS \`calc()\` 动态派生内圆角——即使宿主覆盖 Tailwind \`--radius-*\` 主题刻度（例如直角或大圆角主题），内外圆角依然保持精确同心且不会产生负值：
+
+| 外层工具类 | 内层工具类 | 默认计算（\`p-1\` = 4px） | 典型组件 |
+| --- | --- | --- | --- |
+| \`concentric-2xl\` | \`rounded-concentric\` | \`16px - 4px = 12px\` | \`Container\` → \`ContainerBody\` |
+| \`concentric-xl\` | \`rounded-concentric\` | \`12px - 4px = 8px\` | \`Tabs\` / \`Dropdown\` / \`Select\` / \`Command\` → 内部高亮项 |
+| \`concentric-lg\` | \`rounded-concentric\` | \`8px - 4px = 4px\` | \`InlineNotice\` → 内嵌 \`Badge sm\` |
+
+组件会跟随宿主 Tailwind Theme 对 \`--radius-*\` 的配置。需要按四个角动画选区的组件从实际元素的 computed \`border-radius\` 读取数值，不能在 JavaScript 中重复写死圆角。
 
 ## 阴影
 

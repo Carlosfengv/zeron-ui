@@ -217,7 +217,7 @@ describe("semantic token generation", () => {
       ),
     });
     expect(dark).toMatchObject({
-      "card-background": "#292929",
+      "card-background": "#1C1D22",
       ...Object.fromEntries(
         surfaceTokens.map((token) => [`surface-${token.name}`, token.dark]),
       ),
@@ -226,14 +226,32 @@ describe("semantic token generation", () => {
       ),
     });
     expect(renderGlobalsBlock()).not.toMatch(/--(?:background|card):/);
-    expect(renderGlobalsBlock()).toContain("--card-background: light-dark(#FFFFFF, #292929);");
+    expect(renderGlobalsBlock()).toContain("--card-background: light-dark(#FFFFFF, #1C1D22);");
   });
 
   it("keeps the raised surface aligned with the migrated theme", () => {
     expect(tokenByName(surfaceTokens, "raised")).toMatchObject({
       light: "#F0F3F8",
-      dark: "#292929",
+      dark: "#1C1D22",
     });
+  });
+
+  it("keeps dark surface elevation strictly monotonic from base to top", () => {
+    const order = ["base", "raised", "floating", "overlay", "top"];
+    const luminances = order.map((name) => {
+      const rgb = parseCssColor(tokenByName(surfaceTokens, name).dark);
+      const toLinear = (v) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * toLinear(rgb.r) + 0.7152 * toLinear(rgb.g) + 0.0722 * toLinear(rgb.b);
+    });
+    for (let i = 1; i < luminances.length; i += 1) {
+      expect(
+        luminances[i],
+        `dark surface-${order[i]} must be brighter than surface-${order[i - 1]}`
+      ).toBeGreaterThan(luminances[i - 1]);
+    }
   });
 
   it("uses theme-specific overlays for persistent selection", () => {
@@ -376,12 +394,12 @@ describe("semantic token generation", () => {
 
   it("keeps passive control boundaries theme-aware and low emphasis", () => {
     expect(tokenByName(boundaryColorTokens, "input")).toMatchObject({
-      light: "#E5E5E5",
-      dark: "#404040",
+      light: "rgb(52 57 71 / 0.16)",
+      dark: "rgb(255 255 255 / 0.12)",
     });
     expect(tokenByName(boundaryColorTokens, "input-hover")).toMatchObject({
-      light: "rgb(23 23 23 / 0.24)",
-      dark: "rgb(245 245 245 / 0.24)",
+      light: "rgb(52 57 71 / 0.28)",
+      dark: "rgb(255 255 255 / 0.22)",
     });
   });
 
@@ -576,6 +594,9 @@ describe("semantic token generation", () => {
     expect(cssVars).not.toMatch(/radius-(?:control|focus|selection|container|full)/);
     expect(documentation).toContain("`rounded-lg`");
     expect(documentation).toContain("`rounded-xl`");
+    expect(documentation).toContain("`rounded-concentric`");
+    expect(globals).toContain(".rounded-concentric { border-radius: max(0px, calc(var(--concentric-outer, var(--radius-xl)) - var(--concentric-pad, var(--spacing)))); }");
+    expect(renderTokenPackageCss()).toContain(".rounded-concentric {");
     expect(read("packages/ui/package.json")).not.toContain("shape-context");
     expect(read("packages/ui/package.json")).not.toContain("design-tokens");
     expect(JSON.stringify(registry)).not.toContain("shape-context");
