@@ -11,13 +11,14 @@ import {
 import { cn } from "#system/utils";
 
 /** Semantic intent for a page-level callout. */
-export type AlertStatus = "default" | "neutral" | "info" | "warning" | "danger";
+export type AlertStatus = "default" | "neutral" | "info" | "success" | "warning" | "danger";
 
 const statusClasses: Record<AlertStatus, string> = {
   default: "border-border bg-surface-floating text-fg-default",
   neutral:
     "border-neutral-status-border/35 bg-neutral-status-surface text-fg-neutral-status",
   info: "border-info-border/35 bg-alert-info-surface text-fg-info",
+  success: "border-success-border/35 bg-success-surface text-fg-success",
   warning: "border-warning-border/35 bg-alert-warning-surface text-fg-warning",
   danger: "border-danger-border/35 bg-alert-danger-surface text-fg-danger",
 };
@@ -148,7 +149,7 @@ const AlertDescription = forwardRef<HTMLDivElement, AlertDescriptionProps>(
         className={cn(
           hasIcon ? "col-start-2" : "col-start-1",
           "min-w-0 text-label",
-          status === "default" && "text-fg-muted",
+          status === "default" ? "text-fg-muted" : "opacity-85",
           className
         )}
         {...props}

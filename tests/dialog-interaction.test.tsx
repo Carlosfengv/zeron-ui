@@ -43,7 +43,7 @@ describe("Dialog dismissal and close controls", () => {
     expect(panel.classList.contains(expectedClass)).toBe(true);
     expect(panel.classList.contains("left-1/2")).toBe(placement === "center");
     expect(panel.classList.contains("top-1/2")).toBe(placement === "center");
-    expect(panel.classList.contains("overflow-y-auto")).toBe(placement !== "center");
+    expect(panel.classList.contains("overflow-y-auto")).toBe(true);
   });
 
   it("supports explicit placement and backdrop customization", () => {

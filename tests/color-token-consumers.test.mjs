@@ -54,18 +54,17 @@ describe("semantic color consumers", () => {
     expect(source).toContain('neutral: "text-fg-on-neutral-action"');
     expect(source).toContain('destructive: "text-fg-on-destructive-action"');
     expect(source).toContain("group/button");
-    expect(source).toContain("bg-primary-action group-hover/button:bg-primary-action-hover group-active/button:bg-primary-action-active");
-    expect(source).toContain("bg-neutral-action group-hover/button:bg-neutral-action-hover group-active/button:bg-neutral-action-active");
-    expect(source).toContain("bg-destructive-action group-hover/button:bg-destructive-action-hover group-active/button:bg-destructive-action-active");
+    expect(source).toContain("bg-primary-action shadow-control group-hover/button:bg-primary-action-hover group-active/button:bg-primary-action-active");
+    expect(source).toContain("bg-neutral-action shadow-control group-hover/button:bg-neutral-action-hover group-active/button:bg-neutral-action-active");
+    expect(source).toContain("bg-destructive-action shadow-control group-hover/button:bg-destructive-action-hover group-active/button:bg-destructive-action-active");
     expect(source).not.toContain("group-hover:bg-primary-action-hover");
   });
 
   it("offers a semantic warning tone without adding a hierarchy variant", () => {
     const source = read(join(UI_ROOT, "button.tsx"));
     expect(source).toContain('type ButtonTone = "default" | "warning"');
-    expect(source).toContain("bg-warning-surface");
-    expect(source).toContain("text-fg-warning");
-    expect(source).toContain("var(--warning-border)");
+    expect(source).toContain("bg-warning-action");
+    expect(source).toContain("text-fg-on-warning-strong");
     expect(source).not.toContain('warning: "text-');
   });
 
@@ -98,14 +97,15 @@ describe("semantic color consumers", () => {
   });
 
   it("keeps keyboard focus visible when invalid controls use danger boundaries", () => {
-    for (const path of ["input.tsx", "checkbox.tsx", "radio-group.tsx", "stepper.tsx"]) {
+    for (const path of ["input.tsx", "checkbox.tsx", "radio-group.tsx"]) {
       const source = read(join(UI_ROOT, path));
-      expect(source, path).toContain("aria-invalid:focus-visible:outline-focus-ring");
+      expect(source, path).toContain("aria-invalid:focus-visible:ring-");
     }
+    const stepper = read(join(UI_ROOT, "stepper.tsx"));
+    expect(stepper, "stepper.tsx").toContain("aria-invalid:focus-visible:outline-focus-ring");
 
     const inputGroup = read(join(UI_ROOT, "input-group.tsx"));
-    expect(inputGroup).toContain("has-aria-invalid:has-[[data-slot=input-group-control]:focus-visible]:outline-focus-ring");
-    expect(inputGroup).toContain("outline-focus-ring outline-offset-2");
+    expect(inputGroup).toContain("has-aria-invalid:has-[[data-slot=input-group-control]:focus-visible]:ring-2");
   });
 
   it("uses selection, rather than active, for persistent table and grid selection", () => {
@@ -163,7 +163,7 @@ describe("semantic color consumers", () => {
     expect(table).toContain('"border-border"');
     expect(table).not.toContain("border-border-subtle");
     expect(dataTable).toContain(
-      "border border-border bg-surface-floating"
+      "overflow-hidden border border-border bg-surface-floating"
     );
     expect(dataGrid).toContain(
       "overflow-auto border border-border bg-surface-floating"
@@ -212,7 +212,7 @@ describe("semantic color consumers", () => {
     expect(pageLayout).toContain("rounded-xl");
     expect(identityRow).toContain("rounded-full");
     expect(identityRow).not.toContain("borderRadius: 6");
-    expect(breadcrumb).toContain("rounded-lg");
+    expect(breadcrumb).toContain("rounded-sm");
     expect(breadcrumb).not.toContain("rounded-[4px]");
     expect(card).toContain("rounded-xl");
     expect(card).not.toContain("rounded-[2px]");
@@ -235,15 +235,15 @@ describe("semantic color consumers", () => {
     expect(shortcuts).toContain('className="h-control-md pl-8"');
   });
 
-  it("keeps input and input-group surfaces flat", () => {
+  it("keeps input surfaces aligned with control elevation and 2px focus ring", () => {
     const input = read(join(UI_ROOT, "input.tsx"));
     const inputGroup = read(join(UI_ROOT, "input-group.tsx"));
 
-    expect(input).not.toContain("shadow-control");
-    expect(inputGroup).not.toContain("shadow-control");
-    expect(input).toContain("focus-visible:ring-1 focus-visible:ring-focus-ring");
+    expect(input).toContain("shadow-control");
+    expect(input).toContain("focus-visible:ring-2 focus-visible:ring-focus-ring/25");
+    expect(inputGroup).toContain("shadow-control");
     expect(inputGroup).toContain(
-      "has-[[data-slot=input-group-control]:focus-visible]:ring-1",
+      "has-[[data-slot=input-group-control]:focus-visible]:ring-2",
     );
   });
 

@@ -8,8 +8,8 @@ import { TabItem, Tabs, TabsList } from "../packages/ui/src/components/tabs";
 // jsdom layout measurements. Selection still runs through the real Tabs API.
 vi.mock("motion/react", () => ({
   motion: { div: ({ animate, initial: _initial, transition: _transition, exit: _exit, ...props }: HTMLAttributes<HTMLDivElement> & {
-    animate?: { left?: number }; initial?: unknown; transition?: unknown; exit?: unknown;
-  }) => <div {...props} data-animation-left={animate?.left} /> },
+    animate?: { left?: number; x?: number }; initial?: unknown; transition?: unknown; exit?: unknown;
+  }) => <div {...props} data-animation-left={animate?.x ?? animate?.left} /> },
   AnimatePresence: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../packages/ui/src/hooks/use-proximity-hover", () => ({
@@ -35,7 +35,7 @@ function PeriodTabs({ value, onValueChange }: { value?: string; onValueChange?: 
 it("keeps the indicator on the accepted controlled value while a request is pending or rejected", () => {
   const onValueChange = vi.fn();
   const { container, rerender } = render(<PeriodTabs value="weekly" onValueChange={onValueChange} />);
-  const indicator = () => container.querySelector(".bg-brand")?.getAttribute("data-animation-left");
+  const indicator = () => container.querySelector('[data-slot="tabs-selection-indicator"]')?.getAttribute("data-animation-left");
   expect(indicator()).toBe("0");
   fireEvent.click(screen.getByRole("tab", { name: "Cycle" }));
   expect(onValueChange).toHaveBeenCalledWith("cycle");
@@ -49,5 +49,5 @@ it("moves the indicator with an uncontrolled selection", () => {
   const { container } = render(<PeriodTabs />);
   fireEvent.click(screen.getByRole("tab", { name: "Cycle" }));
   expect(screen.getByRole("tab", { name: "Cycle" }).getAttribute("aria-selected")).toBe("true");
-  expect(container.querySelector(".bg-brand")?.getAttribute("data-animation-left")).toBe("100");
+  expect(container.querySelector('[data-slot="tabs-selection-indicator"]')?.getAttribute("data-animation-left")).toBe("100");
 });

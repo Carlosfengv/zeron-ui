@@ -119,7 +119,7 @@ const [value, setValue] = useState("library");
 
 const tabsProps: PropDef[] = [
   { name: "variant", type: '"pill" | "segment" | "underline"', default: '"pill"', description: "Visual treatment for the tab list." },
-  { name: "color", type: '"brand" | "neutral" | "default"', default: '"brand"', description: "Visual treatment for the selected tab." },
+  { name: "color", type: '"brand" | "neutral" | "default"', default: '"default"', description: "Visual treatment for the selected tab." },
   { name: "value", type: "string", description: "Controlled active tab value. Takes precedence over selectedIndex." },
   { name: "onValueChange", type: "(value: string) => void", description: "Called when the active tab changes." },
   { name: "selectedIndex", type: "number", description: "Index-based controlled alternative." },
@@ -201,7 +201,7 @@ function TabsPlayground() {
   const Clock = useIcon("clock");
   const Star = useIcon("star");
   const [variant, setVariant] = useState<TabsVariant>("pill");
-  const [color, setColor] = useState<TabsColor>("brand");
+  const [color, setColor] = useState<TabsColor>("default");
   const [labelVisibility, setLabelVisibility] = useState<TabLabelVisibility>("all");
   const [activationMode, setActivationMode] = useState<"automatic" | "manual">("automatic");
   const [showIcons, setShowIcons] = useState(true);

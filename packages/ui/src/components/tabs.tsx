@@ -63,9 +63,9 @@ export type TabsColor = "brand" | "neutral" | "default";
 export type TabLabelVisibility = "all" | "active";
 
 const selectedSurfaceClasses: Record<TabsColor, string> = {
-  brand: "bg-brand",
-  neutral: "bg-inverse-background",
-  default: "border-hairline border-border bg-surface-floating",
+  brand: "bg-primary-action shadow-control",
+  neutral: "bg-inverse-background shadow-control",
+  default: "border-hairline border-border bg-surface-floating shadow-control",
 };
 
 const underlineIndicatorClasses: Record<TabsColor, string> = {
@@ -126,7 +126,7 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
       onSelect,
       defaultValue,
       variant = "pill",
-      color = "brand",
+      color = "default",
       children,
       ...props
     },
@@ -403,7 +403,7 @@ const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
           }}
           className={cn(
             variant === "pill" && [
-              "relative inline-flex items-center gap-0.5 p-1 select-none bg-muted",
+              "concentric-xl relative inline-flex items-center gap-0.5 p-1 select-none bg-muted",
               "rounded-xl",
             ],
             variant === "segment" &&
@@ -419,17 +419,17 @@ const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
             <motion.div
               data-slot="tabs-selection-indicator"
               className={cn(
-                "absolute pointer-events-none",
+                "pointer-events-none absolute left-0 top-0",
                 variant === "underline"
                   ? underlineIndicatorClasses[color]
                   : selectedSurfaceClasses[color],
-                variant !== "underline" && "rounded-lg"
+                variant !== "underline" && "rounded-concentric"
               )}
               initial={false}
               animate={{
-                left: selectedRect.left,
+                x: selectedRect.left,
                 width: selectedRect.width,
-                top:
+                y:
                   variant === "underline"
                     ? selectedRect.top + selectedRect.height - 2
                     : selectedRect.top,
@@ -449,30 +449,30 @@ const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
               <motion.div
                 data-slot="tabs-hover-indicator"
                 className={cn(
-                  "absolute pointer-events-none",
+                  "pointer-events-none absolute left-0 top-0",
                   variant === "pill" ? "bg-hover" : "bg-active",
-                  "rounded-lg"
+                  "rounded-concentric"
                 )}
                 initial={{
-                  left: selectedRect.left,
+                  x: selectedRect.left,
                   width: selectedRect.width,
-                  top: selectedRect.top,
+                  y: selectedRect.top,
                   height: selectedRect.height,
                   opacity: 0,
                 }}
                 animate={{
-                  left: hoverRect.left,
+                  x: hoverRect.left,
                   width: hoverRect.width,
-                  top: hoverRect.top,
+                  y: hoverRect.top,
                   height: hoverRect.height,
                   opacity: 0.4,
                 }}
                 exit={
                   !isMouseInside.current && selectedRect
                     ? {
-                        left: selectedRect.left,
+                        x: selectedRect.left,
                         width: selectedRect.width,
-                        top: selectedRect.top,
+                        y: selectedRect.top,
                         height: selectedRect.height,
                         opacity: 0,
                         transition: {
@@ -496,13 +496,13 @@ const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
               <motion.div
                 data-slot="tabs-focus-indicator"
                 className={cn(
-                  "absolute pointer-events-none z-raised outline outline-1 outline-focus-ring outline-offset-2",
-                  "rounded-lg"
+                  "pointer-events-none absolute left-0 top-0 z-raised outline outline-2 outline-focus-ring outline-offset-2",
+                  "rounded-concentric"
                 )}
                 initial={false}
                 animate={{
-                  left: focusRect.left,
-                  top: focusRect.top,
+                  x: focusRect.left,
+                  y: focusRect.top,
                   width: focusRect.width,
                   height: focusRect.height,
                 }}
@@ -572,11 +572,32 @@ const TabItem = forwardRef<HTMLButtonElement, TabItemProps>(
     const isActive = hoveredIndex === index || isSelected;
     const collapseLabel = labelVisibility === "active" && !!Icon && leading == null;
     const showLabel = !collapseLabel || isSelected;
+    const countBadgeClass = isSelected && variant !== "underline"
+      ? color === "brand"
+        ? "bg-fg-on-primary-action/20 text-fg-on-primary-action"
+        : color === "neutral"
+          ? "bg-fg-on-inverse/15 text-fg-on-inverse"
+          : "bg-fg-default/8 text-fg-default"
+      : isActive
+        ? "bg-fg-default/8 text-fg-default"
+        : "bg-fg-default/8 text-fg-muted";
+
     const badgeContent = badge == null
       ? null
       : isTabBadgeProps(badge)
         ? <Badge size="sm" {...badge} />
-        : <Badge size="sm">{badge}</Badge>;
+        : (
+            <Badge
+              size="sm"
+              className={cn(
+                "tabular-nums transition-colors duration-fast",
+                countBadgeClass
+              )}
+              style={{ backgroundColor: undefined, color: undefined }}
+            >
+              {badge}
+            </Badge>
+          );
 
     // The pseudo-element reserves the semibold width without creating a
     // second DOM text node. A hidden DOM copy makes getByText(label)

@@ -19,7 +19,7 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex h-full w-full flex-col overflow-hidden rounded-lg bg-surface-floating text-fg-default",
+        "concentric-xl flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface-floating text-fg-default",
         className,
       )}
       {...props}
@@ -35,12 +35,12 @@ function CommandDialog({
 }: React.ComponentProps<typeof Dialog> & { title?: string; description?: string }) {
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
-      </DialogHeader>
-      <DialogContent className="overflow-hidden p-0">
-        <Command className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+      <DialogContent size="lg" className="overflow-hidden p-0">
+        <DialogHeader className="sr-only">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <Command className="**:data-[slot=command-input-wrapper]:h-11 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:size-4 [&_[cmdk-input]]:h-11 [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-2 [&_[cmdk-item]_svg]:size-4">
           {children}
         </Command>
       </DialogContent>
@@ -60,12 +60,12 @@ function CommandInput({ asChild, className, children, ...props }: CommandInputPr
   }
 
   return (
-    <div data-slot="command-input-wrapper" className="flex h-control-md items-center gap-2 border-b px-3">
-      <SearchIcon className="size-4 shrink-0 opacity-50" />
+    <div data-slot="command-input-wrapper" className="flex h-control-md items-center gap-2 border-b-hairline border-border px-3">
+      <SearchIcon className="size-4 shrink-0 text-fg-subtle" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-control-lg w-full rounded-lg bg-transparent py-3 text-body outline-hidden placeholder:text-fg-muted disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-control-lg w-full rounded-md bg-transparent py-2.5 text-body outline-hidden placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         {...props}
@@ -95,7 +95,7 @@ function CommandSeparator({ className, ...props }: React.ComponentProps<typeof C
 }
 
 function CommandItem({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Item>) {
-  return <CommandPrimitive.Item data-slot="command-item" className={cn("relative flex cursor-default select-none items-center gap-2 rounded-lg px-2 py-1.5 text-body outline-hidden data-[disabled=true]:pointer-events-none data-[selected=true]:bg-selection data-[selected=true]:text-fg-default data-[disabled=true]:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-fg-muted [&_svg]:pointer-events-none [&_svg]:shrink-0", className)} {...props} />;
+  return <CommandPrimitive.Item data-slot="command-item" className={cn("relative flex cursor-default select-none items-center gap-2 rounded-concentric px-2 py-1.5 text-ui outline-hidden data-[disabled=true]:pointer-events-none data-[selected=true]:bg-selection data-[selected=true]:text-fg-default data-[disabled=true]:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-fg-muted [&_svg]:pointer-events-none [&_svg]:shrink-0", className)} {...props} />;
 }
 
 function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) {

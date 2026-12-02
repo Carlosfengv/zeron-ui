@@ -205,7 +205,7 @@ const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
       anchor,
       liquid,
       side = "bottom",
-      sideOffset = 10,
+      sideOffset = 6,
       ...props
     },
     ref

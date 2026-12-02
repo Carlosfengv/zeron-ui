@@ -16,8 +16,8 @@ import { ComponentPreview } from "@docs/components/content/ComponentPreview";
 import { DocPage, DocSection } from "@docs/components/content/DocPage";
 import { PropsTable, type PropDef } from "@docs/components/content/PropsTable";
 import { Switch } from "@zeron/ui/switch";
-import { useIcon } from "@zeron/icons/context";
 import { useDocIcon } from "@docs/icons/doc-icons";
+import { useIcon } from "@zeron/icons/context";
 import { useTranslations } from "next-intl";
 import {
   PLAY_SWITCH,
@@ -244,12 +244,14 @@ export default function AlertDoc() {
   const InformationCircle = useDocIcon("doc-info-item");
   const Bell = useIcon("bell");
   const Lightbulb = useIcon("lightbulb");
+  const CheckCircle = useIcon("check");
   const Shield = useIcon("shield");
   const CancelCircle = useIcon("circle-x");
-  const statusIcons = {
+  const statusIcons: Record<AlertStatus, typeof Bell> = {
     default: Bell,
     neutral: Lightbulb,
     info: InformationCircle,
+    success: CheckCircle,
     warning: Shield,
     danger: CancelCircle,
   };
@@ -257,7 +259,7 @@ export default function AlertDoc() {
   const rootProps: PropDef[] = [
     {
       name: "status",
-      type: '"default" | "neutral" | "info" | "warning" | "danger"',
+      type: '"default" | "neutral" | "info" | "success" | "warning" | "danger"',
       default: '"default"',
       description: t("statusProp"),
     },

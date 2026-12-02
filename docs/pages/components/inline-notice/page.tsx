@@ -6,7 +6,7 @@ import {
   InlineNoticeContent,
   type InlineNoticeTone,
 } from "@zeron/ui/inline-notice";
-import { Badge, type BadgeColor } from "@zeron/ui/badge";
+import { Badge } from "@zeron/ui/badge";
 import { ComponentPreview } from "@docs/components/content/ComponentPreview";
 import { DocPage, DocSection } from "@docs/components/content/DocPage";
 import { PropsTable, type PropDef } from "@docs/components/content/PropsTable";
@@ -37,28 +37,28 @@ const badgeCompositionCode = `<InlineNotice>
 </InlineNotice>`;
 
 const emphasizedCode = `<InlineNotice variant="emphasized" tone="neutral">
-  <Badge size="sm" variant="strong" color="gray">Neutral</Badge>
+  <Badge size="sm" variant="strong" status="neutral">Neutral</Badge>
   ...
 </InlineNotice>
 <InlineNotice variant="emphasized" tone="info">
-  <Badge size="sm" variant="strong" color="blue">Info</Badge>
+  <Badge size="sm" variant="strong" status="info">Info</Badge>
   ...
 </InlineNotice>
 <InlineNotice variant="emphasized" tone="success">
-  <Badge size="sm" variant="strong" color="green">Success</Badge>
+  <Badge size="sm" variant="strong" status="success">Success</Badge>
   ...
 </InlineNotice>
 <InlineNotice variant="emphasized" tone="warning">
-  <Badge size="sm" variant="strong" color="amber">Warning</Badge>
+  <Badge size="sm" variant="strong" status="warning">Warning</Badge>
   ...
 </InlineNotice>
 <InlineNotice variant="emphasized" tone="danger">
-  <Badge size="sm" variant="strong" color="red">Danger</Badge>
+  <Badge size="sm" variant="strong" status="danger">Danger</Badge>
   ...
 </InlineNotice>`;
 
 const compositionCode = `<InlineNotice variant="emphasized" tone="danger">
-  <Badge size="sm" variant="strong" color="red">Failed</Badge>
+  <Badge size="sm" variant="strong" status="danger">Failed</Badge>
   <InlineNoticeContent>
     Payment could not be completed for <code>INV-2048</code>.
   </InlineNoticeContent>
@@ -75,14 +75,6 @@ const inlineCode = `<p>
   </InlineNotice>{" "}
   Share it after access is configured.
 </p>`;
-
-const emphasizedBadgeColors = {
-  neutral: "gray",
-  info: "blue",
-  success: "green",
-  warning: "amber",
-  danger: "red",
-} satisfies Record<InlineNoticeTone, BadgeColor>;
 
 export default function InlineNoticeDoc() {
   const Refresh = useIcon("rotate-ccw");
@@ -105,7 +97,7 @@ export default function InlineNoticeDoc() {
     message: string
   ) => (
     <InlineNotice variant="emphasized" tone={tone}>
-      <Badge size="sm" variant="strong" color={emphasizedBadgeColors[tone]}>
+      <Badge size="sm" variant="strong" status={tone}>
         {badge}
       </Badge>
       <InlineNoticeContent>{message}</InlineNoticeContent>
@@ -157,7 +149,7 @@ export default function InlineNoticeDoc() {
             ...toneExamples.map(({ tone, badge, message }) => ({
               value: `emphasized-${tone}`,
               label: `${t("emphasized")} · ${tone}`,
-              code: `<InlineNotice variant="emphasized" tone="${tone}">\n  <Badge size="sm" variant="strong" color="${emphasizedBadgeColors[tone]}">${badge}</Badge>\n  <InlineNoticeContent>${message}</InlineNoticeContent>\n</InlineNotice>`,
+              code: `<InlineNotice variant="emphasized" tone="${tone}">\n  <Badge size="sm" variant="strong" status="${tone}">${badge}</Badge>\n  <InlineNoticeContent>${message}</InlineNoticeContent>\n</InlineNotice>`,
               preview: emphasizedNotice(tone, badge, message),
             })),
           ]}
@@ -201,7 +193,7 @@ export default function InlineNoticeDoc() {
       <DocSection title={t("composition")}>
         <ComponentPreview code={compositionCode}>
           <InlineNotice variant="emphasized" tone="danger">
-            <Badge size="sm" variant="strong" color="red">
+            <Badge size="sm" variant="strong" status="danger">
               {t("compositionBadge")}
             </Badge>
             <InlineNoticeContent>

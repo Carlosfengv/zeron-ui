@@ -7,7 +7,7 @@ import {
   type HTMLAttributes,
 } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { motion } from "motion/react";
+import { motion, type Transition } from "motion/react";
 import { cn } from "#system/utils";
 import { useIcon } from "#system/icon-context";
 import { spring } from "#system/springs";
@@ -59,9 +59,13 @@ const DialogClose = DialogPrimitive.Close;
 export type DialogPlacement = "center" | "left" | "right" | "top" | "bottom";
 
 export interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
-  size?: "sm" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   /** Where the panel is positioned in the viewport or provided container. */
   placement?: DialogPlacement;
+  /** Override the opening transition of the popup and backdrop. */
+  enterTransition?: Transition;
+  /** Control where focus moves on opening. */
+  initialFocus?: DialogPrimitive.Popup.Props["initialFocus"];
   /** Classes applied to the backdrop surface. */
   backdropClassName?: string;
   /** Inline styles applied to the backdrop surface. */
@@ -110,6 +114,8 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
       children,
       size = "sm",
       placement = "center",
+      enterTransition,
+      initialFocus,
       backdropClassName,
       backdropStyle,
       nestedBackdrop = false,
@@ -127,7 +133,7 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     const ambientPortal = usePortalContainer();
 
     // No `if (!open) return null` here — Base UI's `<DialogPrimitive.Popup>`
-    // handles mount/unmount itself, and waits for the framer-motion opacity
+    // handles mount/unmount itself, and waits for the Motion opacity
     // tween below to finish (via `element.getAnimations()`) before unmounting.
     // Returning null early would short-circuit the closing animation.
     return (
@@ -154,19 +160,20 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
                 data-slot="dialog-backdrop"
                 className={cn(
                   container ? "absolute" : "fixed",
-                  "inset-0 z-popover bg-scrim backdrop-blur-[2px]",
+                  "inset-0 z-overlay bg-scrim backdrop-blur-[2px]",
                   backdropClassName
                 )}
                 style={backdropStyle}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: exiting ? 0 : 1 }}
-                transition={exiting ? spring.slow.exit : spring.slow}
+                transition={exiting ? spring.slow.exit : enterTransition ?? spring.slow}
               />
             );
           }}
         />
         <DialogPrimitive.Popup
           ref={ref}
+          initialFocus={initialFocus}
           render={(popupProps, state) => {
             const exiting = state.transitionStatus === "ending";
             const {
@@ -201,8 +208,12 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
                   surfaceClasses(dialogSurface, "overlay"),
                   "p-6 focus:outline-none",
                   size === "sm" && "max-w-[400px]",
+                  size === "md" && "max-w-[480px]",
                   size === "lg" && "max-w-[540px]",
+                  size === "xl" && "max-w-[640px]",
                   "rounded-xl",
+                  placement === "center" &&
+                    (container ? "max-h-[calc(100%-2rem)]" : "max-h-[calc(100dvh-2rem)]"),
                   placement !== "center" && edgePlacementClasses[placement],
                   placement === "left" || placement === "right"
                     ? container
@@ -213,7 +224,7 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
                         ? "max-h-full"
                         : "max-h-dvh"
                       : undefined,
-                  placement !== "center" && "overflow-y-auto overscroll-contain",
+                  "overflow-y-auto overscroll-contain",
                   className
                 )}
                 data-placement={placement}
@@ -241,7 +252,7 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
                           : edgePlacementRest[placement]),
                       }
                 }
-                transition={exiting ? spring.slow.exit : spring.slow}
+                transition={exiting ? spring.slow.exit : enterTransition ?? spring.slow}
               >
                 <SurfaceProvider role={dialogSurface}>
                   {showCloseButton && placement !== "center" && (
@@ -290,7 +301,7 @@ DialogContent.displayName = "DialogContent";
 function DialogHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col gap-1.5 mb-4", className)}
+      className={cn("flex flex-col gap-1.5 mb-4 pr-8", className)}
       {...props}
     />
   );
@@ -311,7 +322,7 @@ const DialogTitle = forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-title text-fg-default font-bold", className)}
+    className={cn("text-subtitle font-semibold tracking-tight text-fg-default", className)}
     {...props}
   />
 ));
