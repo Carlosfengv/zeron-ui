@@ -68,7 +68,10 @@ export interface PageHeaderContentProps extends ComponentPropsWithoutRef<"div"> 
   /** Optional decorative icon rendered before the header content. */
   icon?: IconComponent;
 }
-export type PageTitleProps = ComponentPropsWithoutRef<"h1">;
+export interface PageTitleProps extends ComponentPropsWithoutRef<"h1"> {
+  /** Visual scale of the page title. Defaults to compact workspace heading. */
+  size?: "compact" | "heading";
+}
 export type PageDescriptionProps = ComponentPropsWithoutRef<"p">;
 export type PageActionsProps = ComponentPropsWithoutRef<"div">;
 export interface PageSidebarProps extends ComponentPropsWithoutRef<"aside"> {
@@ -136,18 +139,22 @@ const PageHeaderContent = forwardRef<HTMLDivElement, PageHeaderContentProps>(
 
 PageHeaderContent.displayName = "PageHeaderContent";
 
-const PageTitle = forwardRef<HTMLHeadingElement, PageTitleProps>(({ className, ...props }, ref) => (
-  <h1
-    ref={ref}
-    data-slot="page-title"
-    className={cn(
-      className ? "text-heading" : "text-body font-medium",
-      "text-fg-default",
-      className
-    )}
-    {...props}
-  />
-));
+const PageTitle = forwardRef<HTMLHeadingElement, PageTitleProps>(
+  ({ size = "compact", className, ...props }, ref) => (
+    <h1
+      ref={ref}
+      data-slot="page-title"
+      className={cn(
+        size === "heading"
+          ? "text-heading font-semibold tracking-tight"
+          : "text-body font-medium",
+        "text-fg-default",
+        className
+      )}
+      {...props}
+    />
+  )
+);
 
 PageTitle.displayName = "PageTitle";
 

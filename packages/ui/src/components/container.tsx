@@ -32,7 +32,7 @@ const Container = forwardRef<HTMLDivElement, ContainerProps>(
         ref={ref}
         data-slot="container"
         className={cn(
-          "flex min-h-0 min-w-0 flex-col gap-2 rounded-3xl bg-surface-raised p-2",
+          "concentric-2xl flex min-h-0 min-w-0 flex-col gap-1 rounded-2xl bg-surface-raised p-1",
           className
         )}
         {...props}
@@ -66,7 +66,7 @@ const ContainerBody = forwardRef<HTMLDivElement, ContainerBodyProps>(
         ref={ref}
         data-slot="container-body"
         className={cn(
-          "min-h-0 min-w-0 flex-1 overflow-auto overscroll-auto rounded-2xl border-hairline border-border bg-surface-floating p-4",
+          "min-h-0 min-w-0 flex-1 overflow-auto overscroll-auto rounded-concentric border-hairline border-border bg-surface-floating p-4",
           className
         )}
         style={maxHeight === undefined ? style : { ...style, maxHeight }}
