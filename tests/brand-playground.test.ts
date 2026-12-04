@@ -4,6 +4,7 @@ import {
   deriveBrandTheme,
   normalizeHex,
 } from "../docs/lib/brand-color";
+import { surfaceColors } from "../packages/ui/src/tokens/surface-colors.mjs";
 
 describe("brand playground palette derivation", () => {
   it("normalizes opaque six-digit colors", () => {
@@ -28,6 +29,12 @@ describe("brand playground palette derivation", () => {
           const fill = semantic[fillName][mode];
           expect(contrastRatio(semantic["fg-on-brand"][mode], fill)).toBeGreaterThanOrEqual(4.5);
           expect(fill).toMatch(/^#[0-9A-F]{6}$/);
+          for (const surface of Object.values(surfaceColors)) {
+            expect(contrastRatio(fill, surface[mode])).toBeGreaterThanOrEqual(3);
+          }
+        }
+        for (const surface of Object.values(surfaceColors)) {
+          expect(contrastRatio(semantic["fg-brand"][mode], surface[mode])).toBeGreaterThanOrEqual(4.5);
         }
         for (const fillName of ["primary-action", "primary-action-hover", "primary-action-active"] as const) {
           const fill = semantic[fillName][mode];

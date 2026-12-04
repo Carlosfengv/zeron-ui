@@ -223,6 +223,7 @@ function DataGridRowImpl<TData>({
       ref={rowRef}
       className={cn(
         "absolute flex w-full border-b border-border bg-surface-floating",
+        "after:pointer-events-none after:absolute after:inset-y-0 after:start-0 after:z-raised after:w-0.5 after:bg-selection-indicator after:opacity-0 aria-selected:after:opacity-100",
         !adjustLayout && "will-change-transform",
         className,
       )}

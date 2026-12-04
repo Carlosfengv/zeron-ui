@@ -65,7 +65,7 @@ export type TabLabelVisibility = "all" | "active";
 const selectedSurfaceClasses: Record<TabsColor, string> = {
   brand: "bg-primary-action shadow-control",
   neutral: "bg-inverse-background shadow-control",
-  default: "border-hairline border-border bg-surface-floating shadow-control",
+  default: "border border-selection-indicator bg-surface-floating shadow-control",
 };
 
 const underlineIndicatorClasses: Record<TabsColor, string> = {

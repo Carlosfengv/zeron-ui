@@ -326,7 +326,7 @@ function StatusSegmentRail({
           </div>
 
           {activeItem && (
-            <Tooltip content={activeItem.tooltip ?? activeItem.ariaLabel} forceOpen={tooltipOpen} className={activity ? undefined : "rounded-lg border-hairline border-border bg-surface-floating px-2.5 py-1.5 text-body font-normal text-fg-default shadow-floating"}>
+            <Tooltip content={activeItem.tooltip ?? activeItem.ariaLabel} forceOpen={tooltipOpen} className={activity ? undefined : "rounded-lg border-hairline border-border bg-surface-popup px-2.5 py-1.5 text-body font-normal text-fg-default shadow-floating"}>
               <span
                 aria-hidden
                 data-slot="status-overview-active-anchor"
