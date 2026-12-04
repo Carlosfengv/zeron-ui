@@ -24,6 +24,7 @@ import {
   semanticTokens,
   shadowTokens,
   surfaceTokens,
+  opacityTokens,
   typographyTokens,
 } from "../packages/ui/src/tokens/semantic-tokens.mjs";
 import {
@@ -92,9 +93,10 @@ describe("semantic token generation", () => {
       const name = `chart-${index + 1}`;
       expect(tokenByName(componentColorTokens, name)).toMatchObject({ light: lightValue, dark: darkValue });
       expect(theme[`color-${name}`]).toBe(`var(--${name})`);
-      expect(light[name]).toBe(lightValue);
-      expect(dark[name]).toBe(darkValue);
-      expect(renderTokenPackageCss()).toContain(`--${name}: light-dark(${lightValue}, ${darkValue});`);
+      const schemeColor = `light-dark(${lightValue}, ${darkValue})`;
+      expect(light[name]).toBe(schemeColor);
+      expect(dark[name]).toBe(schemeColor);
+      expect(renderTokenPackageCss()).toContain(`--${name}: ${schemeColor};`);
       expect(JSON.parse(renderTokenPackageModule().match(/const tokenData = ([\s\S]*?);\n/)[1]).componentColors).toContainEqual(expect.objectContaining({ name, light: lightValue, dark: darkValue }));
     }
   });
@@ -193,7 +195,7 @@ describe("semantic token generation", () => {
     expect(theme.css).toEqual(registryCssRules());
   });
 
-  it("publishes semantic surface and shadow roles as direct theme values", () => {
+  it("publishes scheme-aware surfaces and per-mode shadows", () => {
     const { theme, light, dark } = registryCssVars();
 
     expect(theme).toMatchObject({
@@ -201,57 +203,43 @@ describe("semantic token generation", () => {
       "color-surface-base": "var(--surface-base)",
       "color-surface-raised": "var(--surface-raised)",
       "color-surface-floating": "var(--surface-floating)",
+      "color-surface-popup": "var(--surface-popup)",
       "color-surface-overlay": "var(--surface-overlay)",
       "color-surface-top": "var(--surface-top)",
       "shadow-raised": "var(--shadow-raised)",
       "shadow-floating": "var(--shadow-floating)",
       "shadow-overlay": "var(--shadow-overlay)",
     });
-    expect(light).toMatchObject({
-      "card-background": "#FFFFFF",
+    const surfaceValues = {
+      "card-background": "light-dark(#FFFFFF, #292929)",
       ...Object.fromEntries(
-        surfaceTokens.map((token) => [`surface-${token.name}`, token.light]),
+        surfaceTokens.map((token) => [`surface-${token.name}`, `light-dark(${token.light}, ${token.dark})`]),
       ),
-      ...Object.fromEntries(
-        shadowTokens.map((token) => [`shadow-${token.name}`, token.light]),
-      ),
-    });
-    expect(dark).toMatchObject({
-      "card-background": "#1C1D22",
-      ...Object.fromEntries(
-        surfaceTokens.map((token) => [`surface-${token.name}`, token.dark]),
-      ),
-      ...Object.fromEntries(
-        shadowTokens.map((token) => [`shadow-${token.name}`, token.dark]),
-      ),
-    });
+    };
+    for (const [mode, values] of Object.entries({ light, dark })) {
+      expect(values).toMatchObject(surfaceValues);
+      for (const token of shadowTokens) expect(values[`shadow-${token.name}`]).toBe(token[mode]);
+    }
     expect(renderGlobalsBlock()).not.toMatch(/--(?:background|card):/);
-    expect(renderGlobalsBlock()).toContain("--card-background: light-dark(#FFFFFF, #1C1D22);");
+    expect(renderGlobalsBlock()).toContain("--card-background: light-dark(#FFFFFF, #292929);");
   });
 
-  it("keeps the raised surface aligned with the migrated theme", () => {
+  it("sets the raised surface in both modes", () => {
     expect(tokenByName(surfaceTokens, "raised")).toMatchObject({
       light: "#F0F3F8",
-      dark: "#1C1D22",
+      dark: "#292929",
     });
   });
 
-  it("keeps dark surface elevation strictly monotonic from base to top", () => {
-    const order = ["base", "raised", "floating", "overlay", "top"];
-    const luminances = order.map((name) => {
-      const rgb = parseCssColor(tokenByName(surfaceTokens, name).dark);
-      const toLinear = (v) => {
-        const s = v / 255;
-        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      };
-      return 0.2126 * toLinear(rgb.r) + 0.7152 * toLinear(rgb.g) + 0.0722 * toLinear(rgb.b);
+  it("uses the classic neutral palette for default dark surfaces", () => {
+    expect(Object.fromEntries(surfaceTokens.map(({ name, dark }) => [name, dark]))).toEqual({
+      base: "#1B1B1B",
+      raised: "#292929",
+      floating: "#1F1F1F",
+      popup: "#343434",
+      overlay: "#393939",
+      top: "#404040",
     });
-    for (let i = 1; i < luminances.length; i += 1) {
-      expect(
-        luminances[i],
-        `dark surface-${order[i]} must be brighter than surface-${order[i - 1]}`
-      ).toBeGreaterThan(luminances[i - 1]);
-    }
   });
 
   it("uses theme-specific overlays for persistent selection", () => {
@@ -392,15 +380,34 @@ describe("semantic token generation", () => {
     }
   });
 
-  it("keeps passive control boundaries theme-aware and low emphasis", () => {
+  it("keeps dark control boundaries and selection indicators distinguishable", () => {
     expect(tokenByName(boundaryColorTokens, "input")).toMatchObject({
       light: "rgb(52 57 71 / 0.16)",
-      dark: "rgb(255 255 255 / 0.12)",
     });
     expect(tokenByName(boundaryColorTokens, "input-hover")).toMatchObject({
       light: "rgb(52 57 71 / 0.28)",
-      dark: "rgb(255 255 255 / 0.22)",
     });
+    for (const name of ["input", "input-hover", "selection-indicator"]) {
+      const { dark } = tokenByName(boundaryColorTokens, name);
+      for (const surface of surfaceTokens) {
+        expect(contrastRatio(dark, surface.dark), `${name} on ${surface.name}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("keeps essential chart marks distinguishable after compositing", () => {
+    const { light, dark } = registryCssVars();
+    const card = tokenByName(componentColorTokens, "card-background").dark;
+    for (const token of opacityTokens) {
+      for (const values of [light, dark]) {
+        expect(values[`opacity-${token.name}-light`]).toBe(token.light);
+        expect(values[`opacity-${token.name}-dark`]).toBe(token.dark);
+      }
+      for (const chartColor of componentColorTokens.filter(({ name }) => name.startsWith("chart-"))) {
+        const { r, g, b } = parseCssColor(chartColor.dark);
+        expect(contrastRatio(`rgb(${r} ${g} ${b} / ${token.dark})`, card)).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 
   it("keeps focus and status boundaries distinguishable from their surfaces", () => {
@@ -522,8 +529,9 @@ describe("semantic token generation", () => {
       "scrollbar-thumb-active",
     ]));
     expect(theme["color-scrollbar-thumb"]).toBe("var(--scrollbar-thumb)");
-    expect(light["scrollbar-thumb"]).toBe("rgb(0 0 0 / 0.08)");
-    expect(dark["scrollbar-thumb"]).toBe("rgb(255 255 255 / 0.08)");
+    const value = "light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08))";
+    expect(light["scrollbar-thumb"]).toBe(value);
+    expect(dark["scrollbar-thumb"]).toBe(value);
     expect(light).not.toHaveProperty("overlay");
     expect(dark).not.toHaveProperty("overlay");
   });

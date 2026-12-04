@@ -11,9 +11,11 @@
  */
 
 import { referenceColors } from "./reference-colors.mjs";
+import { surfaceColors } from "./surface-colors.mjs";
 
 const { neutral, danger, warning, info } = referenceColors;
 const { optical: neutralOptical } = neutral;
+const defaultForeground = { light: "#00030A", dark: "#F9F9F9" };
 
 function intentFor(name) {
   if (name.includes("primary-action")) return "brand";
@@ -50,7 +52,7 @@ export const foregroundColorTokens = classify([
   { name: "fg-on-success-strong", light: neutral[0], dark: "#00040D", usage: "高强调成功状态标签的前景；仅与 success-strong 配对" },
   { name: "fg-on-info-strong", light: neutral[0], dark: "#00040D", usage: "高强调信息状态标签的前景；仅与 info-strong 配对" },
   { name: "fg-on-neutral-status-strong", light: neutral[0], dark: "#00040D", usage: "高强调中性状态标签的前景；仅与 neutral-status-strong 配对" },
-  { name: "fg-default", light: "#00030A", dark: "#F9F9F9", usage: "普通承载面上的默认标题、正文、表单值和主要图标" },
+  { name: "fg-default", ...defaultForeground, usage: "普通承载面上的默认标题、正文、表单值和主要图标" },
   { name: "fg-muted", light: "#00030ABF", dark: "#F9F9F9BF", usage: "普通承载面上的辅助说明、标签、元数据和次要图标" },
   { name: "fg-subtle", light: "#00030A99", dark: "#B6BABC", usage: "普通承载面上的占位文字、时间戳、快捷键提示和低强调图标" },
   { name: "fg-brand", light: "#0060D2", dark: "#72B9FE", usage: "普通承载面上的品牌色链接、文字和图标；不得用于品牌色填充之上" },
@@ -81,9 +83,9 @@ export const fillColorTokens = classify([
   { name: "primary-action", light: "#0060D2", dark: "#0A66DA", usage: "主要操作的默认填充；默认主题与白色前景配对" },
   { name: "primary-action-hover", light: "#004DAF", dark: "#1872E6", usage: "主要操作的悬停填充；自定义品牌主题可重新计算" },
   { name: "primary-action-active", light: "#003B8B", dark: "#0054BF", usage: "主要操作的按下或展开填充；自定义品牌主题可重新计算" },
-  { name: "neutral-action", light: "#00030A", dark: "#363A45", usage: "中性高强调操作的默认填充" },
-  { name: "neutral-action-hover", light: "#001033", dark: "#434856", usage: "中性高强调操作的悬停填充" },
-  { name: "neutral-action-active", light: "#001748", dark: "#2D303A", usage: "中性高强调操作的按下或展开填充" },
+  { name: "neutral-action", light: "#00030A", dark: neutral[500], usage: "中性高强调操作的默认填充" },
+  { name: "neutral-action-hover", light: "#001033", dark: neutral[600], usage: "中性高强调操作的悬停填充" },
+  { name: "neutral-action-active", light: "#001748", dark: neutral[700], usage: "中性高强调操作的按下或展开填充" },
   { name: "destructive-action", light: danger[600], dark: "#C81E1E", usage: "危险操作的默认填充" },
   { name: "destructive-action-hover", light: danger[700], dark: danger[600], usage: "危险操作的悬停填充" },
   { name: "destructive-action-active", light: danger[800], dark: "#A61B1B", usage: "危险操作的按下填充" },
@@ -108,8 +110,8 @@ export const fillColorTokens = classify([
   { name: "success-surface", light: "#EAF8EF", dark: "#122D20", usage: "成功、完成和正向结果信息的低强调背景" },
   { name: "info-surface", light: info[100], dark: "#122544", usage: "说明、提示和信息反馈的低强调背景" },
   { name: "info-surface-raised", light: info[200], dark: "#1A345E", usage: "说明、提示和信息反馈内的次级强调背景；用于嵌套状态内容" },
-  { name: "neutral-status-surface", light: neutral[100], dark: "#23252C", usage: "一般状态信息的低强调背景" },
-  { name: "neutral-status-surface-raised", light: neutral[200], dark: "#2E313B", usage: "一般状态信息内的次级强调背景；用于嵌套状态内容" },
+  { name: "neutral-status-surface", light: neutral[100], dark: neutral[800], usage: "一般状态信息的低强调背景" },
+  { name: "neutral-status-surface-raised", light: neutral[200], dark: neutral[700], usage: "一般状态信息内的次级强调背景；用于嵌套状态内容" },
   { name: "scrim", light: "rgb(0 0 0 / 0.4)", dark: "rgba(17, 17, 17, 0.60)", usage: "抽屉和对话框背后的遮罩层" },
   { name: "inverse-background", light: "#00030A", dark: "#DEE5EF", usage: "工具提示和反色内容的默认填充；按钮应使用 neutral-action" },
   { name: "inverse-background-hover", light: "#001033", dark: "#B6C6DF", usage: "反色内容的悬停状态；不跟随品牌主题色" },
@@ -119,8 +121,9 @@ export const fillColorTokens = classify([
 export const boundaryColorTokens = classify([
   { name: "border", light: "rgb(52 57 71 / 0.12)", dark: "rgb(255 255 255 / 0.08)", usage: "普通分隔线和结构边界" },
   { name: "border-subtle", light: "rgb(52 57 71 / 0.07)", dark: "rgb(255 255 255 / 0.05)", usage: "低强调分隔线和紧凑组件的弱边界" },
-  { name: "input", light: "rgb(52 57 71 / 0.16)", dark: "rgb(255 255 255 / 0.12)", usage: "输入和选择控件的静止边界；随主题保持低强调层级" },
-  { name: "input-hover", light: "rgb(52 57 71 / 0.28)", dark: "rgb(255 255 255 / 0.22)", usage: "输入和选择控件的悬停边界；在静止边界之上提供临时反馈" },
+  { name: "input", light: "rgb(52 57 71 / 0.16)", dark: "#8C8C8C", usage: "输入和选择控件的静止边界；深色下与相邻承载面保持至少 3:1 对比度" },
+  { name: "input-hover", light: "rgb(52 57 71 / 0.28)", dark: neutral[400], usage: "输入和选择控件的悬停边界；在静止边界之上提供临时反馈" },
+  { name: "selection-indicator", light: neutral[600], dark: neutral[300], usage: "标签页、列表和表格上指示持久选中的轮廓或边线" },
   { name: "danger-border", light: danger[700], dark: danger[300], usage: "错误、失败和风险状态的边界；在普通与 Danger Surface 上保持 3:1 非文本对比度" },
   { name: "warning-border", light: "#D06700", dark: "#FF9314", usage: "警告状态的边界；在普通与 Warning Surface 上保持 3:1 非文本对比度" },
   { name: "success-border", light: "#23864B", dark: "#55C779", usage: "成功、完成和正向结果状态的边界；在普通与 Success Surface 上保持 3:1 非文本对比度" },
@@ -156,7 +159,11 @@ export const componentColorTokens = classify([
   { name: "alert-info-surface", light: info[100], dark: "#122544", usage: "Alert 信息状态的背景；浅色使用色板 100，深色与 info-surface 保持一致" },
   { name: "alert-warning-surface", light: warning[100], dark: "#38230D", usage: "Alert 警告状态的背景；浅色使用色板 100，深色与 warning-surface 保持一致" },
   { name: "alert-danger-surface", light: danger[100], dark: "#3B1518", usage: "Alert 错误状态的背景；浅色使用色板 100，深色与 danger-surface 保持一致" },
-  { name: "card-background", utility: "card", light: neutral[0], dark: "#1C1D22", usage: "Card 与卡片式资源项的默认背景填充" },
+  { name: "card-background", utility: "card", light: neutral[0], dark: surfaceColors.raised.dark, usage: "Card 与卡片式资源项的默认背景填充" },
+  { name: "tooltip-background", light: defaultForeground.light, dark: surfaceColors.top.dark, usage: "工具提示的背景" },
+  { name: "tooltip-foreground", light: neutral[0], dark: defaultForeground.dark, usage: "工具提示的文字与图标" },
+  { name: "tooltip-border", light: "transparent", dark: "rgb(255 255 255 / 0.08)", usage: "工具提示的边界" },
+  { name: "code-syntax-muted", light: neutral[600], dark: neutral[400], usage: "代码语法中的标点、定界符和低强调语法文字" },
   { name: "chart-1", light: "#0060D2", dark: "#1483FD", usage: "普通图表系列槽位 1；默认主系列采用主题蓝，独立于品牌和状态 Token" },
   { name: "chart-2", light: "#06B6D4", dark: "#22D3EE", usage: "普通图表系列槽位 2；不表达状态" },
   { name: "chart-3", light: "#F59E0B", dark: "#FBBF24", usage: "普通图表系列槽位 3；不表达状态" },
@@ -167,12 +174,18 @@ export const componentColorTokens = classify([
 ], "component");
 
 export const surfaceTokens = classify([
-  { name: "base", light: "#F6F8FB", dark: "#141518", usage: "应用的最低承载面；用于页面和应用画布" },
-  { name: "raised", light: "#F0F3F8", dark: "#1C1D22", usage: "相对基底轻微抬升；用于工具区、卡片和低强调容器" },
-  { name: "floating", light: neutral[0], dark: "#23252C", usage: "脱离普通文档流；用于菜单、下拉菜单和弹出框" },
-  { name: "overlay", light: neutral[0], dark: "#282A33", usage: "位于遮罩或主要内容之上；用于对话框、抽屉和侧滑面板" },
-  { name: "top", light: neutral[0], dark: "#313440", usage: "最高临时承载面；用于模态框内的下拉菜单和工具提示" },
+  { name: "base", ...surfaceColors.base, usage: "应用的最低承载面；用于页面和应用画布" },
+  { name: "floating", ...surfaceColors.floating, usage: "内嵌承载面；用于输入框、表格和代码区，保留历史变量名" },
+  { name: "raised", ...surfaceColors.raised, usage: "相对基底轻微抬升；用于工具区、卡片和低强调容器" },
+  { name: "popup", ...surfaceColors.popup, usage: "脱离普通文档流；用于菜单、下拉菜单和弹出框" },
+  { name: "overlay", ...surfaceColors.overlay, usage: "位于遮罩或主要内容之上；用于对话框、抽屉和侧滑面板" },
+  { name: "top", ...surfaceColors.top, usage: "最高临时承载面；用于模态框内的下拉菜单和工具提示" },
 ], "surface");
+
+export const opacityTokens = [
+  { name: "chart-link", light: "0.32", dark: "0.94", usage: "表达数据流向的桑基图连线" },
+  { name: "chart-tile-outline", light: "0.42", dark: "0.94", usage: "表达数据边界的矩形树图轮廓" },
+];
 
 const lightShadowColor = "rgb(0 0 0 / 0.06)";
 const lightShadowParts = {
@@ -328,6 +341,7 @@ export const semanticTokens = {
   supportColors: supportColorTokens,
   componentColors: componentColorTokens,
   surfaces: surfaceTokens,
+  opacities: opacityTokens,
   shadows: shadowTokens,
   typography: typographyTokens,
   motion: motionTokens,

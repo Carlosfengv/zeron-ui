@@ -1,3 +1,5 @@
+import { surfaceColors } from "../tokens/surface-colors.mjs";
+
 /**
  * Runtime brand-theme derivation.
  *
@@ -8,10 +10,8 @@
 export const DEFAULT_BRAND_COLOR = "#0060D2";
 
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
-const LIGHT_SURFACE = "#F6F8FB";
-const DARK_SURFACE = "#141518";
-const LIGHT_TEXT_SURFACE = "#FFFFFF";
-const DARK_TEXT_SURFACE = "#313440";
+const LIGHT_SURFACES = Object.values(surfaceColors).map(({ light }) => light);
+const DARK_SURFACES = Object.values(surfaceColors).map(({ dark }) => dark);
 const MIN_TEXT_CONTRAST = 4.5;
 const MIN_CONTROL_CONTRAST = 3;
 
@@ -127,14 +127,18 @@ function deriveStates(fill: string, foreground: string) {
   return { hover: mixRgb(fill, target, 0.08), active: mixRgb(fill, target, 0.14) };
 }
 
-function ensureTextContrast(color: string, background: string, target: "#000000" | "#FFFFFF") {
-  if (contrastRatio(color, background) >= MIN_TEXT_CONTRAST) return color;
+function hasSurfaceContrast(color: string, surfaces: string[], minimum: number) {
+  return surfaces.every((surface) => contrastRatio(color, surface) >= minimum);
+}
+
+function ensureTextContrast(color: string, surfaces: string[], target: "#000000" | "#FFFFFF") {
+  if (hasSurfaceContrast(color, surfaces, MIN_TEXT_CONTRAST)) return color;
   let low = 0;
   let high = 1;
   for (let step = 0; step < 16; step += 1) {
     const midpoint = (low + high) / 2;
     const candidate = mixRgb(color, target, midpoint);
-    if (contrastRatio(candidate, background) >= MIN_TEXT_CONTRAST) high = midpoint;
+    if (hasSurfaceContrast(candidate, surfaces, MIN_TEXT_CONTRAST)) high = midpoint;
     else low = midpoint;
   }
   return mixRgb(color, target, high);
@@ -195,13 +199,16 @@ export function generateBrandScale(value: string) {
   return { seed, scale, changes };
 }
 
-function findThemeFill(scale: BrandReferenceScale, surface: string, steps: BrandScaleStep[]) {
+function findThemeFill(scale: BrandReferenceScale, surfaces: string[], steps: BrandScaleStep[]) {
   for (const step of steps) {
     const fill = scale[step];
-    if (contrastRatio(fill, surface) < MIN_CONTROL_CONTRAST) continue;
+    if (!hasSurfaceContrast(fill, surfaces, MIN_CONTROL_CONTRAST)) continue;
     for (const foreground of ["#FFFFFF", "#171717", "#000000"]) {
       const states = deriveStates(fill, foreground);
-      if ([fill, states.hover, states.active].every((value) => contrastRatio(foreground, value) >= MIN_TEXT_CONTRAST)) {
+      if ([fill, states.hover, states.active].every((value) =>
+        contrastRatio(foreground, value) >= MIN_TEXT_CONTRAST &&
+        hasSurfaceContrast(value, surfaces, MIN_CONTROL_CONTRAST)
+      )) {
         return { step, fill, foreground, ...states };
       }
     }
@@ -212,8 +219,8 @@ function findThemeFill(scale: BrandReferenceScale, surface: string, steps: Brand
 export function deriveBrandTheme(value: string): BrandDerivationResult {
   const generated = generateBrandScale(value);
   if (!generated) return { status: "rejected", reasons: ["Brand seed must be a six-digit hexadecimal color."] };
-  const light = findThemeFill(generated.scale, LIGHT_SURFACE, [500, 600, 700, 800, 900, 950, 400, 300, 200, 100, 50]);
-  const dark = findThemeFill(generated.scale, DARK_SURFACE, [500, 400, 300, 200, 100, 50, 600, 700, 800, 900, 950]);
+  const light = findThemeFill(generated.scale, LIGHT_SURFACES, [500, 600, 700, 800, 900, 950, 400, 300, 200, 100, 50]);
+  const dark = findThemeFill(generated.scale, DARK_SURFACES, [500, 400, 300, 200, 100, 50, 600, 700, 800, 900, 950]);
   if (!light || !dark) return { status: "rejected", reasons: ["Could not derive a readable action fill and common on-fill ink in both themes."] };
   const bundle: BrandThemeBundle = {
     seed: generated.seed,
@@ -228,8 +235,8 @@ export function deriveBrandTheme(value: string): BrandDerivationResult {
       "primary-action-active": { light: light.active, dark: dark.active },
       "fg-on-primary-action": { light: light.foreground, dark: dark.foreground },
       "fg-brand": {
-        light: ensureTextContrast(light.fill, LIGHT_TEXT_SURFACE, "#000000"),
-        dark: ensureTextContrast(dark.fill, DARK_TEXT_SURFACE, "#FFFFFF"),
+        light: ensureTextContrast(light.fill, LIGHT_SURFACES, "#000000"),
+        dark: ensureTextContrast(dark.fill, DARK_SURFACES, "#FFFFFF"),
       },
     },
     mapping: {

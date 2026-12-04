@@ -133,7 +133,7 @@ function TooltipBoxInner({
     "min-w-0 break-words overflow-hidden rounded-lg text-fg-default shadow-lg",
     panelStyle?.backgroundColor === undefined &&
       backgroundColor === chartCssVars.tooltipBackground &&
-      "bg-surface-floating",
+      "bg-surface-popup",
     panelStyle?.backdropFilter === undefined && "backdrop-blur-md"
   );
   const panelStyleResolved = {

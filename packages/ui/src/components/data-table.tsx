@@ -668,10 +668,11 @@ function DataTable<TData>({
                           }}
                           tabIndex={onRowActivate ? 0 : undefined}
                         >
-                          {row.getVisibleCells().map((cell) => (
+                          {row.getVisibleCells().map((cell, cellIndex) => (
                             <TableCell
                               className={cn(
                                 "align-middle whitespace-nowrap [&>[data-slot=checkbox]]:block",
+                                cellIndex === 0 && "relative before:pointer-events-none before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-selection-indicator before:opacity-0 group-data-[state=selected]/row:before:opacity-100",
                                 density === "compact" && "py-1",
                                 cell.column.getIsPinned() &&
                                   "group-[.is-active]/row:[background-image:linear-gradient(var(--hover),var(--hover))]"

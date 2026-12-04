@@ -9,6 +9,7 @@ import {
   supportColorTokens,
   componentColorTokens,
   surfaceTokens,
+  opacityTokens,
   shadowSupportTokens,
   shadowTokens,
   typographyTokens,
@@ -38,6 +39,16 @@ const indentLines = (value, spaces = 2) =>
   value.split("\n").map((line) => `${" ".repeat(spaces)}${line}`).join("\n");
 
 const cssDeclaration = (name, value) => `--${name}: ${value};`;
+const schemeColor = ({ light, dark }) => light === dark ? light : `light-dark(${light}, ${dark})`;
+const semanticColorTokens = [...colorTokens, ...supportColorTokens, ...componentColorTokens];
+const opacityVariables = Object.fromEntries(opacityTokens.flatMap(({ name, light, dark }) => [
+  [`opacity-${name}-light`, light],
+  [`opacity-${name}-dark`, dark],
+]));
+
+function shadowVariables(mode) {
+  return Object.fromEntries(shadowTokens.map((token) => [`--shadow-${token.name}`, token[mode]]));
+}
 
 export function registryCssVars() {
   const theme = {
@@ -56,29 +67,20 @@ export function registryCssVars() {
     "font-family-sans": fontTokens.family,
   };
 
-  for (const token of colorTokens) {
-    theme[`color-${token.name}`] = `var(--${token.name})`;
-    light[token.name] = token.light;
-    dark[token.name] = token.dark;
-  }
-  for (const token of supportColorTokens) {
-    theme[`color-${token.name}`] = `var(--${token.name})`;
-    light[token.name] = token.light;
-    dark[token.name] = token.dark;
-  }
-  for (const token of componentColorTokens) {
+  // Publish the same color pairs in both blocks so reinstalling the theme
+  // replaces the older per-mode declarations in an existing stylesheet.
+  for (const token of semanticColorTokens) {
     theme[`color-${token.utility ?? token.name}`] = `var(--${token.name})`;
-    light[token.name] = token.light;
-    dark[token.name] = token.dark;
+    light[token.name] = dark[token.name] = schemeColor(token);
   }
 
   for (const token of surfaceTokens) {
-    theme[`color-surface-${token.name}`] = `var(--surface-${token.name})`;
-    light[`surface-${token.name}`] = token.light;
-    dark[`surface-${token.name}`] = token.dark;
+    const name = `surface-${token.name}`;
+    theme[`color-${name}`] = `var(--${name})`;
+    light[name] = dark[name] = schemeColor(token);
   }
-  Object.assign(light, shadowSupportTokens);
-  Object.assign(dark, shadowSupportTokens);
+  Object.assign(light, opacityVariables, shadowSupportTokens);
+  Object.assign(dark, opacityVariables, shadowSupportTokens);
   for (const token of shadowTokens) {
     theme[`shadow-${token.name}`] = `var(--shadow-${token.name})`;
     light[`shadow-${token.name}`] = token.light;
@@ -139,7 +141,12 @@ function renderConcentricUtilityCss() {
 }
 
 export function registryCssRules() {
+  const systemRoot = ":root:where(:not(.light, .dark))";
   return Object.fromEntries([
+    [systemRoot, { "color-scheme": "light dark" }],
+    [".light", { "color-scheme": "light", ...shadowVariables("light") }],
+    [".dark", { "color-scheme": "dark" }],
+    ["@media (prefers-color-scheme: dark)", { [systemRoot]: shadowVariables("dark") }],
     ...layerTokens.map((token) => [`.z-${token.name}`, { "z-index": `var(--layer-${token.name})` }]),
     ...concentricRadiusRules,
   ]);
@@ -165,25 +172,13 @@ function renderThemeDeclarations() {
 function renderRootDeclarations() {
   const lines = [];
   for (const token of surfaceTokens) {
-    lines.push(cssDeclaration(`surface-${token.name}`, `light-dark(${token.light}, ${token.dark})`));
+    lines.push(cssDeclaration(`surface-${token.name}`, schemeColor(token)));
   }
-  for (const token of colorTokens) {
-    lines.push(cssDeclaration(
-      token.name,
-      token.light === token.dark ? token.light : `light-dark(${token.light}, ${token.dark})`
-    ));
+  for (const [name, value] of Object.entries(opacityVariables)) {
+    lines.push(cssDeclaration(name, value));
   }
-  for (const token of supportColorTokens) {
-    lines.push(cssDeclaration(
-      token.name,
-      token.light === token.dark ? token.light : `light-dark(${token.light}, ${token.dark})`
-    ));
-  }
-  for (const token of componentColorTokens) {
-    lines.push(cssDeclaration(
-      token.name,
-      token.light === token.dark ? token.light : `light-dark(${token.light}, ${token.dark})`
-    ));
+  for (const token of semanticColorTokens) {
+    lines.push(cssDeclaration(token.name, schemeColor(token)));
   }
   for (const [name, value] of Object.entries(shadowSupportTokens)) {
     lines.push(cssDeclaration(name, value));
@@ -372,6 +367,9 @@ export function renderDocumentation() {
   const surfaceRows = surfaceTokens.map((t) => [
     `\`--surface-${t.name}\``, `\`bg-surface-${t.name}\``, `\`${t.light}\``, `\`${t.dark}\``, t.usage,
   ]);
+  const opacityRows = opacityTokens.map((t) => [
+    `\`--opacity-${t.name}-light\` / \`--opacity-${t.name}-dark\``, `\`${t.light}\``, `\`${t.dark}\``, t.usage,
+  ]);
   const typeRows = typographyTokens.map((t) => [
     `\`text-${t.name}\``, `\`--font-size-${t.name}\``, `${t.px}px / ${t.linePx}px`, t.usage,
   ]);
@@ -542,7 +540,7 @@ ${table(["CSS 令牌", "Tailwind", "浅色", "深色", "用途"], surfaceRows)}
 
 ### 承载面的命名与层级决策
 
-以上 5 个与组件类型无关的视觉角色构成唯一的承载面 API。运行时、CSS、Tailwind、组件注册表、
+以上视觉角色构成承载面 API。运行时、CSS、Tailwind、组件注册表、
 文档和组件源码均不再发布或引用数字化的承载面层级。嵌套关系由语义角色顺序计算，不需要暴露中间插值层。
 
 #### 为什么不使用 Card、Dialog 等组件名称作为基础承载面名称
@@ -555,7 +553,8 @@ ${table(["CSS 令牌", "Tailwind", "浅色", "深色", "用途"], surfaceRows)}
 
 - 页面默认从 \`surface-base\` 开始。
 - 静态容器优先使用 \`surface-raised\`；没有视觉抬升需求时，继续继承父级承载面。
-- 下拉菜单、选择器和弹出框以 \`surface-floating\` 为最低角色；位于模态承载面中时解析为
+- 输入框、表格和代码区使用 \`surface-floating\` 作为内嵌底色。名称沿用现有主题 API。
+- 下拉菜单、选择器和弹出框以 \`surface-popup\` 为最低角色；位于模态承载面中时解析为
   \`surface-top\`，避免与父级融合。
 - 对话框、抽屉和侧滑面板使用 \`surface-overlay\`；其内部弹层可提升至 \`surface-top\`。
 - \`surface-top\` 是上限，不用于通过“再升一级”修复结构或遮挡问题。
@@ -567,13 +566,19 @@ ${table(["CSS 令牌", "Tailwind", "浅色", "深色", "用途"], surfaceRows)}
 
 | 维度 | 回答的问题 | 推荐语义 |
 | --- | --- | --- |
-| 承载面 | 容器相对于其承载环境处于什么视觉高度 | \`base / raised / floating / overlay / top\` |
+| 承载面 | 容器相对于其承载环境处于什么视觉高度 | \`base / floating / raised / popup / overlay / top\` |
 | 阴影 | 元素需要多强的边缘与空间分离感 | \`raised / floating / overlay\` |
 | z-index | 元素在浏览器堆叠上下文中的绘制顺序是什么 | 继续使用现有层级令牌 |
 
 嵌套的下拉菜单可以使用 \`surface-top\` 背景，同时继续使用 \`shadow-floating\`。背景随承载面
 变化，不代表阴影必须不断增强。\`Elevated\` 独立接受语义化的阴影角色，背景承载面和
 空间分离强度不会被同一个编号绑死。
+
+## 不透明度
+
+图表在描边颜色中使用 \`light-dark()\` 选择透明度，以跟随图表容器的 \`color-scheme\`。
+
+${table(["CSS 令牌", "浅色", "深色", "用途"], opacityRows)}
 
 ## 字号与行高
 
@@ -704,7 +709,7 @@ ${table(["CSS 令牌", "Tailwind", "用途"], shadowRows)}
 | 普通工具区 | \`surface-raised\` | \`none\` 或 \`raised\` |
 | 扁平或描边卡片 | \`surface-raised\` | \`none\`，通过边框分离 |
 | 抬升卡片 | \`surface-raised\` | \`raised\` |
-| 下拉菜单 / 菜单 / 弹出框 | \`surface-floating\` | \`floating\` |
+| 下拉菜单 / 菜单 / 弹出框 | \`surface-popup\` | \`floating\` |
 | 对话框 / 抽屉 / 侧滑面板 | \`surface-overlay\` | \`overlay\` |
 | 对话框内的下拉菜单 | \`surface-top\` | \`floating\` |
 

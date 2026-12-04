@@ -147,6 +147,60 @@ async function expectIndicator(indicator, item) {
   }).toBe(true);
 }
 
+it("renders the same Tooltip colors in explicit and system dark mode", async () => {
+  const page = await browser.newPage({ colorScheme: "dark" });
+  try {
+    await renderFixture(page, "tooltip-theme");
+    const popup = page.getByRole("tooltip", { name: "Theme sample" });
+    const colors = () => popup.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, foreground: style.color };
+    });
+    const dark = { background: "rgb(64, 64, 64)", foreground: "rgb(249, 249, 249)" };
+    await expect.poll(colors).toEqual(dark);
+    await page.locator("html").evaluate(element => { element.className = "dark"; });
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect.poll(colors).toEqual(dark);
+    await page.locator("html").evaluate(element => { element.className = "light"; });
+    await expect.poll(colors).toEqual({ background: "rgb(0, 3, 10)", foreground: "rgb(255, 255, 255)" });
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
+it("uses the chart container's scheme for Sankey link and Treemap outline opacity", async () => {
+  const page = await browser.newPage({ colorScheme: "light" });
+  try {
+    await renderFixture(page, "mini-chart-color-scheme");
+    const region = page.locator("section");
+    const link = region.locator("[data-mini-sankey-link]");
+    const outline = region.locator("[data-mini-treemap-tile]").first();
+    async function strokeAlpha(mark) {
+      return mark.evaluate((element) => {
+        const context = document.createElement("canvas").getContext("2d");
+        const style = getComputedStyle(element);
+        context.fillStyle = style.stroke;
+        context.globalAlpha = Number(style.strokeOpacity);
+        context.fillRect(0, 0, 1, 1);
+        return context.getImageData(0, 0, 1, 1).data[3] / 255;
+      });
+    }
+
+    expect(await strokeAlpha(link)).toBeCloseTo(0.32);
+    expect(await strokeAlpha(outline)).toBeCloseTo(0.42);
+    await region.evaluate((element) => { element.style.colorScheme = "dark"; });
+    expect(await strokeAlpha(link)).toBeCloseTo(0.94);
+    expect(await strokeAlpha(outline)).toBeCloseTo(0.94);
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await region.evaluate((element) => { element.style.colorScheme = "light"; });
+    expect(await strokeAlpha(link)).toBeCloseTo(0.32);
+    expect(await strokeAlpha(outline)).toBeCloseTo(0.42);
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
 it("keeps wrapped Tabs keyboard order, selection and indicators aligned through keyed changes", async () => {
   const page = await browser.newPage();
   try {

@@ -2,6 +2,10 @@
   "name": "pierre-dark",
   "displayName": "Pierre Dark",
   "type": "dark",
+  "colorReplacements": {
+    "#636363": "var(--code-syntax-muted, var(--diffs-fg))",
+    "#737373": "var(--code-syntax-muted, var(--diffs-fg))"
+  },
   "colors": {
     "editor.background": "#0a0a0a",
     "editor.foreground": "#fafafa",
