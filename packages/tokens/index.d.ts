@@ -52,6 +52,7 @@ export const semanticTokens: {
   readonly supportColors: readonly ColorToken[];
   readonly componentColors: readonly ColorToken[];
   readonly surfaces: readonly ColorToken[];
+  readonly opacities: readonly Omit<ColorToken, "utility" | "classification">[];
   readonly shadows: readonly ColorToken[];
   readonly typography: readonly TypographyToken[];
   readonly motionDurations: readonly ValueToken[];

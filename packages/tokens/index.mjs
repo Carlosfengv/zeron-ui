@@ -1978,6 +1978,20 @@ const tokenData = {
       }
     }
   ],
+  "opacities": [
+    {
+      "name": "chart-link",
+      "light": "0.32",
+      "dark": "0.94",
+      "usage": "表达数据流向的桑基图连线"
+    },
+    {
+      "name": "chart-tile-outline",
+      "light": "0.42",
+      "dark": "0.94",
+      "usage": "表达数据边界的矩形树图轮廓"
+    }
+  ],
   "shadows": [
     {
       "name": "control",

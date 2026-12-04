@@ -31,6 +31,10 @@
   --surface-popup: light-dark(#FFFFFF, #343434);
   --surface-overlay: light-dark(#FFFFFF, #393939);
   --surface-top: light-dark(#FFFFFF, #404040);
+  --opacity-chart-link-light: 0.32;
+  --opacity-chart-link-dark: 0.94;
+  --opacity-chart-tile-outline-light: 0.42;
+  --opacity-chart-tile-outline-dark: 0.94;
   --fg-on-danger-strong: light-dark(#FFFFFF, #00040D);
   --fg-on-warning-strong: #00040D;
   --fg-on-success-strong: light-dark(#FFFFFF, #00040D);

@@ -9,6 +9,7 @@ import {
   supportColorTokens,
   componentColorTokens,
   surfaceTokens,
+  opacityTokens,
   shadowSupportTokens,
   shadowTokens,
   typographyTokens,
@@ -40,6 +41,10 @@ const indentLines = (value, spaces = 2) =>
 const cssDeclaration = (name, value) => `--${name}: ${value};`;
 const schemeColor = ({ light, dark }) => light === dark ? light : `light-dark(${light}, ${dark})`;
 const semanticColorTokens = [...colorTokens, ...supportColorTokens, ...componentColorTokens];
+const opacityVariables = Object.fromEntries(opacityTokens.flatMap(({ name, light, dark }) => [
+  [`opacity-${name}-light`, light],
+  [`opacity-${name}-dark`, dark],
+]));
 
 function shadowVariables(mode) {
   return Object.fromEntries(shadowTokens.map((token) => [`--shadow-${token.name}`, token[mode]]));
@@ -74,8 +79,8 @@ export function registryCssVars() {
     theme[`color-${name}`] = `var(--${name})`;
     light[name] = dark[name] = schemeColor(token);
   }
-  Object.assign(light, shadowSupportTokens);
-  Object.assign(dark, shadowSupportTokens);
+  Object.assign(light, opacityVariables, shadowSupportTokens);
+  Object.assign(dark, opacityVariables, shadowSupportTokens);
   for (const token of shadowTokens) {
     theme[`shadow-${token.name}`] = `var(--shadow-${token.name})`;
     light[`shadow-${token.name}`] = token.light;
@@ -168,6 +173,9 @@ function renderRootDeclarations() {
   const lines = [];
   for (const token of surfaceTokens) {
     lines.push(cssDeclaration(`surface-${token.name}`, schemeColor(token)));
+  }
+  for (const [name, value] of Object.entries(opacityVariables)) {
+    lines.push(cssDeclaration(name, value));
   }
   for (const token of semanticColorTokens) {
     lines.push(cssDeclaration(token.name, schemeColor(token)));
@@ -358,6 +366,9 @@ export function renderDocumentation() {
   ]);
   const surfaceRows = surfaceTokens.map((t) => [
     `\`--surface-${t.name}\``, `\`bg-surface-${t.name}\``, `\`${t.light}\``, `\`${t.dark}\``, t.usage,
+  ]);
+  const opacityRows = opacityTokens.map((t) => [
+    `\`--opacity-${t.name}-light\` / \`--opacity-${t.name}-dark\``, `\`${t.light}\``, `\`${t.dark}\``, t.usage,
   ]);
   const typeRows = typographyTokens.map((t) => [
     `\`text-${t.name}\``, `\`--font-size-${t.name}\``, `${t.px}px / ${t.linePx}px`, t.usage,
@@ -562,6 +573,12 @@ ${table(["CSS 令牌", "Tailwind", "浅色", "深色", "用途"], surfaceRows)}
 嵌套的下拉菜单可以使用 \`surface-top\` 背景，同时继续使用 \`shadow-floating\`。背景随承载面
 变化，不代表阴影必须不断增强。\`Elevated\` 独立接受语义化的阴影角色，背景承载面和
 空间分离强度不会被同一个编号绑死。
+
+## 不透明度
+
+图表在描边颜色中使用 \`light-dark()\` 选择透明度，以跟随图表容器的 \`color-scheme\`。
+
+${table(["CSS 令牌", "浅色", "深色", "用途"], opacityRows)}
 
 ## 字号与行高
 
