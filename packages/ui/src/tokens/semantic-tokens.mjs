@@ -163,6 +163,7 @@ export const componentColorTokens = classify([
   { name: "tooltip-background", light: defaultForeground.light, dark: surfaceColors.top.dark, usage: "工具提示的背景" },
   { name: "tooltip-foreground", light: neutral[0], dark: defaultForeground.dark, usage: "工具提示的文字与图标" },
   { name: "tooltip-border", light: "transparent", dark: "rgb(255 255 255 / 0.08)", usage: "工具提示的边界" },
+  { name: "code-syntax-muted", light: neutral[600], dark: neutral[400], usage: "代码语法中的标点、定界符和低强调语法文字" },
   { name: "chart-1", light: "#0060D2", dark: "#1483FD", usage: "普通图表系列槽位 1；默认主系列采用主题蓝，独立于品牌和状态 Token" },
   { name: "chart-2", light: "#06B6D4", dark: "#22D3EE", usage: "普通图表系列槽位 2；不表达状态" },
   { name: "chart-3", light: "#F59E0B", dark: "#FBBF24", usage: "普通图表系列槽位 3；不表达状态" },

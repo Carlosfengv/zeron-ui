@@ -351,7 +351,7 @@ export class EditorTokenizer {
     }`);
     this.#themeName = themeName;
     this.#themeType = themeType ?? theme.type;
-    this.#colorMap = colorMap;
+    this.#colorMap = resolveTokenColors(colorMap, theme.colorReplacements);
   }
 
   // The shared highlighter is also used for dual-theme SSR (`themes: {dark,light}`),
@@ -365,8 +365,8 @@ export class EditorTokenizer {
     if (this.#themeName === '') {
       return;
     }
-    const { colorMap } = this.#highlighter.setTheme(this.#themeName);
-    this.#colorMap = colorMap;
+    const { colorMap, theme } = this.#highlighter.setTheme(this.#themeName);
+    this.#colorMap = resolveTokenColors(colorMap, theme.colorReplacements);
   }
 
   cleanUp(): void {
@@ -1045,6 +1045,12 @@ export class EditorTokenizer {
     this.#backgroundChangedRangeIndex = changedRangeIndex;
     this.#postTokenizeMessage(jobId);
   }
+}
+
+function resolveTokenColors(colorMap: string[], replacements?: Record<string, string>) {
+  return replacements == null
+    ? colorMap
+    : colorMap.map((color) => replacements[color?.toLowerCase()] ?? color);
 }
 
 function tokenizeLine(
