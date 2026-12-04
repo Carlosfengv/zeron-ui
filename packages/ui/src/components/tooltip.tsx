@@ -168,7 +168,7 @@ function Tooltip({
               const popupProps = {
                 ...props,
                 className: cn(
-                  "bg-inverse-background text-fg-on-inverse dark:bg-surface-top dark:text-fg-default dark:border dark:border-border shadow-floating max-w-xs text-label px-2 py-1",
+                  "border border-tooltip-border bg-tooltip-background text-tooltip-foreground shadow-floating max-w-xs text-label px-2 py-1",
                   "rounded-md font-medium",
                   className,
                 ),

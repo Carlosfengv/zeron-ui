@@ -6,11 +6,12 @@
 :root,
 .light,
 .dark {
-  --surface-base: light-dark(#F6F8FB, #141518);
-  --surface-raised: light-dark(#F0F3F8, #1C1D22);
-  --surface-floating: light-dark(#FFFFFF, #23252C);
-  --surface-overlay: light-dark(#FFFFFF, #282A33);
-  --surface-top: light-dark(#FFFFFF, #313440);
+  --surface-base: light-dark(#F6F8FB, #1B1B1B);
+  --surface-floating: light-dark(#FFFFFF, #1F1F1F);
+  --surface-raised: light-dark(#F0F3F8, #292929);
+  --surface-popup: light-dark(#FFFFFF, #343434);
+  --surface-overlay: light-dark(#FFFFFF, #393939);
+  --surface-top: light-dark(#FFFFFF, #404040);
   --fg-on-danger-strong: light-dark(#FFFFFF, #00040D);
   --fg-on-warning-strong: #00040D;
   --fg-on-success-strong: light-dark(#FFFFFF, #00040D);
@@ -44,9 +45,9 @@
   --primary-action: light-dark(#0060D2, #0A66DA);
   --primary-action-hover: light-dark(#004DAF, #1872E6);
   --primary-action-active: light-dark(#003B8B, #0054BF);
-  --neutral-action: light-dark(#00030A, #363A45);
-  --neutral-action-hover: light-dark(#001033, #434856);
-  --neutral-action-active: light-dark(#001748, #2D303A);
+  --neutral-action: light-dark(#00030A, #737373);
+  --neutral-action-hover: light-dark(#001033, #525252);
+  --neutral-action-active: light-dark(#001748, #404040);
   --destructive-action: light-dark(#DC2626, #C81E1E);
   --destructive-action-hover: light-dark(#B91C1C, #DC2626);
   --destructive-action-active: light-dark(#991B1B, #A61B1B);
@@ -71,16 +72,17 @@
   --success-surface: light-dark(#EAF8EF, #122D20);
   --info-surface: light-dark(#DBEAFE, #122544);
   --info-surface-raised: light-dark(#BFDBFE, #1A345E);
-  --neutral-status-surface: light-dark(#F5F5F5, #23252C);
-  --neutral-status-surface-raised: light-dark(#E5E5E5, #2E313B);
+  --neutral-status-surface: light-dark(#F5F5F5, #262626);
+  --neutral-status-surface-raised: light-dark(#E5E5E5, #404040);
   --scrim: light-dark(rgb(0 0 0 / 0.4), rgba(17, 17, 17, 0.60));
   --inverse-background: light-dark(#00030A, #DEE5EF);
   --inverse-background-hover: light-dark(#001033, #B6C6DF);
   --inverse-background-active: light-dark(#001748, #7994BF);
   --border: light-dark(rgb(52 57 71 / 0.12), rgb(255 255 255 / 0.08));
   --border-subtle: light-dark(rgb(52 57 71 / 0.07), rgb(255 255 255 / 0.05));
-  --input: light-dark(rgb(52 57 71 / 0.16), rgb(255 255 255 / 0.12));
-  --input-hover: light-dark(rgb(52 57 71 / 0.28), rgb(255 255 255 / 0.22));
+  --input: light-dark(rgb(52 57 71 / 0.16), #8C8C8C);
+  --input-hover: light-dark(rgb(52 57 71 / 0.28), #A3A3A3);
+  --selection-indicator: light-dark(#525252, #D4D4D4);
   --danger-border: light-dark(#B91C1C, #FCA5A5);
   --warning-border: light-dark(#D06700, #FF9314);
   --success-border: light-dark(#23864B, #55C779);
@@ -97,7 +99,10 @@
   --alert-info-surface: light-dark(#DBEAFE, #122544);
   --alert-warning-surface: light-dark(#FEF3C7, #38230D);
   --alert-danger-surface: light-dark(#FEE2E2, #3B1518);
-  --card-background: light-dark(#FFFFFF, #1C1D22);
+  --card-background: light-dark(#FFFFFF, #292929);
+  --tooltip-background: light-dark(#00030A, #404040);
+  --tooltip-foreground: light-dark(#FFFFFF, #F9F9F9);
+  --tooltip-border: light-dark(transparent, rgb(255 255 255 / 0.08));
   --chart-1: light-dark(#0060D2, #1483FD);
   --chart-2: light-dark(#06B6D4, #22D3EE);
   --chart-3: light-dark(#F59E0B, #FBBF24);
@@ -285,6 +290,7 @@
   --color-border-subtle: var(--border-subtle);
   --color-input: var(--input);
   --color-input-hover: var(--input-hover);
+  --color-selection-indicator: var(--selection-indicator);
   --color-danger-border: var(--danger-border);
   --color-warning-border: var(--warning-border);
   --color-success-border: var(--success-border);
@@ -302,6 +308,9 @@
   --color-alert-warning-surface: var(--alert-warning-surface);
   --color-alert-danger-surface: var(--alert-danger-surface);
   --color-card: var(--card-background);
+  --color-tooltip-background: var(--tooltip-background);
+  --color-tooltip-foreground: var(--tooltip-foreground);
+  --color-tooltip-border: var(--tooltip-border);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -310,8 +319,9 @@
   --color-chart-6: var(--chart-6);
   --color-chart-7: var(--chart-7);
   --color-surface-base: var(--surface-base);
-  --color-surface-raised: var(--surface-raised);
   --color-surface-floating: var(--surface-floating);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-popup: var(--surface-popup);
   --color-surface-overlay: var(--surface-overlay);
   --color-surface-top: var(--surface-top);
   --shadow-control: var(--shadow-control);

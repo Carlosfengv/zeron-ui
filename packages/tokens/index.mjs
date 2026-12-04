@@ -347,7 +347,7 @@ const tokenData = {
     {
       "name": "neutral-action",
       "light": "#00030A",
-      "dark": "#363A45",
+      "dark": "#737373",
       "usage": "中性高强调操作的默认填充",
       "classification": {
         "channel": "fill",
@@ -357,7 +357,7 @@ const tokenData = {
     {
       "name": "neutral-action-hover",
       "light": "#001033",
-      "dark": "#434856",
+      "dark": "#525252",
       "usage": "中性高强调操作的悬停填充",
       "classification": {
         "channel": "fill",
@@ -370,7 +370,7 @@ const tokenData = {
     {
       "name": "neutral-action-active",
       "light": "#001748",
-      "dark": "#2D303A",
+      "dark": "#404040",
       "usage": "中性高强调操作的按下或展开填充",
       "classification": {
         "channel": "fill",
@@ -647,7 +647,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface",
       "light": "#F5F5F5",
-      "dark": "#23252C",
+      "dark": "#262626",
       "usage": "一般状态信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -657,7 +657,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface-raised",
       "light": "#E5E5E5",
-      "dark": "#2E313B",
+      "dark": "#404040",
       "usage": "一般状态信息内的次级强调背景；用于嵌套状态内容",
       "classification": {
         "channel": "fill",
@@ -733,8 +733,8 @@ const tokenData = {
     {
       "name": "input",
       "light": "rgb(52 57 71 / 0.16)",
-      "dark": "rgb(255 255 255 / 0.12)",
-      "usage": "输入和选择控件的静止边界；随主题保持低强调层级",
+      "dark": "#8C8C8C",
+      "usage": "输入和选择控件的静止边界；深色下与相邻承载面保持至少 3:1 对比度",
       "classification": {
         "channel": "boundary",
         "intent": "neutral"
@@ -743,7 +743,7 @@ const tokenData = {
     {
       "name": "input-hover",
       "light": "rgb(52 57 71 / 0.28)",
-      "dark": "rgb(255 255 255 / 0.22)",
+      "dark": "#A3A3A3",
       "usage": "输入和选择控件的悬停边界；在静止边界之上提供临时反馈",
       "classification": {
         "channel": "boundary",
@@ -751,6 +751,16 @@ const tokenData = {
         "variant": {
           "interaction": "hover"
         }
+      }
+    },
+    {
+      "name": "selection-indicator",
+      "light": "#525252",
+      "dark": "#D4D4D4",
+      "usage": "标签页、列表和表格上指示持久选中的轮廓或边线",
+      "classification": {
+        "channel": "boundary",
+        "intent": "selection"
       }
     },
     {
@@ -1188,7 +1198,7 @@ const tokenData = {
     {
       "name": "neutral-action",
       "light": "#00030A",
-      "dark": "#363A45",
+      "dark": "#737373",
       "usage": "中性高强调操作的默认填充",
       "classification": {
         "channel": "fill",
@@ -1198,7 +1208,7 @@ const tokenData = {
     {
       "name": "neutral-action-hover",
       "light": "#001033",
-      "dark": "#434856",
+      "dark": "#525252",
       "usage": "中性高强调操作的悬停填充",
       "classification": {
         "channel": "fill",
@@ -1211,7 +1221,7 @@ const tokenData = {
     {
       "name": "neutral-action-active",
       "light": "#001748",
-      "dark": "#2D303A",
+      "dark": "#404040",
       "usage": "中性高强调操作的按下或展开填充",
       "classification": {
         "channel": "fill",
@@ -1488,7 +1498,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface",
       "light": "#F5F5F5",
-      "dark": "#23252C",
+      "dark": "#262626",
       "usage": "一般状态信息的低强调背景",
       "classification": {
         "channel": "fill",
@@ -1498,7 +1508,7 @@ const tokenData = {
     {
       "name": "neutral-status-surface-raised",
       "light": "#E5E5E5",
-      "dark": "#2E313B",
+      "dark": "#404040",
       "usage": "一般状态信息内的次级强调背景；用于嵌套状态内容",
       "classification": {
         "channel": "fill",
@@ -1576,8 +1586,8 @@ const tokenData = {
     {
       "name": "input",
       "light": "rgb(52 57 71 / 0.16)",
-      "dark": "rgb(255 255 255 / 0.12)",
-      "usage": "输入和选择控件的静止边界；随主题保持低强调层级",
+      "dark": "#8C8C8C",
+      "usage": "输入和选择控件的静止边界；深色下与相邻承载面保持至少 3:1 对比度",
       "classification": {
         "channel": "boundary",
         "intent": "neutral"
@@ -1586,7 +1596,7 @@ const tokenData = {
     {
       "name": "input-hover",
       "light": "rgb(52 57 71 / 0.28)",
-      "dark": "rgb(255 255 255 / 0.22)",
+      "dark": "#A3A3A3",
       "usage": "输入和选择控件的悬停边界；在静止边界之上提供临时反馈",
       "classification": {
         "channel": "boundary",
@@ -1594,6 +1604,16 @@ const tokenData = {
         "variant": {
           "interaction": "hover"
         }
+      }
+    },
+    {
+      "name": "selection-indicator",
+      "light": "#525252",
+      "dark": "#D4D4D4",
+      "usage": "标签页、列表和表格上指示持久选中的轮廓或边线",
+      "classification": {
+        "channel": "boundary",
+        "intent": "selection"
       }
     },
     {
@@ -1778,8 +1798,38 @@ const tokenData = {
       "name": "card-background",
       "utility": "card",
       "light": "#FFFFFF",
-      "dark": "#1C1D22",
+      "dark": "#292929",
       "usage": "Card 与卡片式资源项的默认背景填充",
+      "classification": {
+        "channel": "component",
+        "intent": "neutral"
+      }
+    },
+    {
+      "name": "tooltip-background",
+      "light": "#00030A",
+      "dark": "#404040",
+      "usage": "工具提示的背景",
+      "classification": {
+        "channel": "component",
+        "intent": "neutral"
+      }
+    },
+    {
+      "name": "tooltip-foreground",
+      "light": "#FFFFFF",
+      "dark": "#F9F9F9",
+      "usage": "工具提示的文字与图标",
+      "classification": {
+        "channel": "component",
+        "intent": "neutral"
+      }
+    },
+    {
+      "name": "tooltip-border",
+      "light": "transparent",
+      "dark": "rgb(255 255 255 / 0.08)",
+      "usage": "工具提示的边界",
       "classification": {
         "channel": "component",
         "intent": "neutral"
@@ -1860,18 +1910,8 @@ const tokenData = {
     {
       "name": "base",
       "light": "#F6F8FB",
-      "dark": "#141518",
+      "dark": "#1B1B1B",
       "usage": "应用的最低承载面；用于页面和应用画布",
-      "classification": {
-        "channel": "surface",
-        "intent": "neutral"
-      }
-    },
-    {
-      "name": "raised",
-      "light": "#F0F3F8",
-      "dark": "#1C1D22",
-      "usage": "相对基底轻微抬升；用于工具区、卡片和低强调容器",
       "classification": {
         "channel": "surface",
         "intent": "neutral"
@@ -1880,7 +1920,27 @@ const tokenData = {
     {
       "name": "floating",
       "light": "#FFFFFF",
-      "dark": "#23252C",
+      "dark": "#1F1F1F",
+      "usage": "内嵌承载面；用于输入框、表格和代码区，保留历史变量名",
+      "classification": {
+        "channel": "surface",
+        "intent": "neutral"
+      }
+    },
+    {
+      "name": "raised",
+      "light": "#F0F3F8",
+      "dark": "#292929",
+      "usage": "相对基底轻微抬升；用于工具区、卡片和低强调容器",
+      "classification": {
+        "channel": "surface",
+        "intent": "neutral"
+      }
+    },
+    {
+      "name": "popup",
+      "light": "#FFFFFF",
+      "dark": "#343434",
       "usage": "脱离普通文档流；用于菜单、下拉菜单和弹出框",
       "classification": {
         "channel": "surface",
@@ -1890,7 +1950,7 @@ const tokenData = {
     {
       "name": "overlay",
       "light": "#FFFFFF",
-      "dark": "#282A33",
+      "dark": "#393939",
       "usage": "位于遮罩或主要内容之上；用于对话框、抽屉和侧滑面板",
       "classification": {
         "channel": "surface",
@@ -1900,7 +1960,7 @@ const tokenData = {
     {
       "name": "top",
       "light": "#FFFFFF",
-      "dark": "#313440",
+      "dark": "#404040",
       "usage": "最高临时承载面；用于模态框内的下拉菜单和工具提示",
       "classification": {
         "channel": "surface",

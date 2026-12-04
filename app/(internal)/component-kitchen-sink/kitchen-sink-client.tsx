@@ -219,14 +219,15 @@ export function KitchenSinkClient() {
           <Section
             id="tokens"
             title="1. Surfaces, Shadows & Typography"
-            description="验证暗色模式单调表面层级（base < raised < floating < overlay < top）、边光阴影与全量字号标尺。"
+            description="对比页面、内嵌控件、卡片、菜单和模态层的背景与阴影。"
           >
             <SubGroup title="Surface Elevation Ladder">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
                 {[
                   { name: "surface-base", meta: "0.5px hairline · canvas", cls: "border-hairline border-border bg-surface-base" },
+                  { name: "surface-floating", meta: "Inset controls and tables", cls: "border-hairline border-border bg-surface-floating" },
                   { name: "surface-raised", meta: "shadow-raised (0.5px edge)", cls: "bg-surface-raised shadow-raised" },
-                  { name: "surface-floating", meta: "shadow-floating (0.5px edge)", cls: "bg-surface-floating shadow-floating" },
+                  { name: "surface-popup", meta: "shadow-floating (0.5px edge)", cls: "bg-surface-popup shadow-floating" },
                   { name: "surface-overlay", meta: "shadow-overlay (0.5px edge)", cls: "bg-surface-overlay shadow-overlay" },
                   { name: "surface-top", meta: "0.5px hairline + drop", cls: "border-hairline border-border bg-surface-top shadow-floating-drop" },
                 ].map((surface) => (

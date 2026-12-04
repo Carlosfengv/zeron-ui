@@ -12,7 +12,7 @@ export const SURFACE_ROLES: SurfaceRole[] = [
 export const SURFACE_ROLE_BG: Record<SurfaceRole, string> = {
   base: "bg-surface-base",
   raised: "bg-surface-raised",
-  floating: "bg-surface-floating",
+  floating: "bg-surface-popup",
   overlay: "bg-surface-overlay",
   top: "bg-surface-top",
 };
