@@ -75,7 +75,7 @@ export function MiniLegend({ items, className }: { items: MiniLegendItem[]; clas
 
 export function MiniReadingPopup({ label, value }: Reading) {
   return (
-    <div data-mini-reading="" role="status" className="pointer-events-none absolute bottom-full right-0 z-raised grid max-w-full gap-1 rounded-lg border-hairline border-border bg-surface-floating px-3 py-2 text-label shadow-floating">
+    <div data-mini-reading="" role="status" className="pointer-events-none absolute bottom-full right-0 z-raised grid max-w-full gap-1 rounded-lg border-hairline border-border bg-surface-popup px-3 py-2 text-label shadow-floating">
       <span className="font-medium text-fg-default">{label}</span>
       <span className="tabular-nums text-fg-muted">{value}</span>
     </div>
@@ -85,6 +85,12 @@ export function MiniReadingPopup({ label, value }: Reading) {
 function seriesColor(series: NamedColor, index: number, override?: ChartColorIndex) {
   if (isSemanticChartColor(series.color)) return chartColor(series.color);
   return chartColor((index === 0 ? override : undefined) ?? series.color ?? palette[index % palette.length]);
+}
+
+function chartStroke(color: string, opacity: "chart-link" | "chart-tile-outline") {
+  const light = `color-mix(in srgb, ${color} calc(var(--opacity-${opacity}-light) * 100%), transparent)`;
+  const dark = `color-mix(in srgb, ${color} calc(var(--opacity-${opacity}-dark) * 100%), transparent)`;
+  return `light-dark(${light}, ${dark})`;
 }
 
 function formatReading(locale: string, unit?: string): NumberLabel {
@@ -304,7 +310,9 @@ function TreemapPlot({ spec, label, locale, unit, colorIndex }: PlotProps<"treem
   return <ChartContainer className="h-full min-h-0" config={{ value: { label } }}>
     <Treemap data={data} dataKey="value" nameKey="name" nodeGap={3} isAnimationActive={false} isUpdateAnimationActive={false}
       content={({ x, y, width, height, depth, name, tileColor }) => depth === 0 ? <g /> : <g>
-        <rect data-mini-treemap-tile="" x={x} y={y} width={width} height={height} rx={3} fill={String(tileColor)} fillOpacity={0.28} stroke={String(tileColor)} strokeOpacity={0.42} strokeWidth={0.75} />
+        <rect data-mini-treemap-tile="" x={x} y={y} width={width} height={height} rx={3}
+          fill={String(tileColor)} fillOpacity={0.28}
+          stroke={chartStroke(String(tileColor), "chart-tile-outline")} strokeWidth={0.75} />
         {width >= name.length * 10 + 8 && height >= 13 && <AxisLabel x={x + 5} y={y + height / 2} fontSize={10} fill="var(--fg-default)" pointerEvents="none">{name}</AxisLabel>}
       </g>}>
       <ItemTooltip label={label} locale={locale} unit={unit} />
@@ -350,7 +358,7 @@ function SankeyPlot({ spec, label, locale, unit, colorIndex }: PlotProps<"sankey
       }}
       link={({ sourceX, sourceY, sourceControlX, targetX, targetY, targetControlX, linkWidth, index }) => (
         <path data-mini-sankey-link="" d={`M ${sourceX},${sourceY} C ${sourceControlX},${sourceY} ${targetControlX},${targetY} ${targetX},${targetY}`}
-          fill="none" stroke={nodes[links[index].target].color} strokeOpacity={0.32} strokeWidth={linkWidth} />
+          fill="none" stroke={chartStroke(nodes[links[index].target].color, "chart-link")} strokeWidth={linkWidth} />
       )}>
       <ItemTooltip label={label} locale={locale} unit={unit} />
     </Sankey>

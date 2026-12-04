@@ -74,7 +74,7 @@ export function ChartTooltipContent({ active, className, hideIndicator = false, 
   if (!active || !payload?.length) return null;
 
   const maxWidth = width ? Math.max(1, width - 8) : 320;
-  return <div style={{ maxWidth, minWidth: Math.min(144, maxWidth) }} className={cn("grid gap-1.5 rounded-lg border-hairline border-border bg-surface-floating px-3 py-2 text-label shadow-floating", className)}><p className="break-words font-medium text-fg-default">{labelFormatter ? labelFormatter(label ?? "") : label}</p><div className="grid gap-1.5">{payload.filter((item) => item.type !== "none").map((item) => {
+  return <div style={{ maxWidth, minWidth: Math.min(144, maxWidth) }} className={cn("grid gap-1.5 rounded-lg border-hairline border-border bg-surface-popup px-3 py-2 text-label shadow-floating", className)}><p className="break-words font-medium text-fg-default">{labelFormatter ? labelFormatter(label ?? "") : label}</p><div className="grid gap-1.5">{payload.filter((item) => item.type !== "none").map((item) => {
     const key = String(item.dataKey ?? item.name ?? "value");
     const itemConfig = config[key];
     const color = item.color ?? `var(--color-${key})`;

@@ -182,6 +182,11 @@ export const surfaceTokens = classify([
   { name: "top", ...surfaceColors.top, usage: "最高临时承载面；用于模态框内的下拉菜单和工具提示" },
 ], "surface");
 
+export const opacityTokens = [
+  { name: "chart-link", light: "0.32", dark: "0.94", usage: "表达数据流向的桑基图连线" },
+  { name: "chart-tile-outline", light: "0.42", dark: "0.94", usage: "表达数据边界的矩形树图轮廓" },
+];
+
 const lightShadowColor = "rgb(0 0 0 / 0.06)";
 const lightShadowParts = {
   edge: `0 0 0 0.5px rgb(52 57 71 / 0.12)`,
@@ -336,6 +341,7 @@ export const semanticTokens = {
   supportColors: supportColorTokens,
   componentColors: componentColorTokens,
   surfaces: surfaceTokens,
+  opacities: opacityTokens,
   shadows: shadowTokens,
   typography: typographyTokens,
   motion: motionTokens,

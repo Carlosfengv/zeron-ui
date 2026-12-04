@@ -24,6 +24,7 @@ import {
   semanticTokens,
   shadowTokens,
   surfaceTokens,
+  opacityTokens,
   typographyTokens,
 } from "../packages/ui/src/tokens/semantic-tokens.mjs";
 import {
@@ -390,6 +391,21 @@ describe("semantic token generation", () => {
       const { dark } = tokenByName(boundaryColorTokens, name);
       for (const surface of surfaceTokens) {
         expect(contrastRatio(dark, surface.dark), `${name} on ${surface.name}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("keeps essential chart marks distinguishable after compositing", () => {
+    const { light, dark } = registryCssVars();
+    const card = tokenByName(componentColorTokens, "card-background").dark;
+    for (const token of opacityTokens) {
+      for (const values of [light, dark]) {
+        expect(values[`opacity-${token.name}-light`]).toBe(token.light);
+        expect(values[`opacity-${token.name}-dark`]).toBe(token.dark);
+      }
+      for (const chartColor of componentColorTokens.filter(({ name }) => name.startsWith("chart-"))) {
+        const { r, g, b } = parseCssColor(chartColor.dark);
+        expect(contrastRatio(`rgb(${r} ${g} ${b} / ${token.dark})`, card)).toBeGreaterThanOrEqual(3);
       }
     }
   });
