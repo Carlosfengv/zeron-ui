@@ -1836,6 +1836,16 @@ const tokenData = {
       }
     },
     {
+      "name": "code-syntax-muted",
+      "light": "#525252",
+      "dark": "#A3A3A3",
+      "usage": "代码语法中的标点、定界符和低强调语法文字",
+      "classification": {
+        "channel": "component",
+        "intent": "neutral"
+      }
+    },
+    {
       "name": "chart-1",
       "light": "#0060D2",
       "dark": "#1483FD",
