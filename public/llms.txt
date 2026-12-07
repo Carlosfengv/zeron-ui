@@ -183,6 +183,7 @@ Use semantic tokens and public variants, sizes and icon slots. Preserve keyboard
 - [Resource Detail Layout](https://zeron-ui.vercel.app/ai/items/component%3Aresource-detail-layout.md): Full-width resource detail preset with record navigation, summary actions, tabs, and a responsive primary-with-aside body. Registry: resource-detail-layout.
 - [Resource Workspace Shell 1](https://zeron-ui.vercel.app/ai/items/component%3Aresource-workspace-shell-01.md): Shared Sidebar Basic workspace shell for resource list and detail pages. Registry: resource-workspace-shell-01.
 - [RingChart](https://zeron-ui.vercel.app/ai/items/component%3Aring-chart.md): Independent concentric progress rings with center summaries and linked legends. Registry: ring-chart.
+- [SankeyChart](https://zeron-ui.vercel.app/ai/items/component%3Asankey-chart.md): Proportional flows with stable IDs, theme gradients, keyboard inspection and accessible source data. Registry: sankey-chart.
 - [Scroll Area (Base UI)](https://zeron-ui.vercel.app/ai/items/component%3Ascroll-area.md): Scroll container with a restyled overlay scrollbar that stays discoverable on hover and follows the shape system. Falls back to native overflow scrolling on touch-primary devices. Base UI flavor; adapted from Lina (https://lina.sameer.sh). Registry: scroll-area.
 - [Select](https://zeron-ui.vercel.app/ai/items/component%3Aselect.md): Animated select menu with bordered/borderless variants and optional icons. Registry: select.
 - [Separator (Base UI)](https://zeron-ui.vercel.app/ai/items/component%3Aseparator.md): Accessible horizontal and vertical rules with a semantic border color and layout-safe gutter. Registry: separator.
@@ -208,6 +209,7 @@ Use semantic tokens and public variants, sizes and icon slots. Preserve keyboard
 - [Tooltip (Base UI)](https://zeron-ui.vercel.app/ai/items/component%3Atooltip.md): Floating tooltip with spring-based animations and configurable placement. Registry: tooltip.
 - [Top Nav](https://zeron-ui.vercel.app/ai/items/component%3Atop-nav.md): Composable top navigation with brand, primary links, and actions. Registry: top-nav.
 - [Tree](https://zeron-ui.vercel.app/ai/items/component%3Atree.md): Accessible hierarchical display and selection for general nodes, members, and files. Registry: tree.
+- [Workspace Tabs](https://zeron-ui.vercel.app/ai/items/component%3Aworkspace-tabs.md): Controlled workspace tabs with pinned groups, pointer and keyboard reordering, overflow search, and close actions. Registry: workspace-tabs.
 - [Workflow Editor](https://zeron-ui.vercel.app/ai/items/page%3Aworkflow.md): A standalone automation canvas with editable nodes, branching, local drafts and path simulation. Not installable.
 - [Icon Catalog](https://zeron-ui.vercel.app/ai/items/reference%3Acatalog.md): Searchable names generated from the free icon provider's actual exports. Not installable.
 - [Chart Tokens](https://zeron-ui.vercel.app/ai/items/reference%3Achart-tokens.md): Global chart colors, series variables, and shared styling rules for light and dark mode. Not installable.
@@ -336,6 +338,7 @@ Use semantic tokens and public variants, sizes and icon slots. Preserve keyboard
 - [resizable](https://zeron-ui.vercel.app/agent-guides/components/resizable.md)
 - [resource-detail-layout](https://zeron-ui.vercel.app/agent-guides/components/resource-detail-layout.md)
 - [ring-chart](https://zeron-ui.vercel.app/agent-guides/components/ring-chart.md)
+- [sankey-chart](https://zeron-ui.vercel.app/agent-guides/components/sankey-chart.md)
 - [select](https://zeron-ui.vercel.app/agent-guides/components/select.md)
 - [sidebar-account-menu](https://zeron-ui.vercel.app/agent-guides/components/sidebar-account-menu.md)
 - [sidebar-identity-row](https://zeron-ui.vercel.app/agent-guides/components/sidebar-identity-row.md)

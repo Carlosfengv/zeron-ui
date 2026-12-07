@@ -119,6 +119,7 @@ export const agentGuideLoaders: Record<string, () => Promise<string>> = {
   "components/resizable.md": () => readFile(join(process.cwd(), "docs/agent-guides/components/resizable.md"), "utf8"),
   "components/resource-detail-layout.md": () => readFile(join(process.cwd(), "docs/agent-guides/components/resource-detail-layout.md"), "utf8"),
   "components/ring-chart.md": () => readFile(join(process.cwd(), "docs/agent-guides/components/ring-chart.md"), "utf8"),
+  "components/sankey-chart.md": () => readFile(join(process.cwd(), "docs/agent-guides/components/sankey-chart.md"), "utf8"),
   "components/select.md": () => readFile(join(process.cwd(), "docs/agent-guides/components/select.md"), "utf8"),
   "components/sidebar-account-menu.md": () => readFile(join(process.cwd(), "docs/agent-guides/components/sidebar-account-menu.md"), "utf8"),
   "components/sidebar-identity-row.md": () => readFile(join(process.cwd(), "docs/agent-guides/components/sidebar-identity-row.md"), "utf8"),

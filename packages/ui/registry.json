@@ -4,6 +4,77 @@
   "homepage": "https://github.com/zeron-design/zeron-design",
   "items": [
     {
+      "name": "sankey-chart",
+      "type": "registry:ui",
+      "title": "SankeyChart",
+      "description": "Proportional multi-stage flows with stable IDs, theme gradients, keyboard inspection and accessible data.",
+      "dependencies": [
+        "recharts",
+        "tw-animate-css"
+      ],
+      "registryDependencies": [
+        "surfaces",
+        "chart",
+        "chart-primitives",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/sankey-chart.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/sankey-chart.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/charts/sankey-chart.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/charts/sankey-chart.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/charts/sankey-data.ts",
+          "type": "registry:ui",
+          "target": "components/ui/charts/sankey-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "workspace-tabs",
+      "type": "registry:ui",
+      "title": "Workspace Tabs",
+      "description": "Controlled workspace tabs with pinned groups, pointer and keyboard reordering, overflow search, and close actions.",
+      "registryDependencies": [
+        "surfaces",
+        "tabs",
+        "popover",
+        "dropdown",
+        "button",
+        "input",
+        "icon-context",
+        "compose-refs",
+        "portal-container-context",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/workspace-tabs.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/workspace-tabs.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/workspace-tabs/state.ts",
+          "type": "registry:ui",
+          "target": "components/ui/workspace-tabs/state.ts"
+        },
+        {
+          "path": "packages/ui/src/components/workspace-tabs/use-tab-drag.ts",
+          "type": "registry:ui",
+          "target": "components/ui/workspace-tabs/use-tab-drag.ts"
+        }
+      ],
+      "dependencies": [
+        "tw-animate-css"
+      ]
+    },
+    {
       "name": "artifact-content-renderer",
       "type": "registry:file",
       "title": "Artifact Content Renderer",

@@ -12,6 +12,8 @@ const commonLoaders: Record<AppLocale, Loader> = {
 
 const pageLoaders: Record<AppLocale, Record<string, Loader>> = {
   en: {
+    "components/sankey-chart": () => import("@docs/content/en/components/sankey-chart.json"),
+    "components/workspace-tabs": () => import("@docs/content/en/components/workspace-tabs.json"),
     "docs/introduction": () => import("@docs/content/en/components/introduction.json"),
     "components/context-map": () => import("@docs/content/en/components/context-map.json"),
     "blocks/agent-queue-01": () => import("@docs/content/en/blocks/agent-queue-01.json"),
@@ -185,6 +187,8 @@ const pageLoaders: Record<AppLocale, Record<string, Loader>> = {
     "icons/providers": () => import("@docs/content/en/icons/providers.json"),
   },
   "zh-CN": {
+    "components/sankey-chart": () => import("@docs/content/zh-CN/components/sankey-chart.json"),
+    "components/workspace-tabs": () => import("@docs/content/zh-CN/components/workspace-tabs.json"),
     "docs/introduction": () => import("@docs/content/zh-CN/components/introduction.json"),
     "components/context-map": () => import("@docs/content/zh-CN/components/context-map.json"),
     "blocks/agent-queue-01": () => import("@docs/content/zh-CN/blocks/agent-queue-01.json"),

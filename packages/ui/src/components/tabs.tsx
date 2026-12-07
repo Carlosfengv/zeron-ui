@@ -106,7 +106,7 @@ interface TabsProps
     ComponentPropsWithoutRef<typeof TabsPrimitive.Root>,
     "onValueChange" | "value" | "defaultValue" | "onSelect"
   > {
-  value?: string;
+  value?: string | null;
   onValueChange?: (value: string) => void;
   selectedIndex?: number;
   onSelect?: (index: number) => void;
@@ -160,16 +160,13 @@ const Tabs = forwardRef<HTMLDivElement, TabsProps>(
       }
     }, [selectedIndex, uncontrolledSelection, value]);
 
-    const resolvedValue =
-      value ??
-      (selectedIndex != null
-        ? valueOrder[selectedIndex]
-        : uncontrolledSelection);
+    const fallbackValue = selectedIndex != null ? valueOrder[selectedIndex] : uncontrolledSelection;
+    const resolvedValue = value === undefined ? fallbackValue : value ?? undefined;
 
     // Base UI passes (value, eventDetails); we only need value.
     const handleValueChange = useCallback(
-      (newValue: unknown) => {
-        const v = newValue as string;
+      (v: unknown) => {
+        if (typeof v !== "string") return;
         if (value === undefined && selectedIndex == null) {
           setUncontrolledValue(v);
         }
@@ -222,10 +219,12 @@ interface TabsListProps
   activeLabel?: boolean;
   /** Whether arrow-key focus immediately selects a tab. */
   activationMode?: "automatic" | "manual";
+  /** Show the visual focus treatment for tab triggers. */
+  showFocusIndicator?: boolean;
 }
 
 const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
-  ({ children, className, labelVisibility, activeLabel, activationMode, activateOnFocus, loopFocus = true, onKeyDown, ...props }, ref) => {
+  ({ children, className, labelVisibility, activeLabel, activationMode, activateOnFocus, loopFocus = true, onKeyDown, showFocusIndicator = true, ...props }, ref) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const listRef = useComposedRefs(ref, containerRef);
     const direction = useDirection();
@@ -315,7 +314,7 @@ const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
     }, [handlers]);
 
     const [focusedValue, setFocusedValue] = useState<string | null>(null);
-    const focusedIndex = focusedValue === null ? -1 : values.indexOf(focusedValue);
+    const focusedIndex = showFocusIndicator && focusedValue !== null ? values.indexOf(focusedValue) : -1;
     const hoveredIndex = !isMouseInside.current && focusedIndex >= 0 ? focusedIndex : pointerIndex;
     const selectedValue = valueOrderCtx?.selectedValue;
     useEffect(() => {
@@ -384,6 +383,7 @@ const TabsList = forwardRef<HTMLDivElement, TabsListProps>(
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onFocus={(e) => {
+            if (!showFocusIndicator) return;
             const trigger = (e.target as HTMLElement).closest('[role="tab"]');
             if (!trigger) return;
             const indexAttr = trigger.getAttribute("data-proximity-index");

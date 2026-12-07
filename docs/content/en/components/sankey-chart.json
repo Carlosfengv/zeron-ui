@@ -1,0 +1,19 @@
+{
+  "sankeyChart": {
+    "description": "Proportional flows between stable-ID nodes, with theme-aware gradients, keyboard inspection and accessible source data.",
+    "basic": "Traffic distribution", "multiStage": "Multiple stages and solid flows", "states": "Empty state", "emptyLabel": "Empty flow", "behavior": "Behavior and composition", "api": "API reference",
+    "dataBehavior": "nodes have unique IDs, labels, optional descriptions and colorIndex/color. links have unique IDs, source/target node IDs and finite nonnegative values. Positive flows must form a directed acyclic graph. Duplicate IDs, invalid references, self-links, cycles and overflowing totals show an error before layout. Zero flows and isolated nodes are omitted. Node values use the larger of incoming and outgoing totals; the chart does not fabricate missing flow or enforce conservation at intermediate nodes. Raw positive link values remain available in the data table.",
+    "keyboardBehavior": "The plot has one Tab stop. Arrow keys browse nodes in input order; Home/End reaches either boundary and Escape clears selection. The active node scrolls into view and announces its full label/value. Hovering a node highlights adjacent flows; leaving clears hover unless the plot retains keyboard focus. activeNodeId supports controlled state and onActiveNodeChange reports IDs. Invalid or removed active IDs produce no highlight.",
+    "styleBehavior": "Default colors come from chartSeriesColor using stable IDs; colorIndex assigns an explicit chart slot and color accepts existing theme variables. Reuses ChartContainer, ChartTooltipContent and ChartDataTable. Recharts Sankey owns graph geometry. Gradients use user-space coordinates so straight horizontal flows remain visible. Plot width and height expand for deeper or denser graphs; narrow containers scroll only the plot. Default labels truncate with complete titles, announcements and table values. For long custom labels, increase labelWidth/nodePadding. Nonessential opacity transitions respect reduced motion.",
+    "layering": "SankeyChart contains no model, reply or cost logic. AutoRoutingChart adapts the auto-routing block's categories, models and baseline/automatic policy into nodes and links, formats reply/cost labels, and delegates graph rendering to SankeyChart. The surrounding block continues to own cost summaries and provider actions.",
+    "dataProp": "Stable node IDs and unique link IDs; source and target reference IDs rather than array positions. Replace arrays when changing data.",
+    "labelProp": "Required accessible title; optional context for screen readers. The label also captions the data table.",
+    "formatProp": "Default formatting preserves up to 15 significant digits so small positive flows remain visible. Use formatValue for a specific precision or unit. Exports sankeyChartEnLabels and sankeyChartZhLabels. Invalid locales fall back to en-US.",
+    "sizeProp": "Minimum plot dimensions and label area in pixels. Deep/dense graphs may need more space; the plot alone scrolls horizontally.",
+    "nodeProp": "Node width and vertical separation in pixels. Non-finite dimensions fall back to defaults; negative dimensions are clamped.",
+    "linkProp": "Neutral-to-target gradient or solid target color. Uses shared chart variables in either theme.",
+    "activeProp": "Controlled node ID and change callback. Omit activeNodeId for internal hover and keyboard state; pass null for no active node.",
+    "renderProp": "Custom noninteractive label content; context contains node, value, formattedValue, color and isSource. The chart retains geometry, focus and data-table ownership.",
+    "tableProp": "Show the accessible, expandable source/target/value table. Keep enabled unless equivalent nonvisual access is supplied by the host."
+  }
+}
