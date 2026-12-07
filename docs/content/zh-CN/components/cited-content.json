@@ -1,0 +1,24 @@
+{
+  "cited-content": {
+    "description": "在正文中显示引用编号、来源导航和原文预览。可以直接使用联动组件，也可以按布局需要导入子组件。",
+    "basic": "引用正文与来源联动",
+    "basicBody": "悬停或聚焦来源只高亮关联句。点击引用编号或来源才切换原文；悬停另一来源不会替换已展开引文和操作目标。按钮只操作本地虚构记录。",
+    "composition": "组合消息与自定义布局",
+    "compositionBody": "可选 children 函数提供同一联动所有者的 body、preview、sourceList，以及 selectedSource、activeSource、highlighting。每个部分只渲染一次。示例组合 ChatMessage，无需 ChatThread。",
+    "parts": "单独使用子组件",
+    "partsBody": "三个子组件都从 cited-content 导入。自定义布局时，由调用方管理来源选择、预览开合和焦点返回。",
+    "citationPart": "显示行内引用编号。通过 number、label、active 和原生按钮属性关联原文预览。",
+    "sourcesPart": "显示来源导航。activeId 控制高亮，expandedId 标记当前展开的来源，onSelect 返回原始来源和触发事件。",
+    "previewPart": "显示已选来源和高亮引文。由 source、open 和 onClose 控制展开，支持复制引文和打开原始来源。",
+    "ownership": "Cited Answer 区块",
+    "ownershipBody": "完整回答可以单独安装 Cited Answer 区块。它在 CitedContent 的引用组件之上增加阅读统计、引用覆盖率和追问入口。",
+    "blockLink": "查看完整 CitedAnswer block",
+    "api": "API 参考",
+    "sourcesProp": "有序、唯一且稳定的来源 ID，仅要求 id、name；可选引文、标题、域名、日期与 HTTP(S) 地址，由 SourcePreview 复用。泛型回调和渲染状态保留宿主完整原始对象。",
+    "paragraphsProp": "稳定的段落、句子 ID、纯文本与只读 sourceIds。编号按来源顺序生成；同一句的重复引用去重，无效 ID 忽略。空内容使用 labels.empty。",
+    "selectionProp": "仅初始化本地原文选中状态，挂载后不追踪该属性变化。悬停、聚焦独立影响高亮；关闭、重复点击或 Escape 收起并恢复触发焦点，默认展开时回退第一个触发按钮。稳定 ID 的数据更新保留选择，移除来源后不再显示活动预览。",
+    "openProp": "始终返回已展开来源，悬停其他来源不改变目标。省略回调时仅启用 HTTP(S) 外链。复制反馈继续按来源、正文和展开周期隔离。",
+    "renderProp": "可选布局组合，接收现成内容与当前交互状态，统计与追问由宿主提供。各部分保持在组件根节点内，使 Escape 正常冒泡；根节点不增加 surface、会话或滚动所有者。 render 可复用现有根组件；block 使用 Container 根节点，保持原 DOM 结构、surface 与 className 布局。",
+    "labelsProp": "默认英文，zh 开头的 locale 使用中文。局部覆盖引用、来源、引文和空内容文案；locale 同时格式化日期。透传根节点事件与外部布局属性。"
+  }
+}

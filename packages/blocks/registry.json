@@ -3,6 +3,51 @@
   "name": "zeron-blocks",
   "items": [
     {
+      "name": "cited-answer-01",
+      "type": "registry:block",
+      "title": "Cited Answer",
+      "description": "An answer with inline citations, source previews, quote highlights and host follow-up actions.",
+      "categories": [
+        "application",
+        "ai",
+        "agent"
+      ],
+      "registryDependencies": [
+        "cited-content",
+        "button",
+        "container",
+        "icon-context",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/index.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/index.ts"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer.tsx",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer.tsx"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer-types.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer-types.ts"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer-labels.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer-labels.ts"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer-demo-data.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer-demo-data.ts"
+        }
+      ]
+    },
+    {
       "name": "agent-queue-01",
       "type": "registry:block",
       "title": "Agent Queue",

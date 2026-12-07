@@ -6,6 +6,7 @@ export const standaloneBlockSlugs = [
   "credit-top-up-01",
   "artifact-01",
   "tool-calls-01",
+  "cited-answer-01",
   "chat-workspace-01",
   "chat-thread-01",
   "chat-markdown-01",

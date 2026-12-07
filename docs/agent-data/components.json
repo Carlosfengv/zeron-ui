@@ -1,4 +1,65 @@
 {
+  "cited-answer-01": {
+    "keywords": [
+      "引用",
+      "回答",
+      "来源",
+      "引文",
+      "cited",
+      "answer",
+      "citation",
+      "sources",
+      "quote"
+    ],
+    "useCases": [
+      "在对话或研究结果中展示可追溯回答、引用覆盖率与来源原文。"
+    ],
+    "whenNotToUse": [
+      "不负责联网检索、模型生成或验证来源真实性。"
+    ],
+    "keyApi": [
+      "data 提供 sources 与 paragraphs，句子用 sourceIds 关联来源。",
+      "悬停或聚焦仅高亮，点击展开引文；开合沿用现有动效变量并支持减少动态效果。",
+      "数量、页数与引用覆盖率由记录派生，打开来源、复制与追问始终以已展开来源为目标。",
+      "onOpenSource/onFollowUp 由宿主接入；HTTP(S) href 可直接打开来源。",
+      "labels/locale 支持本地化；演示来源与性能数字为虚构。"
+    ]
+  },
+  "cited-content": {
+    "keywords": [
+      "引用正文",
+      "来源联动",
+      "cited content",
+      "citation selection",
+      "source highlighting",
+      "引用",
+      "引文",
+      "来源预览",
+      "citation",
+      "source preview",
+      "来源",
+      "参考资料",
+      "sources",
+      "references"
+    ],
+    "useCases": [
+      "复用句子引用、来源导航、原文开合与焦点返回。",
+      "在任意消息正文中放置引用编号，并展示关联原文。",
+      "在研究结果或对话中展示来源导航，并独立控制悬停高亮和展开选择。"
+    ],
+    "whenNotToUse": [
+      "完整回答、引用覆盖率、阅读统计和追问使用 cited-answer-01。"
+    ],
+    "keyApi": [
+      "sources + paragraphs，泛型保留原始来源对象。",
+      "defaultSelectedId 初始化选中，悬停/聚焦与展开独立。",
+      "children 渲染 body/preview/sourceList 和当前状态，复用联动。",
+      "同一入口导出受控子组件 Citation、Sources 和 SourcePreview。",
+      "Citation 接收 number、label、active 和原生按钮属性。",
+      "Sources 的 activeId 和 expandedId 独立受控，onSelect 返回原始来源和触发事件。",
+      "SourcePreview 由 source/open/onClose 控制开合，支持复制高亮引文和打开来源。"
+    ]
+  },
   "sankey-chart": {
     "keywords": [
       "桑基图",

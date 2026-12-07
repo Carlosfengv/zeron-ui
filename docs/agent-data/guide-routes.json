@@ -62,6 +62,10 @@
       "itemId": "block:chat-workspace-01"
     },
     {
+      "path": "blocks/cited-answer-01.md",
+      "itemId": "block:cited-answer-01"
+    },
+    {
       "path": "blocks/cluster-environment-detail-01.md",
       "itemId": "block:cluster-environment-detail-01"
     },
@@ -324,6 +328,10 @@
     {
       "path": "components/chat-thread.md",
       "itemId": "component:chat-thread"
+    },
+    {
+      "path": "components/cited-content.md",
+      "itemId": "component:cited-content"
     },
     {
       "path": "components/code-block.md",

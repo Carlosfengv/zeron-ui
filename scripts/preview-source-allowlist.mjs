@@ -1,5 +1,12 @@
 // Only these reviewed documentation sources are published. Never derive paths from requests.
 export const previewSourceFiles = {
+  "cited-answer-01": [
+    "packages/blocks/src/application/cited-answer-01/index.ts",
+    "packages/blocks/src/application/cited-answer-01/cited-answer.tsx",
+    "packages/blocks/src/application/cited-answer-01/cited-answer-types.ts",
+    "packages/blocks/src/application/cited-answer-01/cited-answer-labels.ts",
+    "packages/blocks/src/application/cited-answer-01/cited-answer-demo-data.ts"
+  ],
   "agent-queue-01": [
     "packages/blocks/src/application/agent-queue-01/index.ts",
     "packages/blocks/src/application/agent-queue-01/agent-queue.tsx",

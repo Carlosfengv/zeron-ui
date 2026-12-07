@@ -12,6 +12,8 @@ const commonLoaders: Record<AppLocale, Loader> = {
 
 const pageLoaders: Record<AppLocale, Record<string, Loader>> = {
   en: {
+    "blocks/cited-answer-01": () => import("@docs/content/en/blocks/cited-answer-01.json"),
+    "components/cited-content": () => import("@docs/content/en/components/cited-content.json"),
     "components/sankey-chart": () => import("@docs/content/en/components/sankey-chart.json"),
     "components/workspace-tabs": () => import("@docs/content/en/components/workspace-tabs.json"),
     "docs/introduction": () => import("@docs/content/en/components/introduction.json"),
@@ -187,6 +189,8 @@ const pageLoaders: Record<AppLocale, Record<string, Loader>> = {
     "icons/providers": () => import("@docs/content/en/icons/providers.json"),
   },
   "zh-CN": {
+    "blocks/cited-answer-01": () => import("@docs/content/zh-CN/blocks/cited-answer-01.json"),
+    "components/cited-content": () => import("@docs/content/zh-CN/components/cited-content.json"),
     "components/sankey-chart": () => import("@docs/content/zh-CN/components/sankey-chart.json"),
     "components/workspace-tabs": () => import("@docs/content/zh-CN/components/workspace-tabs.json"),
     "docs/introduction": () => import("@docs/content/zh-CN/components/introduction.json"),

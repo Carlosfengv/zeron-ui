@@ -67,6 +67,9 @@ const previewLoaders: Record<string, PreviewLoader> = {
   "artifact-01": () => import("./ArtifactDemo").then(({ ArtifactDemo }) => ({
     default: () => <ResponsivePreview canvasHeight={810} canvasWidth={1440}><ArtifactDemo /></ResponsivePreview>,
   })),
+  "cited-answer-01": () => import("./CitedAnswerDemo").then(({ CitedAnswerDemo }) => ({
+    default: () => <ResponsivePreview canvasHeight={800} canvasWidth={900}><CitedAnswerDemo /></ResponsivePreview>,
+  })),
   "tool-calls-01": () => import("./ToolCallsDemo").then(({ ToolCallsDemo }) => ({
     default: () => <ResponsivePreview canvasHeight={900} canvasWidth={1200}><ToolCallsDemo /></ResponsivePreview>,
   })),

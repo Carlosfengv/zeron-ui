@@ -7,6 +7,7 @@ import { AgentRunsDemo } from "./AgentRunsDemo";
 import { CreditTopUpDemo } from "./CreditTopUpDemo";
 import { ArtifactDemo } from "./ArtifactDemo";
 import { ToolCallsDemo } from "./ToolCallsDemo";
+import { CitedAnswerDemo } from "./CitedAnswerDemo";
 import { ChatThreadDemo } from "./ChatThreadDemo";
 import { ChatWorkspaceDemo } from "./ChatWorkspaceDemo";
 import { ChatMarkdownDemo } from "./ChatMarkdownDemo";
@@ -197,6 +198,8 @@ function StandaloneBlockContent({ slug }: { slug: StandaloneBlockSlug }) {
       return <AgentRunDemo />;
     case "agent-runs-01":
       return <AgentRunsDemo />;
+    case "cited-answer-01":
+      return <CitedAnswerDemo />;
     case "tool-calls-01":
       return <ToolCallsDemo />;
     case "credit-top-up-01":
