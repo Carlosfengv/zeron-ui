@@ -2,6 +2,26 @@
   "schemaVersion": 1,
   "items": [
     {
+      "id": "component:cited-content",
+      "type": "registry",
+      "key": "cited-content",
+      "aliases": [
+        "cited-content"
+      ],
+      "status": "active",
+      "retirementReason": null
+    },
+    {
+      "id": "block:cited-answer-01",
+      "type": "registry",
+      "key": "cited-answer-01",
+      "aliases": [
+        "cited-answer-01"
+      ],
+      "status": "active",
+      "retirementReason": null
+    },
+    {
       "id": "component:sankey-chart",
       "type": "registry",
       "key": "sankey-chart",

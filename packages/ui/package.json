@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./cited-content": "./src/components/cited-content.tsx",
+    "./citation": "./src/components/citation.tsx",
+    "./sources": "./src/components/sources.tsx",
     "./sankey-chart": "./src/components/sankey-chart.tsx",
     "./workspace-tabs": "./src/components/workspace-tabs.tsx",
     "./artifact-panel": "./src/components/artifact-panel.tsx",

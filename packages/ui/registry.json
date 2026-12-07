@@ -4,6 +4,61 @@
   "homepage": "https://github.com/zeron-design/zeron-design",
   "items": [
     {
+      "name": "cited-content",
+      "type": "registry:ui",
+      "title": "Cited Content",
+      "description": "Inline citations and sources with synchronized highlights and quote previews. Includes Citation, Sources and SourcePreview.",
+      "dependencies": [
+        "tw-animate-css",
+        "@base-ui/react"
+      ],
+      "registryDependencies": [
+        "surfaces",
+        "avatar",
+        "badge",
+        "button",
+        "icon-context",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/cited-content.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/citation.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/citation.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/sources.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/sources.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/source-preview.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/source-preview.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/source-avatar.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/source-avatar.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/labels.ts",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/labels.ts"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/types.ts",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/types.ts"
+        }
+      ]
+    },
+    {
       "name": "sankey-chart",
       "type": "registry:ui",
       "title": "SankeyChart",

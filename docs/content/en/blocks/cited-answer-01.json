@@ -1,0 +1,12 @@
+{
+  "citedAnswerBlock": {
+    "title": "Cited Answer",
+    "description": "An answer with inline citations, source previews and traceable supporting quotes.",
+    "composition": "Composition",
+    "compositionBody": "CitedContent now owns linked sentences, markers, source navigation and quote previews, reusing Citation, Sources and SourcePreview. CitedAnswer retains its Container shell, pages-read summary, coverage, source counts and follow-up. Existing APIs, types, labels, fixtures and original callback objects remain compatible.",
+    "dataContract": "Data integration",
+    "dataContractBody": "Sources contain stable IDs, publication metadata, pages read and structured quote fragments. Paragraphs contain sentences with sourceIds. Source numbers follow source order. Source count, pages read, coverage and per-source sentence counts derive from these records. Unknown references are omitted and duplicate references display once. Non-finite or negative page counts contribute zero; fractional counts round down. Invalid publication dates are omitted and invalid locale tags fall back to en-US. Demo publications, domains and performance figures are fictional; Open source shows a local source dialog. Supply onOpenSource or a public HTTP(S) href for real sources.",
+    "behavior": "Behavior and states",
+    "behaviorBody": "Hover or keyboard-focus a source to highlight related claims without expanding or replacing a quote. Click a source or inline citation to expand it; click again, close the quote or press Escape to collapse it. Expansion and collapse transition height and opacity using existing motion tiers, with instant changes when reduced motion is preferred. Collapsing content is hidden from assistive technology and inert. Closing returns focus to the opener; Escape only stops propagation when it closes a quote. Hovering another source leaves the open quote and its action targets unchanged. Copy feedback matches both source ID and quote text, so a host update cannot show stale success. Follow up delegates the open source to the host; the demo offers a local question form with no model connection and unique input IDs per instance. Long answer text and citation groups wrap; source names truncate while preserving their full accessible names."
+  }
+}

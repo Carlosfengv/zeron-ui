@@ -1,0 +1,244 @@
+export { CitedAnswer } from "./cited-answer";
+export { createCitedAnswerDemoData } from "./cited-answer-demo-data";
+export { citedAnswerEnglishLabels, citedAnswerZhLabels } from "./cited-answer-labels";
+export type { CitedAnswerData, CitedAnswerLabels, CitedAnswerProps, CitedAnswerQuotePart, CitedAnswerSentence, CitedAnswerSource } from "./cited-answer-types";
+
+
+"use client";
+
+import { CitedContent, CitationSourceAvatar as SourceAvatar } from "@zeron/ui/cited-content";
+import { Button } from "@zeron/ui/button";
+import { Container, ContainerBody, ContainerFooter } from "@zeron/ui/container";
+import { useIcon } from "@zeron/ui/system/icon-context";
+import { cn } from "@zeron/ui/system/utils";
+import { citedAnswerEnglishLabels } from "./cited-answer-labels";
+import type { CitedAnswerData, CitedAnswerProps } from "./cited-answer-types";
+
+function summarizeAnswer({ sources, paragraphs }: CitedAnswerData) {
+  const countsBySourceId = new Map(sources.map(({ id }) => [id, 0]));
+  const pagesRead = sources.reduce((total, { pagesRead: pages }) =>
+    total + (Number.isFinite(pages) ? Math.max(0, Math.floor(pages)) : 0), 0);
+  let sentenceCount = 0;
+  let citedCount = 0;
+
+  for (const { sentences } of paragraphs) {
+    sentenceCount += sentences.length;
+    for (const { sourceIds } of sentences) {
+      let cited = false;
+      for (const id of new Set(sourceIds)) {
+        const count = countsBySourceId.get(id);
+        if (count === undefined) continue;
+        countsBySourceId.set(id, count + 1);
+        cited = true;
+      }
+      if (cited) citedCount += 1;
+    }
+  }
+
+  return { countsBySourceId, pagesRead, sentenceCount, citedCount };
+}
+
+export function CitedAnswer({
+  data,
+  locale = "en-US",
+  labels: suppliedLabels,
+  onOpenSource,
+  onFollowUp,
+  className,
+}: CitedAnswerProps) {
+  const labels = { ...citedAnswerEnglishLabels, ...suppliedLabels };
+  const Arrow = useIcon("arrow-right");
+  const { countsBySourceId, pagesRead, sentenceCount, citedCount } = summarizeAnswer(data);
+  const sourceAvatars = data.sources.slice(0, 3);
+
+  return (
+    <CitedContent
+      sources={data.sources}
+      paragraphs={data.paragraphs}
+      locale={locale}
+      labels={labels}
+      onOpenSource={onOpenSource}
+      render={<Container data-block="cited-answer" role="region" aria-label={labels.title} className={cn("w-full", className)} />}
+    >
+      {({ body, preview, sourceList, selectedSource, activeSource, highlighting }) => {
+        const footerText = activeSource
+          ? highlighting
+            ? labels.citedIn(activeSource.name, countsBySourceId.get(activeSource.id) ?? 0)
+            : labels.quoteFrom(activeSource.name)
+          : labels.coverage(citedCount, sentenceCount);
+
+        return (
+          <>
+            <ContainerBody>
+              <header className="mb-3 flex min-w-0 items-center gap-2 text-body text-fg-subtle">
+                {sourceAvatars.length > 0 && (
+                  <div className="flex shrink-0 -space-x-2" aria-hidden="true">
+                    {sourceAvatars.map((source) => (
+                      <div key={source.id} className="rounded-md ring-2 ring-surface-floating">
+                        <SourceAvatar source={source} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <span>{labels.summary(data.sources.length, pagesRead)}</span>
+              </header>
+              {body}
+              {preview}
+            </ContainerBody>
+            {sourceList}
+            <ContainerFooter className="justify-between gap-x-3">
+              <p className="min-w-0 flex-1 break-words text-label text-fg-subtle" aria-live="polite">{footerText}</p>
+              {onFollowUp && (
+                <Button type="button" variant="ghost" size="sm" trailingIcon={Arrow} onClick={() => onFollowUp(selectedSource)}>
+                  {labels.followUp}
+                </Button>
+              )}
+            </ContainerFooter>
+          </>
+        );
+      }}
+    </CitedContent>
+  );
+}
+
+
+import type { CitationSource, CitationQuotePart, CitedContentSentence } from "@zeron/ui/cited-content";
+
+export interface CitedAnswerQuotePart extends CitationQuotePart {
+  text: string;
+}
+
+export interface CitedAnswerSource extends CitationSource {
+  id: string;
+  name: string;
+  initials: string;
+  tone?: "neutral" | "success";
+  domain: string;
+  /** ISO calendar date, displayed in the host locale. */
+  publishedAt: string;
+  title: string;
+  /** Optional public source URL. Demo sources deliberately omit this. */
+  href?: string;
+  /** Non-finite and negative values count as zero; fractional pages round down. */
+  pagesRead: number;
+  quote: CitedAnswerQuotePart[];
+}
+
+export interface CitedAnswerSentence extends CitedContentSentence {
+  id: string;
+  text: string;
+  sourceIds: string[];
+}
+
+export interface CitedAnswerData {
+  sources: CitedAnswerSource[];
+  paragraphs: { id: string; sentences: CitedAnswerSentence[] }[];
+}
+
+export interface CitedAnswerLabels {
+  title: string;
+  sources: string;
+  summary: (sources: number, pages: number) => string;
+  coverage: (cited: number, total: number) => string;
+  citedIn: (name: string, count: number) => string;
+  quoteFrom: (name: string) => string;
+  citation: (number: number, name: string) => string;
+  close: string;
+  openSource: string;
+  copyQuote: string;
+  copied: string;
+  copyFailed: string;
+  followUp: string;
+  empty: string;
+}
+
+export interface CitedAnswerProps {
+  data: CitedAnswerData;
+  /** Formats publication dates; invalid language tags fall back to en-US. */
+  locale?: string;
+  labels?: Partial<CitedAnswerLabels>;
+  onOpenSource?: (source: CitedAnswerSource) => void;
+  onFollowUp?: (source: CitedAnswerSource | null) => void;
+  className?: string;
+}
+
+
+import type { CitedAnswerLabels } from "./cited-answer-types";
+
+export const citedAnswerEnglishLabels: CitedAnswerLabels = {
+  title: "Cited answer", sources: "Sources",
+  summary: (sources, pages) => `${sources} ${sources === 1 ? "source" : "sources"} · ${pages} ${pages === 1 ? "page" : "pages"} read`,
+  coverage: (cited, total) => `${cited} of ${total} sentences backed by a source`,
+  citedIn: (name, count) => `${name} · cited in ${count} ${count === 1 ? "sentence" : "sentences"}`,
+  quoteFrom: (name) => `Quote from ${name}`,
+  citation: (number, name) => `Source ${number}: ${name}`,
+  close: "Close quote", openSource: "Open source", copyQuote: "Copy quote",
+  copied: "Quote copied", copyFailed: "Couldn't copy. Select the quote and copy it manually.",
+  followUp: "Follow up", empty: "No answer yet.",
+};
+
+export const citedAnswerZhLabels: CitedAnswerLabels = {
+  title: "引用回答", sources: "来源",
+  summary: (sources, pages) => `${sources} 个来源 · 已阅读 ${pages} 页`,
+  coverage: (cited, total) => `${total} 句话中有 ${cited} 句附有来源`,
+  citedIn: (name, count) => `${name} · 被 ${count} 句话引用`,
+  quoteFrom: (name) => `引自 ${name}`,
+  citation: (number, name) => `来源 ${number}：${name}`,
+  close: "关闭引文", openSource: "打开来源", copyQuote: "复制引文",
+  copied: "引文已复制", copyFailed: "复制失败，请选中引文手动复制。",
+  followUp: "继续追问", empty: "暂无回答。",
+};
+
+
+import type { CitedAnswerData } from "./cited-answer-types";
+
+/** Fictional publications and illustrative performance figures, not research claims. */
+export function createCitedAnswerDemoData(): CitedAnswerData {
+  return {
+    sources: [
+      {
+        id: "tokenwise", name: "Tokenwise", initials: "T", tone: "neutral",
+        domain: "tokenwise.example", publishedAt: "2026-09-18", pagesRead: 5,
+        title: "Prompt caching, explained: what gets stored and for how long",
+        quote: [
+          { text: "A cached prefix is " }, { text: "read instead of recomputed", highlighted: true },
+          { text: ". On prompts over 10,000 tokens this " }, { text: "cut time to first token by up to 80%", highlighted: true },
+          { text: " in our tests, and cached input is billed at a fraction of the normal rate." },
+        ],
+      },
+      {
+        id: "latency-notes", name: "Latency Notes", initials: "L", tone: "success",
+        domain: "latencynotes.example", publishedAt: "2026-08-02", pagesRead: 4,
+        title: "Designing cache-friendly prompts",
+        quote: [
+          { text: "Keep the stable part — system prompt, tool definitions, long documents — " },
+          { text: "at the very start", highlighted: true }, { text: ", and put " },
+          { text: "anything that changes per request after it", highlighted: true },
+          { text: ". A single changed character early on " }, { text: "invalidates everything behind it", highlighted: true }, { text: "." },
+        ],
+      },
+      {
+        id: "inference-weekly", name: "Inference Weekly", initials: "I", tone: "success",
+        domain: "inferenceweekly.example", publishedAt: "2026-09-05", pagesRead: 3,
+        title: "A semantic cache for the questions people ask again",
+        quote: [
+          { text: "Close semantic matches returned a stored answer in " }, { text: "about 40 ms", highlighted: true },
+          { text: ". In this production setup, the cache covered " }, { text: "nearly a third of FAQ-style traffic", highlighted: true },
+          { text: "; other requests continued to the model." },
+        ],
+      },
+    ],
+    paragraphs: [
+      { id: "prompt-cache", sentences: [
+        { id: "reuse-prefix", text: "The biggest win is prompt caching: the provider reuses the processed start of your prompt, so a long system prompt isn't recomputed on every call.", sourceIds: ["tokenwise"] },
+        { id: "first-token", text: "On prompts over 10K tokens that can cut time to first token by up to 80%.", sourceIds: ["tokenwise"] },
+        { id: "stable-start", text: "It only works while that start stays identical, so put the system prompt, tools and long documents first and anything that changes per request last.", sourceIds: ["latency-notes", "tokenwise"] },
+      ] },
+      { id: "semantic-cache", sentences: [
+        { id: "stored-answer", text: "For repeated questions, add a semantic cache in front of the model: close matches get a stored answer in about 40 ms,", sourceIds: ["inference-weekly"] },
+        { id: "cache-coverage", text: "which covered nearly a third of FAQ-style traffic in one production setup.", sourceIds: ["inference-weekly"] },
+        { id: "stream-rest", text: "Stream the rest, so people see the first words while the answer is still being written.", sourceIds: [] },
+      ] },
+    ],
+  };
+}

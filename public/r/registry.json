@@ -4,6 +4,69 @@
   "homepage": "https://github.com/zeron-design/zeron-design",
   "items": [
     {
+      "name": "cited-content",
+      "type": "registry:ui",
+      "title": "Cited Content",
+      "description": "Inline citations and sources with synchronized highlights and quote previews. Includes Citation, Sources and SourcePreview.",
+      "dependencies": [
+        "tw-animate-css@^1.4.0",
+        "@base-ui/react@^1.4.1"
+      ],
+      "registryDependencies": [
+        "https://zeron-ui.vercel.app/r/surfaces.json",
+        "https://zeron-ui.vercel.app/r/avatar.json",
+        "https://zeron-ui.vercel.app/r/badge.json",
+        "https://zeron-ui.vercel.app/r/button.json",
+        "https://zeron-ui.vercel.app/r/icon-context.json",
+        "https://zeron-ui.vercel.app/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/cited-content.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/citation.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/citation.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/sources.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/sources.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/source-preview.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/source-preview.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/source-avatar.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/source-avatar.tsx"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/labels.ts",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/labels.ts"
+        },
+        {
+          "path": "packages/ui/src/components/cited-content/types.ts",
+          "type": "registry:ui",
+          "target": "components/ui/cited-content/types.ts"
+        }
+      ],
+      "meta": {
+        "zeron": {
+          "framework": "react",
+          "react": "^19.0.0",
+          "tailwind": "^4.0.0",
+          "kind": "ui"
+        }
+      }
+    },
+    {
       "name": "sankey-chart",
       "type": "registry:ui",
       "title": "SankeyChart",
@@ -7102,6 +7165,59 @@
           "react": "^19.0.0",
           "tailwind": "^4.0.0",
           "kind": "ui"
+        }
+      }
+    },
+    {
+      "name": "cited-answer-01",
+      "type": "registry:block",
+      "title": "Cited Answer",
+      "description": "An answer with inline citations, source previews, quote highlights and host follow-up actions.",
+      "categories": [
+        "application",
+        "ai",
+        "agent"
+      ],
+      "registryDependencies": [
+        "https://zeron-ui.vercel.app/r/cited-content.json",
+        "https://zeron-ui.vercel.app/r/button.json",
+        "https://zeron-ui.vercel.app/r/container.json",
+        "https://zeron-ui.vercel.app/r/icon-context.json",
+        "https://zeron-ui.vercel.app/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/index.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/index.ts"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer.tsx",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer.tsx"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer-types.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer-types.ts"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer-labels.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer-labels.ts"
+        },
+        {
+          "path": "packages/blocks/src/application/cited-answer-01/cited-answer-demo-data.ts",
+          "type": "registry:component",
+          "target": "components/blocks/cited-answer-01/cited-answer-demo-data.ts"
+        }
+      ],
+      "meta": {
+        "zeron": {
+          "framework": "react",
+          "react": "^19.0.0",
+          "tailwind": "^4.0.0",
+          "kind": "data-block"
         }
       }
     },

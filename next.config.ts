@@ -71,6 +71,12 @@ const nextConfig: NextConfig = {
         destination: `${prefix === "/en" ? prefix : ""}/docs/components/pie-chart`,
         permanent: true,
       })),
+      ...["citation", "sources"].flatMap((slug) =>
+        ["", "/en", "/zh-cn"].map((prefix) => ({
+          source: `${prefix}/docs/components/${slug}`,
+          destination: `${prefix === "/en" ? prefix : ""}/docs/components/cited-content#citation-parts`,
+          permanent: true,
+        }))),
       ...[
         { source: "/docs/blocks", destination: "/docs/pages" },
         { source: "/en/docs/blocks", destination: "/en/docs/pages" },

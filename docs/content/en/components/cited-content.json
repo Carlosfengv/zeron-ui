@@ -1,0 +1,24 @@
+{
+  "cited-content": {
+    "description": "Inline citations, sources and quote previews with linked highlighting. Use the complete component or import its parts for a custom layout.",
+    "basic": "Linked text and sources",
+    "basicBody": "Hover or focus a source to highlight related sentences. Click a citation or source to toggle its quote. Hovering another source keeps the selected quote and its actions unchanged. The controls use local fictional records.",
+    "composition": "Compose a message or custom layout",
+    "compositionBody": "The optional children function supplies body, preview and sourceList from one interaction owner, plus selectedSource, activeSource and highlighting. Render each part once. This example uses ChatMessage without a ChatThread.",
+    "parts": "Use the parts individually",
+    "partsBody": "Import each part from cited-content. Your layout controls the selected source, preview state and focus return.",
+    "citationPart": "Renders an inline citation number. Pass number, label, active, and the button attributes that connect it to a preview.",
+    "sourcesPart": "Renders source navigation. activeId highlights a source, expandedId identifies the open quote, and onSelect returns the original source and trigger event.",
+    "previewPart": "Renders the selected source and its highlighted quote. source, open and onClose control its state. It supports copying the quote and opening the source.",
+    "ownership": "Cited Answer block",
+    "ownershipBody": "Install Cited Answer separately for a complete answer with reading statistics, citation coverage and a follow-up action. The block uses CitedContent for citation interactions.",
+    "blockLink": "View the complete CitedAnswer block",
+    "api": "API reference",
+    "sourcesProp": "Ordered unique stable source IDs; only id and name are required. Optional quote, title, domain, date and HTTP(S) URL are reused by SourcePreview. Generic callbacks and render state preserve the exact host objects.",
+    "paragraphsProp": "Stable paragraph and sentence IDs, plain text and readonly sourceIds. Numbers follow source order. Duplicate references in a sentence are deduplicated; missing IDs are ignored. Empty content uses labels.empty.",
+    "selectionProp": "Initial local quote selection only, read on mount. Hover/focus affects highlighting independently. Close, repeated click or Escape dismisses the selected quote and restores focus to its opener; a default-open preview falls back to the first trigger. Changing data with stable IDs retains selection; removed records have no active preview.",
+    "openProp": "Receives the selected source, even when another source is highlighted. Without a callback, SourcePreview enables only HTTP(S) links. Copy feedback remains scoped to source, quote text and opening cycle.",
+    "renderProp": "Optional layout composition using ready-made parts and current interaction state. Statistics and follow-up stay host-owned. Keep parts within the component root so Escape can bubble; the root adds no surface, conversation or scroll owner. render reuses an existing root component; the block keeps its original Container root, surface, DOM structure and className layout.",
+    "labelsProp": "English defaults; locales beginning with zh use Chinese. Partial labels override citation/source/quote text and empty content. The locale also formats dates. Native root events and external layout attributes are forwarded."
+  }
+}

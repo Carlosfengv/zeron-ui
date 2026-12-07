@@ -3,6 +3,7 @@ import "server-only";
 import type { DocPageLoader } from "./page-loader-types";
 
 export const componentPageLoaders: Record<string, DocPageLoader> = {
+  "components/cited-content": () => import("@docs/pages/components/cited-content/page"),
   "components/sankey-chart": () => import("@docs/pages/components/sankey-chart/page"),
   "components/workspace-tabs": () => import("@docs/pages/components/workspace-tabs/page"),
   "components/context-map": () => import("@docs/pages/components/context-map/page"),

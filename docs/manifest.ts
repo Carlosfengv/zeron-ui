@@ -115,6 +115,7 @@ export const docEntries = [
   blockEntry({ slug: "context-window-01", section: "application", icon: "doc-data-grid", name: "Context Window", description: "Context capacity, prompt cache and read-only documents, memory and history.", isNew: true, order: 36.97 }),
   blockEntry({ slug: "model-selector-01", section: "application", icon: "doc-select", name: "Model Selector", description: "Model selection, speed, quality, cost and conversation settings.", isNew: true, order: 36.98 }),
   blockEntry({ slug: "tool-calls-01", section: "application", icon: "doc-chat-message", name: "Tool Calls", description: "Tool inspection, file changes, command approval and execution output.", isNew: true, order: 36.9762 }),
+  blockEntry({ slug: "cited-answer-01", section: "application", icon: "doc-chat-message", name: "Cited Answer", description: "Inline citations, source previews and supporting quotes.", isNew: true, order: 36.976 }),
   blockEntry({ slug: "artifact-01", section: "application", icon: "doc-chat-message", name: "Artifact", description: "Generated HTML, Markdown and code with live previews and version history.", isNew: true, order: 36.977 }),
   blockEntry({ slug: "chat-workspace-01", section: "application", icon: "doc-chat-message", name: "Chat Workspace", description: "Resizable conversations with code review, Markdown, image and web previews.", isNew: true, order: 36.978 }),
   blockEntry({ slug: "chat-thread-01", section: "application", icon: "doc-chat-message", name: "Chat Thread", description: "Streaming conversations, message versions and checkpoint restoration.", isNew: true, order: 36.977 }),
@@ -201,6 +202,7 @@ export const docEntries = [
   entry({ slug: "ask-user-questions", section: "ai-agent", icon: "doc-ask-user-questions", name: "AskUserQuestions", description: "Stepped question flow with single/multi-select, optional 'other' input, and skip." }),
   entry({ slug: "decision-tree", section: "ai-agent", icon: "doc-stepper", name: "DecisionTree", description: "Branching agent decisions with visible consequences, risk notes and recommended paths.", registryItem: { name: "decision-tree", type: "registry:ui" }, isNew: true, gridSize: "large", order: 150 }),
   entry({ slug: "chat-message", section: "ai-agent", icon: "doc-chat-message", name: "ChatMessage", description: "Chat transcript bubble with baked-in motion, user/assistant alignment, and file attachments.", order: 200 }),
+  entry({ slug: "cited-content", section: "ai-agent", icon: "doc-chat-message", name: "CitedContent", description: "Inline citations, sources and quote previews with linked passage highlighting.", order: 213, isNew: true }),
   entry({ slug: "message-navigation", section: "ai-agent", icon: "doc-chat-message", name: "MessageNavigation", description: "Compact turn markers with rich previews, current-position emphasis and keyboard navigation.", order: 225, isNew: true }),
   entry({ slug: "markdown", section: "ai-agent", icon: "doc-chat-message", name: "Markdown", description: "Safe GFM content with tables, code blocks and streaming status.", order: 250, isNew: true }),
   entry({ slug: "input-message", section: "ai-agent", icon: "doc-input-message", name: "InputMessage", description: "Chat-style message composer with auto-resizing textarea and configurable action slots.", order: 300 }),
@@ -281,6 +283,8 @@ export const legacyDocRedirects: readonly DocLegacyRedirect[] = [
   { legacySlug: "tabs-subtle", destination: { collection: "components", slug: "tabs" } },
   { legacySlug: "donut-chart", destination: { collection: "components", slug: "pie-chart" } },
   { legacySlug: "activity-matrix-chart", destination: { collection: "components", slug: "heatmap-chart" } },
+  { legacySlug: "citation", destination: { collection: "components", slug: "cited-content" } },
+  { legacySlug: "sources", destination: { collection: "components", slug: "cited-content" } },
 ];
 
 export const navigationDocEntries = docEntries.filter((entry) => !entry.hideFromNavigation);
