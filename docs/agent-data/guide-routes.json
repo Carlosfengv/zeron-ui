@@ -466,6 +466,10 @@
       "itemId": "component:ring-chart"
     },
     {
+      "path": "components/sankey-chart.md",
+      "itemId": "component:sankey-chart"
+    },
+    {
       "path": "components/select.md",
       "itemId": "component:select"
     },

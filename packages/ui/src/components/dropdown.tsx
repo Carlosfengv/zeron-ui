@@ -258,7 +258,7 @@ interface DropdownMenuProps {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange?: (open: boolean, details: Menu.Root.ChangeEventDetails) => void;
   disabled?: boolean;
 }
 
@@ -274,9 +274,9 @@ function DropdownMenu({
   const actionsRef = useRef<DropdownMenuActions | null>(null);
 
   const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (openProp === undefined) setInternalOpen(next);
-      onOpenChange?.(next);
+    (next: boolean, details: Menu.Root.ChangeEventDetails) => {
+      onOpenChange?.(next, details);
+      if (openProp === undefined && !details.isCanceled) setInternalOpen(next);
     },
     [openProp, onOpenChange]
   );
@@ -339,6 +339,8 @@ interface DropdownContentProps
   checkedIndex?: number;
   side?: MenuPositionerProps["side"];
   align?: MenuPositionerProps["align"];
+  anchor?: MenuPositionerProps["anchor"];
+  positionMethod?: MenuPositionerProps["positionMethod"];
   sideOffset?: number;
   alignOffset?: number;
 }
@@ -351,6 +353,8 @@ const DropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(
       checkedIndex,
       side = "bottom",
       align = "start",
+      anchor,
+      positionMethod,
       sideOffset = 6,
       alignOffset = 0,
       ...popupProps
@@ -483,6 +487,8 @@ const DropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(
     return (
       <Menu.Portal container={portalContainer ?? undefined}>
         <Menu.Positioner
+          anchor={anchor}
+          positionMethod={positionMethod}
           side={side}
           align={align}
           sideOffset={sideOffset}

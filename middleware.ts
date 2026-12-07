@@ -9,9 +9,11 @@ export const config = {
     "/docs/:path*",
     "/updates",
     "/block-demo/:path*",
+    "/chart-demo/:path*",
     "/(en|zh-cn)",
     "/(en|zh-cn)/docs/:path*",
     "/(en|zh-cn)/updates",
     "/(en|zh-cn)/block-demo/:path*",
+    "/(en|zh-cn)/chart-demo/:path*",
   ],
 };

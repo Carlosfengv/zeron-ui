@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./sankey-chart": "./src/components/sankey-chart.tsx",
+    "./workspace-tabs": "./src/components/workspace-tabs.tsx",
     "./artifact-panel": "./src/components/artifact-panel.tsx",
     "./artifact-panel/labels": "./src/components/artifact-panel/labels.ts",
     "./artifact-panel/utils": "./src/components/artifact-panel/utils.ts",

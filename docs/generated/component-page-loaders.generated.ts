@@ -3,6 +3,8 @@ import "server-only";
 import type { DocPageLoader } from "./page-loader-types";
 
 export const componentPageLoaders: Record<string, DocPageLoader> = {
+  "components/sankey-chart": () => import("@docs/pages/components/sankey-chart/page"),
+  "components/workspace-tabs": () => import("@docs/pages/components/workspace-tabs/page"),
   "components/context-map": () => import("@docs/pages/components/context-map/page"),
   "components/decision-tree": () => import("@docs/pages/components/decision-tree/page"),
   "components/artifact-panel": () => import("@docs/pages/components/artifact-panel/page"),

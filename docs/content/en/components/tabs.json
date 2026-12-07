@@ -50,6 +50,7 @@
     "l0": "Whether arrow-key focus also selects a tab.",
     "l1": "For pill, segment, and underline tabs: show every icon label, or only the selected tab's label. Requires icons to collapse labels.",
     "l2": "Additional CSS classes for the container.",
+    "l3": "Show the focus ring and highlight triggered by tab focus.",
     "i0": "Unique value identifying this tab.",
     "i1": "Optional leading icon.",
     "i2": "Text label for the tab.",

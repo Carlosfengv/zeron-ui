@@ -4,6 +4,8 @@ import type { DocPageLoader } from "./page-loader-types";
 export type { DocPageModule, DocPageLoader } from "./page-loader-types";
 
 export const pageLoaders: Record<string, DocPageLoader> = {
+  "components/sankey-chart": () => import("@docs/pages/components/sankey-chart/page"),
+  "components/workspace-tabs": () => import("@docs/pages/components/workspace-tabs/page"),
   "components/context-map": () => import("@docs/pages/components/context-map/page"),
   "blocks/agent-queue-01": () => import("@docs/pages/blocks/agent-queue-01/page"),
   "components/decision-tree": () => import("@docs/pages/components/decision-tree/page"),

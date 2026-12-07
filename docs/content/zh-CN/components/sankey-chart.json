@@ -1,0 +1,19 @@
+{
+  "sankeyChart": {
+    "description": "通过稳定 ID 节点展示按数值分配的流向，支持主题渐变、键盘浏览和可访问源数据。",
+    "basic": "流量分配", "multiStage": "多阶段与纯色流向", "states": "空数据状态", "emptyLabel": "空流向图", "behavior": "行为与分层", "api": "API 参考",
+    "dataBehavior": "nodes 提供唯一 ID、label、可选 description 和 colorIndex/color；links 提供唯一 ID、source/target 节点 ID 和有限非负 value。正值连接必须组成有向无环图。重复 ID、无效引用、自连接、环和总量溢出会在布局前报错。零值连接与孤立节点省略，节点值取流入、流出总数的较大值；组件不补造缺失流量，也不强制中间节点流入与流出相等。数据表保留原始正值连接。",
+    "keyboardBehavior": "图表只有一个 Tab 焦点。方向键按输入顺序浏览节点，Home/End 跳到首尾，Escape 清除高亮；当前节点滚动到可见位置，并朗读完整标签与数值。悬停节点会突出相邻流向，移出时清除悬停，保留键盘焦点时维持选中。activeNodeId 支持受控，onActiveNodeChange 返回 ID；无效或已移除的 ID 不高亮。",
+    "styleBehavior": "默认通过 chartSeriesColor 根据稳定 ID 配色，colorIndex 指定现有图表色槽，color 可传项目主题变量。复用 ChartContainer、ChartTooltipContent 和 ChartDataTable，由 Recharts Sankey 负责布局几何。渐变使用用户坐标，保证水平流向正常显示。更深或更密集的数据会扩展图表最小尺寸，窄容器只在图表区域横向滚动。默认标签截断时仍通过 title、朗读和数据表提供完整信息；自定义长标签可增加 labelWidth/nodePadding。非必要透明度过渡遵循减少动态效果偏好。",
+    "layering": "SankeyChart 不包含模型、回复或费用逻辑。AutoRoutingChart 将自动路由 block 的分类、模型和原始/自动模式转换为 nodes/links，格式化回复与费用标签，再交给 SankeyChart。外层 block 继续负责费用汇总、启用操作与服务商连接。",
+    "dataProp": "节点和连线均使用稳定唯一 ID，source/target 引用节点 ID，不依赖数组下标；更新时传入新数组。",
+    "labelProp": "必须提供的可访问标题，以及可选的屏幕阅读器上下文；标题也用于数据表。",
+    "formatProp": "默认最多保留 15 位有效数字，避免小额正值显示为零；需要特定精度或单位时传 formatValue。导出 sankeyChartEnLabels / sankeyChartZhLabels；无效 locale 回退 en-US。",
+    "sizeProp": "图表最小宽高及标签区域宽度，单位像素；更深或密集的数据会扩展尺寸，只在图表内横向滚动。",
+    "nodeProp": "节点宽度与纵向间隔，单位像素；非有限数回退默认值，负值限制到允许的最小值。",
+    "linkProp": "中性色到目标颜色的渐变，或目标纯色；明暗主题均使用共享图表变量。",
+    "activeProp": "受控节点 ID 与变化回调；省略 activeNodeId 使用内部悬停和键盘状态，null 表示无选中节点。",
+    "renderProp": "替换非交互标签内容，context 包含 node、value、formattedValue、color、isSource；图表继续管理几何、焦点与数据表。",
+    "tableProp": "展示可展开的来源/去向/数值表；除非宿主提供等价的非视觉访问方式，否则保留开启。"
+  }
+}

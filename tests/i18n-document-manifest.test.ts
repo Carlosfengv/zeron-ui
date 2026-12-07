@@ -28,11 +28,11 @@ describe("documentation manifest", () => {
 
   it("defines the complete public documentation surface exactly once", () => {
     expect(collectionDefinitions.map(({ id }) => id)).toEqual(["components", "blocks", "pages", "icons"]);
-    expect(pageDocEntries).toHaveLength(169);
+    expect(pageDocEntries).toHaveLength(171);
     expect(pageDocEntries.find((entry) => entry.slug === "agent-queue-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "agent-run-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "agent-runs-01")?.collection).toBe("blocks");
-    expect(detailDocEntries).toHaveLength(169);
+    expect(detailDocEntries).toHaveLength(171);
     expect(pageDocEntries.find((entry) => entry.slug === "fallback-chain-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "credit-top-up-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "artifact-01")?.collection).toBe("blocks");
@@ -62,7 +62,7 @@ describe("documentation manifest", () => {
     expect(pageDocEntries.some((entry) => entry.slug === "availability-monitor-01")).toBe(false);
     expect(pageDocEntries.find((entry) => entry.slug === "website-analytics-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "sales-conversion-funnel-01")?.collection).toBe("blocks");
-    expect(legacyDocRedirects).toHaveLength(92);
+    expect(legacyDocRedirects).toHaveLength(94);
     expect(legacyDocRedirects.find((entry) => entry.legacySlug === "context-map")?.destination).toEqual({
       collection: "components",
       slug: "context-map",
@@ -74,7 +74,7 @@ describe("documentation manifest", () => {
   it("groups chart references together and preserves the status component identity", () => {
     const charts = navigationDocEntries.filter((entry) => entry.collection === "components" && entry.section === "charts");
     expect(charts.map((entry) => entry.slug)).toEqual([
-      "line-chart", "area-chart", "bar-chart", "pie-chart", "heatmap-chart", "live-line-chart", "radar-chart", "ring-chart", "funnel-chart", "status-overview",
+      "line-chart", "area-chart", "bar-chart", "pie-chart", "heatmap-chart", "live-line-chart", "radar-chart", "ring-chart", "funnel-chart", "sankey-chart", "status-overview",
       "time-range-histogram", "chart-primitives", "chart-tokens",
     ]);
     expect(charts.find((entry) => entry.slug === "status-overview")?.name).toBe("StatusBarChart");

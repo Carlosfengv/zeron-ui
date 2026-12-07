@@ -131,6 +131,7 @@ const tabsListProps: PropDef[] = [
   { name: "activationMode", type: '"automatic" | "manual"', default: '"automatic"', description: "Whether arrow-key focus also selects a tab." },
   { name: "labelVisibility", type: '"all" | "active"', default: '"all"', description: "For pill, segment, and underline tabs: show every icon label, or only the selected tab's label. Requires icons to collapse labels." },
   { name: "className", type: "string", description: "Additional CSS classes for the container." },
+  { name: "showFocusIndicator", type: "boolean", default: "true", description: "Show the focus ring and highlight triggered by tab focus." },
 ];
 
 const tabItemProps: PropDef[] = [

@@ -1,4 +1,28 @@
 {
+  "sankey-chart": {
+    "keywords": [
+      "桑基图",
+      "流向图",
+      "分流",
+      "流量分配",
+      "sankey",
+      "flow",
+      "SankeyChart"
+    ],
+    "useCases": [
+      "展示分类、阶段、资源之间按数值分配的流向；支持多阶段有向无环图。"
+    ],
+    "whenNotToUse": [
+      "节点拓扑编辑、循环关系或时序趋势；不负责模型、费用和请求路由业务。"
+    ],
+    "keyApi": [
+      "nodes/links 使用稳定唯一 ID，source/target 引用节点 ID，value 为有限非负数；环和无效引用在布局前报错。",
+      "label 必需；description、formatValue、locale、labels、renderNodeLabel 适配文案。",
+      "activeNodeId/onActiveNodeChange 支持受控高亮，方向键/Home/End/Escape 浏览。",
+      "复用 ChartContainer、ChartTooltipContent、ChartDataTable 与 chartSeriesColor，使用 Recharts Sankey 几何。",
+      "linkStyle 为 gradient/solid，多阶段或密集数据扩展图表尺寸，窄容器局部滚动。"
+    ]
+  },
   "agent-queue-01": {
     "keywords": ["queue", "worker", "concurrency", "backlog", "rate limit", "队列", "并发", "积压", "限流"],
     "useCases": ["查看 Agent 任务如何从等待队列流向工作槽，以及限流时的积压和吞吐量。"],
