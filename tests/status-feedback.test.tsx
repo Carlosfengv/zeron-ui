@@ -61,15 +61,21 @@ describe("shared feedback primitives", () => {
     expect(screen.getByText("Failed")).toBeTruthy();
     expect(container.querySelector("[data-slot=badge-marker]")).toBeNull();
   });
+  it("renders just the message in the default InlineNotice", () => {
+    const message = "Only team members can open this URL.";
+    const { container } = render(<InlineNotice>{message}</InlineNotice>);
+    const notice = container.querySelector("[data-slot=inline-notice]");
+    expect(notice?.getAttribute("data-variant")).toBe("subtle");
+    expect(notice?.textContent).toBe(message);
+    expect(notice?.childElementCount).toBe(0);
+  });
   it("uses InlineNotice for long activity text and respects reduced motion", () => {
     const { container } = render(<InlineNotice variant="emphasized" tone="info"><span aria-hidden="true" className="animate-spin motion-reduce:animate-none"><svg /></span><InlineNoticeContent>Refreshing previous results with a long explanation</InlineNoticeContent></InlineNotice>);
     expect(screen.getByText(/Refreshing previous results/)).toBeTruthy();
     expect(container.querySelector(".animate-spin")?.classList.contains("motion-reduce:animate-none")).toBe(true);
     expect(container.querySelector("[data-slot=inline-notice-content]")?.classList.contains("break-words")).toBe(true);
-    const badge = container.querySelector("[data-slot=badge]");
-    expect(badge?.getAttribute("data-status")).toBe("info");
-    expect(badge?.getAttribute("aria-hidden")).toBe("true");
-    expect(badge?.querySelector("[data-slot=badge-marker]")).toBeTruthy();
+    expect(container.querySelector("[data-slot=inline-notice]")?.getAttribute("data-tone")).toBe("info");
+    expect(container.querySelector("[data-slot=badge]")).toBeNull();
     expect(container.textContent).toBe("Refreshing previous results with a long explanation");
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -90,6 +96,13 @@ describe("shared feedback primitives", () => {
     );
     expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
     expect(screen.getByText("Failed")).toBeTruthy();
+    rerender(
+      <InlineNotice badge={<Badge size="sm" color="blue">Beta</Badge>}>
+        <InlineNoticeContent>Available in the new editor</InlineNoticeContent>
+      </InlineNotice>
+    );
+    expect(container.querySelectorAll("[data-slot=badge]")).toHaveLength(1);
+    expect(screen.getByText("Beta")).toBeTruthy();
   });
   it("preserves an authored Badge inside a fragment and supports omitting the badge", () => {
     const { container, rerender } = render(

@@ -830,8 +830,11 @@ export function KitchenSinkClient() {
               </div>
             </SubGroup>
 
-            <SubGroup title="InlineNotice (always paired with status Badge)">
+            <SubGroup title="InlineNotice">
               <div className="flex flex-wrap items-center gap-2">
+                <InlineNotice>
+                  <InlineNoticeContent>This draft is visible only to you.</InlineNoticeContent>
+                </InlineNotice>
                 <InlineNotice variant="subtle">
                   <Badge size="sm" status="info">Beta</Badge>
                   <InlineNoticeContent>Subtle with explicit status Badge</InlineNoticeContent>
@@ -841,9 +844,6 @@ export function KitchenSinkClient() {
                 </InlineNotice>
                 {NOTICE_TONES.map((tone) => (
                   <InlineNotice key={tone} variant="emphasized" tone={tone}>
-                    <Badge size="sm" variant="strong" status={tone}>
-                      {tone}
-                    </Badge>
                     <InlineNoticeContent>Emphasized {tone} notice</InlineNoticeContent>
                   </InlineNotice>
                 ))}
