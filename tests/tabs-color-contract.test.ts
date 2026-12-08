@@ -19,7 +19,7 @@ describe("Tabs selected color contract", () => {
     expect(tabs).toContain('brand: "bg-primary-action shadow-control"');
     expect(tabs).toContain('neutral: "bg-inverse-background shadow-control"');
     expect(tabs).toContain(
-      'default: "border border-selection-indicator bg-surface-floating shadow-control"'
+      'default: "border-hairline border-border bg-surface-floating shadow-control"'
     );
     expect(tabs).toContain('brand: "text-fg-on-primary-action"');
     expect(tabs).toContain('neutral: "text-fg-on-inverse"');
