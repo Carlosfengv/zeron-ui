@@ -1677,7 +1677,7 @@
       "name": "inline-notice",
       "type": "registry:ui",
       "title": "Inline Notice",
-      "description": "Quiet inline emphasis container that composes with Badge by default, with an optional semantic emphasized variant and opt-in live-region semantics.",
+      "description": "A compact inline notice with a neutral default surface, semantic emphasis, and optional leading icons or badges.",
       "registryDependencies": [
         "https://zeron-ui.vercel.app/r/surfaces.json",
         "https://zeron-ui.vercel.app/r/utils.json",

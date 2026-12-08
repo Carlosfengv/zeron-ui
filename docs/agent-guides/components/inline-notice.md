@@ -15,7 +15,9 @@ related: [alert, badge, button]
 
 # InlineNotice
 
-活动、过期、刷新失败与长文案直接使用 InlineNoticeContent。subtle 为默认中性样式；variant="emphasized" 时必须提供 tone：neutral、info、success、warning、danger。正文可换行，包括长标识符。装饰图标使用 aria-hidden，不需要嵌套状态组件。
+默认的 `subtle` 样式在中性浅底上直接显示正文。需要语义强调时设置 `variant="emphasized"`，并传入 `neutral`、`info`、`success`、`warning` 或 `danger` 作为 `tone`。用 `InlineNoticeContent` 包裹需要换行的正文，包括长标识符。
+
+前置图标或 Badge 由调用方显式传入。将图标放在 `InlineNoticeContent` 前并设置 `aria-hidden`。可用 `<Badge>` 子元素显示分类，或通过 `badge` 属性传入标签或自定义 Badge。
 
 ```tsx
 import { InlineNotice, InlineNoticeContent } from "@zeron/ui/inline-notice";

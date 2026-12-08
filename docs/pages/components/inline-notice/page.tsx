@@ -14,13 +14,11 @@ import { VariantPlayground } from "@docs/components/playground/variant-playgroun
 import { useTranslations } from "next-intl";
 import { useIcon } from "@zeron/icons/context";
 
-const basicCode = `import { Badge } from "./components/badge";
-import {
+const basicCode = `import {
   InlineNotice, InlineNoticeContent,
 } from "./components/inline-notice";
 
 <InlineNotice>
-  <Badge size="sm" color="blue">Beta</Badge>
   <InlineNoticeContent>
     This feature is available in the new editor.
   </InlineNoticeContent>
@@ -31,34 +29,11 @@ const badgeCompositionCode = `<InlineNotice>
   <InlineNoticeContent>Available on paid plans.</InlineNoticeContent>
 </InlineNotice>
 
-<InlineNotice>
-  <Badge size="sm" status="warning">Expiring</Badge>
+<InlineNotice variant="emphasized" tone="warning" badge="Expiring">
   <InlineNoticeContent>Credentials expire in 3 days.</InlineNoticeContent>
 </InlineNotice>`;
 
-const emphasizedCode = `<InlineNotice variant="emphasized" tone="neutral">
-  <Badge size="sm" variant="strong" status="neutral">Neutral</Badge>
-  ...
-</InlineNotice>
-<InlineNotice variant="emphasized" tone="info">
-  <Badge size="sm" variant="strong" status="info">Info</Badge>
-  ...
-</InlineNotice>
-<InlineNotice variant="emphasized" tone="success">
-  <Badge size="sm" variant="strong" status="success">Success</Badge>
-  ...
-</InlineNotice>
-<InlineNotice variant="emphasized" tone="warning">
-  <Badge size="sm" variant="strong" status="warning">Warning</Badge>
-  ...
-</InlineNotice>
-<InlineNotice variant="emphasized" tone="danger">
-  <Badge size="sm" variant="strong" status="danger">Danger</Badge>
-  ...
-</InlineNotice>`;
-
 const compositionCode = `<InlineNotice variant="emphasized" tone="danger">
-  <Badge size="sm" variant="strong" status="danger">Failed</Badge>
   <InlineNoticeContent>
     Payment could not be completed for <code>INV-2048</code>.
   </InlineNoticeContent>
@@ -70,39 +45,56 @@ const compositionCode = `<InlineNotice variant="emphasized" tone="danger">
 const inlineCode = `<p>
   Deployment is ready. {" "}
   <InlineNotice>
-    <Badge size="sm" color="violet">Preview</Badge>
     <InlineNoticeContent>Only team members can open this URL.</InlineNoticeContent>
   </InlineNotice>{" "}
   Share it after access is configured.
 </p>`;
 
+const activityCode = `import { useIcon } from "@zeron/icons/context";
+import { InlineNotice, InlineNoticeContent } from "./components/inline-notice";
+
+function RefreshNotice() {
+  const Refresh = useIcon("rotate-ccw");
+
+  return (
+    <InlineNotice variant="emphasized" tone="info">
+      <span aria-hidden="true" className="inline-flex h-5 shrink-0 items-center">
+        <span className="inline-flex animate-spin motion-reduce:animate-none">
+          <Refresh className="size-4" />
+        </span>
+      </span>
+      <InlineNoticeContent>
+        Refreshing the previous results. The current page will update when the request completes.
+      </InlineNoticeContent>
+    </InlineNotice>
+  );
+}`;
+
 export default function InlineNoticeDoc() {
   const Refresh = useIcon("rotate-ccw");
   const t = useTranslations("inlineNotice");
-  const toneExamples: Array<{
-    tone: InlineNoticeTone;
-    badge: string;
-    message: string;
-  }> = [
-    { tone: "neutral", badge: t("neutralBadge"), message: t("neutralMessage") },
-    { tone: "info", badge: t("infoBadge"), message: t("infoMessage") },
-    { tone: "success", badge: t("successBadge"), message: t("successMessage") },
-    { tone: "warning", badge: t("warningBadge"), message: t("warningMessage") },
-    { tone: "danger", badge: t("dangerBadge"), message: t("dangerMessage") },
+  const toneExamples: Array<{ tone: InlineNoticeTone; message: string }> = [
+    { tone: "neutral", message: t("neutralMessage") },
+    { tone: "info", message: t("infoMessage") },
+    { tone: "success", message: t("successMessage") },
+    { tone: "warning", message: t("warningMessage") },
+    { tone: "danger", message: t("dangerMessage") },
   ];
-
-  const emphasizedNotice = (
-    tone: InlineNoticeTone,
-    badge: string,
-    message: string
-  ) => (
-    <InlineNotice variant="emphasized" tone={tone}>
-      <Badge size="sm" variant="strong" status={tone}>
-        {badge}
-      </Badge>
-      <InlineNoticeContent>{message}</InlineNoticeContent>
+  const basicNotice = (
+    <InlineNotice>
+      <InlineNoticeContent>{t("basicMessage")}</InlineNoticeContent>
     </InlineNotice>
   );
+  const emphasizedVariants = toneExamples.map(({ tone, message }) => ({
+    value: `emphasized-${tone}`,
+    label: `${t("emphasized")} · ${tone}`,
+    code: `<InlineNotice variant="emphasized" tone="${tone}">\n  <InlineNoticeContent>${message}</InlineNoticeContent>\n</InlineNotice>`,
+    preview: (
+      <InlineNotice key={tone} variant="emphasized" tone={tone}>
+        <InlineNoticeContent>{message}</InlineNoticeContent>
+      </InlineNotice>
+    ),
+  }));
 
   const rootProps: PropDef[] = [
     {
@@ -116,6 +108,7 @@ export default function InlineNoticeDoc() {
       type: '"neutral" | "info" | "success" | "warning" | "danger"',
       description: t("toneProp"),
     },
+    { name: "badge", type: "ReactNode", description: t("badgeProp") },
     { name: "role", type: '"status" | "alert" | ...', description: t("roleProp") },
     { name: "children", type: "ReactNode", description: t("childrenProp") },
     { name: "className", type: "string", description: t("classNameProp") },
@@ -130,7 +123,7 @@ export default function InlineNoticeDoc() {
     <DocPage
       title="InlineNotice"
       slug="inline-notice"
-      description="A quiet inline emphasis container that composes with Badge, with an optional semantic emphasized variant."
+      description={t("description")}
     >
       <DocSection title={t("playground")}>
         <VariantPlayground
@@ -139,30 +132,15 @@ export default function InlineNoticeDoc() {
               value: "subtle",
               label: t("subtle"),
               code: basicCode,
-              preview: (
-                <InlineNotice>
-                  <Badge size="sm" color="blue">{t("basicBadge")}</Badge>
-                  <InlineNoticeContent>{t("basicMessage")}</InlineNoticeContent>
-                </InlineNotice>
-              ),
+              preview: basicNotice,
             },
-            ...toneExamples.map(({ tone, badge, message }) => ({
-              value: `emphasized-${tone}`,
-              label: `${t("emphasized")} · ${tone}`,
-              code: `<InlineNotice variant="emphasized" tone="${tone}">\n  <Badge size="sm" variant="strong" status="${tone}">${badge}</Badge>\n  <InlineNoticeContent>${message}</InlineNoticeContent>\n</InlineNotice>`,
-              preview: emphasizedNotice(tone, badge, message),
-            })),
+            ...emphasizedVariants,
           ]}
         />
       </DocSection>
 
       <DocSection title={t("basic")}>
-        <ComponentPreview code={basicCode}>
-          <InlineNotice>
-            <Badge size="sm" color="blue">{t("basicBadge")}</Badge>
-            <InlineNoticeContent>{t("basicMessage")}</InlineNoticeContent>
-          </InlineNotice>
-        </ComponentPreview>
+        <ComponentPreview code={basicCode}>{basicNotice}</ComponentPreview>
       </DocSection>
 
       <DocSection title={t("badgeComposition")}>
@@ -172,8 +150,7 @@ export default function InlineNoticeDoc() {
               <Badge size="sm" color="violet">{t("categoryBadge")}</Badge>
               <InlineNoticeContent>{t("categoryMessage")}</InlineNoticeContent>
             </InlineNotice>
-            <InlineNotice>
-              <Badge size="sm" status="warning">{t("statusBadge")}</Badge>
+            <InlineNotice variant="emphasized" tone="warning" badge={t("statusBadge")}>
               <InlineNoticeContent>{t("statusMessage")}</InlineNoticeContent>
             </InlineNotice>
           </div>
@@ -181,11 +158,9 @@ export default function InlineNoticeDoc() {
       </DocSection>
 
       <DocSection title={t("emphasizedVariants")}>
-        <ComponentPreview code={emphasizedCode}>
+        <ComponentPreview code={emphasizedVariants.map(({ code }) => code).join("\n\n")}>
           <div className="flex w-full max-w-xl flex-col items-start gap-3">
-            {toneExamples.map(({ tone, badge, message }) => (
-              <span key={tone}>{emphasizedNotice(tone, badge, message)}</span>
-            ))}
+            {emphasizedVariants.map(({ preview }) => preview)}
           </div>
         </ComponentPreview>
       </DocSection>
@@ -193,9 +168,6 @@ export default function InlineNoticeDoc() {
       <DocSection title={t("composition")}>
         <ComponentPreview code={compositionCode}>
           <InlineNotice variant="emphasized" tone="danger">
-            <Badge size="sm" variant="strong" status="danger">
-              {t("compositionBadge")}
-            </Badge>
             <InlineNoticeContent>
               {t("compositionPrefix")} <code className="font-mono">INV-2048</code>.
             </InlineNoticeContent>
@@ -211,7 +183,6 @@ export default function InlineNoticeDoc() {
           <p className="max-w-xl text-body text-fg-default">
             {t("inlineBefore")}{" "}
             <InlineNotice>
-              <Badge size="sm" color="violet">{t("inlineBadge")}</Badge>
               <InlineNoticeContent>{t("inlineMessage")}</InlineNoticeContent>
             </InlineNotice>{" "}
             {t("inlineAfter")}
@@ -235,8 +206,15 @@ export default function InlineNoticeDoc() {
       </DocSection>
 
       <DocSection title={t("activity")}>
-        <ComponentPreview code={'<InlineNotice variant="emphasized" tone="info">\n  <span aria-hidden="true" className="animate-spin motion-reduce:animate-none"><RefreshIcon /></span>\n  <InlineNoticeContent>Refreshing the previous results…</InlineNoticeContent>\n</InlineNotice>'}>
-          <InlineNotice variant="emphasized" tone="info"><span aria-hidden="true" className="inline-flex h-5 shrink-0 items-center [&_svg]:size-4"><Refresh className="animate-spin motion-reduce:animate-none" /></span><InlineNoticeContent>{t("activityMessage")}</InlineNoticeContent></InlineNotice>
+        <ComponentPreview code={activityCode}>
+          <InlineNotice variant="emphasized" tone="info">
+            <span aria-hidden="true" className="inline-flex h-5 shrink-0 items-center">
+              <span className="inline-flex animate-spin motion-reduce:animate-none">
+                <Refresh className="size-4" />
+              </span>
+            </span>
+            <InlineNoticeContent>{t("activityMessage")}</InlineNoticeContent>
+          </InlineNotice>
         </ComponentPreview>
         <p className="mt-3 max-w-2xl text-body text-fg-muted">{t("activityGuidance")}</p>
       </DocSection>
