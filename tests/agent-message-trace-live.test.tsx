@@ -33,19 +33,21 @@ vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({
     count,
     estimateSize,
+    paddingStart,
     getItemKey,
   }: {
     count: number;
     estimateSize: () => number;
+    paddingStart: number;
     getItemKey: (index: number) => string;
   }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         key: getItemKey(index),
         index,
-        start: 40 + index * estimateSize(),
+        start: paddingStart + index * estimateSize(),
       })).slice(motionTest.start, motionTest.end),
-    getTotalSize: () => 40 + count * estimateSize(),
+    getTotalSize: () => paddingStart + count * estimateSize(),
     scrollToIndex: vi.fn(),
   }),
 }));
@@ -128,24 +130,28 @@ describe("live trace workspace", () => {
     render(<AgentMessageTrace variant="live" data={agentMessageTraceLiveDemoData} />);
     const grid = screen.getByRole("treegrid");
     const viewport = grid.parentElement!;
-    Object.defineProperty(viewport, "clientHeight", { configurable: true, value: 80 });
+    const viewportHeight = 80;
+    Object.defineProperty(viewport, "clientHeight", { configurable: true, value: viewportHeight });
     const before = Number.parseFloat(grid.style.height);
-    viewport.scrollTop = before - 80;
+    const collapsedHeight = before - 5 * 32;
+    const expandedScrollTop = before - viewportHeight;
+    const collapsedScrollTop = collapsedHeight - viewportHeight;
+    viewport.scrollTop = expandedScrollTop;
     fireEvent.click(screen.getByRole("button", { name: "Collapse Researcher" }));
     expect(Number.parseFloat(grid.style.height)).toBe(before);
     const scroll = motionTest.scroll!;
-    expect(scroll.from).toBe(before - 80);
-    expect(scroll.to).toBe(before - 280);
+    expect(scroll.from).toBe(expandedScrollTop);
+    expect(scroll.to).toBe(collapsedScrollTop);
     expect(viewport.scrollTop).toBe(scroll.from);
     act(() => scroll.options.onUpdate((scroll.from + scroll.to) / 2));
-    expect(viewport.scrollTop).toBe(before - 180);
+    expect(viewport.scrollTop).toBe((expandedScrollTop + collapsedScrollTop) / 2);
     expect(Number.parseFloat(grid.style.height)).toBe(before);
     act(() => {
       scroll.options.onUpdate(scroll.to);
       scroll.options.onComplete();
     });
-    expect(Number.parseFloat(grid.style.height)).toBe(before - 200);
-    expect(viewport.scrollTop).toBeCloseTo(before - 280, 1);
+    expect(Number.parseFloat(grid.style.height)).toBe(collapsedHeight);
+    expect(viewport.scrollTop).toBeCloseTo(collapsedScrollTop, 1);
   });
 
   it("derives trace status from the same deduplicated tree as its rows", () => {

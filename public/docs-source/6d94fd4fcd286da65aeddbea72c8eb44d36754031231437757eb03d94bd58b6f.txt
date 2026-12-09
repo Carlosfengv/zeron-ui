@@ -216,8 +216,10 @@ import {
   type AgentMessageTraceWorkspaceProps,
 } from "./agent-message-trace-types";
 
-const ROW_HEIGHT = 40;
-const HEADER_HEIGHT = 40;
+const ROW_HEIGHT = 32;
+const HEADER_HEIGHT = 32;
+const BAR_HEIGHT = 14;
+const COLLAPSED_BAR_HEIGHT = 6;
 // A critically damped follower preserves velocity when a snapshot arrives.
 // Duration-based springs reset velocity; derive the response from the same token.
 const clockFrequency = 4 / spring.moderate.duration;
@@ -261,15 +263,22 @@ function spanColor(span: AgentMessageTraceSpan): string {
 function SpanIcon({
   span,
   renderIcon,
+  compact = false,
 }: {
   span: AgentMessageTraceSpan;
   renderIcon?: (span: AgentMessageTraceSpan) => ReactNode;
+  compact?: boolean;
 }) {
   const Icon = useIcon(span.kind === "tool" ? "settings" : "brain");
   return (
     <span
       aria-hidden
-      className="flex size-7 shrink-0 items-center justify-center rounded-lg border-hairline border-border bg-surface-floating text-fg-muted"
+      className={cn(
+        "flex shrink-0 items-center justify-center border-hairline border-border bg-surface-floating text-fg-muted",
+        compact
+          ? "size-5 rounded-md [&_:is(svg,img)]:max-h-3.5 [&_:is(svg,img)]:max-w-3.5"
+          : "size-7 rounded-lg",
+      )}
     >
       {renderIcon?.(span) ?? <Icon size={20} />}
     </span>
@@ -491,8 +500,8 @@ function CollapsedSpanBar({
     <motion.rect
       x={x}
       width={width}
-      y={7}
-      height={6}
+      y={(BAR_HEIGHT - COLLAPSED_BAR_HEIGHT) / 2}
+      height={COLLAPSED_BAR_HEIGHT}
       rx={2}
       fill={spanColor(span)}
     />
@@ -614,16 +623,17 @@ function LiveRow({
       data-span-id={span.id}
       className={cn(
         columns,
-        "group/live-row absolute inset-x-0 cursor-pointer outline-none transition-colors duration-fast hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus-ring",
+        "group/live-row absolute inset-x-0 cursor-pointer text-label outline-none transition-colors duration-fast hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus-ring",
         selected && "bg-selection",
       )}
+      style={{ height: ROW_HEIGHT }}
       onClick={(event) => onSelect(event.currentTarget)}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
     >
       <div
         role="gridcell"
-        className="relative flex h-10 min-w-0 items-center gap-2 overflow-hidden border-r-hairline border-border-subtle pr-3"
+        className="relative flex min-w-0 items-center gap-2 overflow-hidden border-r-hairline border-border-subtle pr-3"
         style={{ paddingLeft: `${16 + Math.min(node.depth, 10) * 20}px` }}
       >
         {node.depth > 0 && (
@@ -660,21 +670,21 @@ function LiveRow({
         ) : (
           <span aria-hidden className="w-4 shrink-0" />
         )}
-        <SpanIcon renderIcon={renderIcon} span={span} />
+        <SpanIcon compact renderIcon={renderIcon} span={span} />
         <span
           className={cn(
-            "shrink-0 truncate text-body text-fg-default",
+            "shrink-0 truncate text-fg-default",
             hasChildren && "font-medium",
           )}
           style={{ maxWidth: "70%" }}
         >
           {span.name}
         </span>
-        <span className="min-w-0 truncate text-body text-fg-subtle">
+        <span className="min-w-0 truncate text-fg-subtle">
           {span.subtitle ?? span.model ?? span.provider}
         </span>
         {!expanded && hasChildren && (
-          <span className="ml-auto shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-body tabular-nums text-fg-muted">
+          <span className="ml-auto shrink-0 rounded-md bg-muted px-1.5 py-0.5 tabular-nums text-fg-muted">
             +{node.descendantCount}
           </span>
         )}
@@ -698,19 +708,20 @@ function LiveRow({
       </div>
       <div
         role="gridcell"
-        className="relative flex h-10 min-w-0 items-center overflow-hidden"
+        className="relative flex min-w-0 items-center overflow-hidden"
       >
         <svg
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 h-5 w-full overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 w-full overflow-hidden"
+          height={BAR_HEIGHT}
         >
           <motion.rect
             data-live-bar=""
             x={x}
             width={width}
             y={0.5}
-            height={19}
-            rx={5}
+            height={BAR_HEIGHT - 1}
+            rx={4}
             stroke={
               selected
                 ? "var(--fg-default)"
@@ -725,7 +736,7 @@ function LiveRow({
         <motion.span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute flex max-w-full items-center gap-2 whitespace-nowrap text-body tabular-nums text-fg-muted",
+            "pointer-events-none absolute flex max-w-full items-center gap-2 whitespace-nowrap tabular-nums text-fg-muted",
             span.status === "error" && "text-fg-danger",
           )}
           style={{ left: 0, x: labelX }}
@@ -1047,11 +1058,11 @@ export function AgentMessageTraceLive({
       {state === "loading" ? (
         <div
           role="status"
-          className="space-y-4 p-5"
+          className="space-y-4 px-5 py-2"
           aria-label={timelineLabels?.loading ?? "Loading trace"}
         >
           {[0, 1, 2].map((id) => (
-            <Skeleton key={id} className="h-7 w-full" />
+            <Skeleton key={id} className="h-4 w-full" />
           ))}
         </div>
       ) : state === "error" ? (
@@ -1102,8 +1113,9 @@ export function AgentMessageTraceLive({
                 role="row"
                 className={cn(
                   columns,
-                  "sticky top-0 z-action h-10 border-b-hairline border-border-subtle bg-surface-floating text-body text-fg-subtle",
+                  "sticky top-0 z-action border-b-hairline border-border-subtle bg-surface-floating text-label text-fg-subtle",
                 )}
+                style={{ height: HEADER_HEIGHT }}
               >
                 <div
                   role="columnheader"
@@ -1118,7 +1130,7 @@ export function AgentMessageTraceLive({
                         key={tick.value}
                         value={tick.value}
                         timeline={timeline}
-                        className="absolute left-0 top-3 whitespace-nowrap pl-2 tabular-nums"
+                        className="absolute inset-y-0 left-0 flex items-center whitespace-nowrap pl-2 tabular-nums"
                       >
                         {formatLiveTraceDuration(tick.value, locale)}
                       </TimelineMark>
@@ -1146,7 +1158,10 @@ export function AgentMessageTraceLive({
                     timeline={timeline}
                     className="absolute inset-y-0 left-0 border-l border-info-border opacity-60"
                   >
-                    <span className="absolute top-10 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-info-strong ring-4 ring-surface-floating" />
+                    <span
+                      className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-info-strong ring-4 ring-surface-floating"
+                      style={{ top: HEADER_HEIGHT }}
+                    />
                   </TimelineMark>
                 )}
               </div>
