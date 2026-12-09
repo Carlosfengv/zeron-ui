@@ -107,6 +107,11 @@ const data: AgentMessageTraceData = {
   ],
 };
 
+const rowHeight = 32;
+const headerHeight = 32;
+const expandedRootBOffset = headerHeight + 3 * rowHeight;
+const collapsedRootBOffset = headerHeight + rowHeight;
+
 beforeEach(() => {
   Object.assign(motionTest, { start: 0, end: Infinity, reduced: false, scroll: null });
   vi.stubGlobal(
@@ -153,34 +158,40 @@ describe("inspector disclosure motion", () => {
     const { container } = render(<AgentMessageTraceTimeline data={data} />);
     const grid = screen.getByRole("treegrid");
     const viewport = grid.parentElement!;
+    const viewportHeight = 2 * rowHeight;
+    const expandedHeight = headerHeight + data.spans.length * rowHeight;
+    const collapsedHeight = headerHeight + 3 * rowHeight;
+    const expandedScrollTop = expandedHeight - viewportHeight;
+    const collapsedScrollTop = collapsedHeight - viewportHeight;
     Object.defineProperty(viewport, "clientHeight", {
       configurable: true,
-      value: 80,
+      value: viewportHeight,
     });
-    viewport.scrollTop = 160;
+    viewport.scrollTop = expandedScrollTop;
     fireEvent.click(
       screen.getByRole("button", { name: "Collapse all spans: Root A" }),
     );
-    expect(grid.style.height).toBe("240px");
+    expect(grid.style.height).toBe(`${expandedHeight}px`);
     const scroll = motionTest.scroll!;
-    expect(scroll.from).toBe(160);
-    expect(scroll.to).toBe(80);
-    expect(viewport.scrollTop).toBe(160);
-    act(() => scroll.options.onUpdate(120));
-    expect(viewport.scrollTop).toBe(120);
-    expect(grid.style.height).toBe("240px");
+    expect(scroll.from).toBe(expandedScrollTop);
+    expect(scroll.to).toBe(collapsedScrollTop);
+    expect(viewport.scrollTop).toBe(expandedScrollTop);
+    const halfway = (expandedScrollTop + collapsedScrollTop) / 2;
+    act(() => scroll.options.onUpdate(halfway));
+    expect(viewport.scrollTop).toBe(halfway);
+    expect(grid.style.height).toBe(`${expandedHeight}px`);
     act(() => {
       scroll.options.onUpdate(scroll.to);
       scroll.options.onComplete();
     });
-    expect(grid.style.height).toBe("160px");
-    expect(viewport.scrollTop).toBeCloseTo(80, 1);
-    await waitFor(() => expect(y(container, "b")).toBeCloseTo(80, 1));
+    expect(grid.style.height).toBe(`${collapsedHeight}px`);
+    expect(viewport.scrollTop).toBeCloseTo(collapsedScrollTop, 1);
+    await waitFor(() => expect(y(container, "b")).toBeCloseTo(collapsedRootBOffset, 1));
   });
 
   it("fades removed children while surviving rows move through intermediate positions", async () => {
     const { container } = render(<AgentMessageTraceTimeline data={data} />);
-    await waitFor(() => expect(y(container, "b")).toBe(160));
+    await waitFor(() => expect(y(container, "b")).toBe(expandedRootBOffset));
     fireEvent.click(
       screen.getByRole("button", { name: "Collapse all spans: Root A" }),
     );
@@ -189,14 +200,14 @@ describe("inspector disclosure motion", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 45));
     });
-    expect(y(container, "b")).toBeGreaterThan(80);
-    expect(y(container, "b")).toBeLessThan(160);
+    expect(y(container, "b")).toBeGreaterThan(collapsedRootBOffset);
+    expect(y(container, "b")).toBeLessThan(expandedRootBOffset);
     await waitFor(() => expect(row(container, "a1")).toBeNull());
-    await waitFor(() => expect(y(container, "b")).toBeCloseTo(80, 1));
+    await waitFor(() => expect(y(container, "b")).toBeCloseTo(collapsedRootBOffset, 1));
     fireEvent.click(
       screen.getByRole("button", { name: "Expand all spans: Root A" }),
     );
-    await waitFor(() => expect(y(container, "b")).toBeCloseTo(160, 1));
+    await waitFor(() => expect(y(container, "b")).toBeCloseTo(expandedRootBOffset, 1));
     expect(row(container, "a1")?.getAttribute("aria-hidden")).toBeNull();
   });
 
@@ -218,7 +229,7 @@ describe("inspector disclosure motion", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Expand all spans: Root A" }),
     );
-    await waitFor(() => expect(y(container, "b")).toBeCloseTo(160, 1));
+    await waitFor(() => expect(y(container, "b")).toBeCloseTo(expandedRootBOffset, 1));
     expect(container.querySelectorAll('[data-span-id="a1"]')).toHaveLength(1);
     expect(row(container, "b")?.getAttribute("aria-selected")).toBe("true");
     expect(onSelect).toHaveBeenCalledWith("b");
@@ -233,7 +244,7 @@ describe("inspector disclosure motion", () => {
     motionTest.end = 5;
     rerender(<AgentMessageTraceTimeline data={data} />);
     expect(row(container, "b")?.style.opacity).toBe("1");
-    expect(y(container, "b")).toBe(160);
+    expect(y(container, "b")).toBe(expandedRootBOffset);
     await waitFor(() => expect(row(container, "a")).toBeNull());
   });
 
@@ -253,7 +264,7 @@ describe("inspector disclosure motion", () => {
     expect(onExpand).toHaveBeenCalledWith([]);
     expect(row(container, "a1")).toBeTruthy();
     rerender(<AgentMessageTraceTimeline data={data} expandedSpanIds={[]} />);
-    await waitFor(() => expect(y(container, "b")).toBe(80));
+    await waitFor(() => expect(y(container, "b")).toBe(collapsedRootBOffset));
     await waitFor(() => expect(row(container, "a1")).toBeNull());
   });
 });

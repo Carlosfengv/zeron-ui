@@ -38,8 +38,8 @@ import {
   type AgentMessageTraceStatus,
 } from "./agent-message-trace-types";
 
-const HEADER_HEIGHT = 40;
-const ROW_HEIGHT = 40;
+const HEADER_HEIGHT = 32;
+const ROW_HEIGHT = 32;
 const GRID_BASE_CLASS = "grid w-full";
 const gridLayout = {
   compact: {
@@ -201,7 +201,11 @@ function TraceHeader({
   locale: string;
 }) {
   return (
-    <div className={cn(GRID_BASE_CLASS, gridClassName, "sticky top-0 z-action h-10 border-b-hairline border-border-subtle bg-surface-floating text-body text-fg-subtle")} role="row">
+    <div
+      className={cn(GRID_BASE_CLASS, gridClassName, "sticky top-0 z-action border-b-hairline border-border-subtle bg-surface-floating text-label text-fg-subtle")}
+      role="row"
+      style={{ height: HEADER_HEIGHT }}
+    >
       <div className="flex min-w-0 items-center bg-surface-floating px-5 uppercase tracking-wide" role="columnheader">
         {labels.spanColumn}
       </div>
@@ -212,12 +216,12 @@ function TraceHeader({
         {ticks.map((tick, index) => (
           <span
             key={tick.value}
-            className="absolute inset-y-0 text-body tabular-nums text-fg-subtle"
+            className="absolute inset-y-0 tabular-nums"
             style={{ left: `${tick.position * 100}%` }}
           >
             <span aria-hidden className="absolute bottom-0 left-0 h-1.5 border-l border-border" />
             <span className={cn(
-              "absolute top-3 whitespace-nowrap pl-2",
+              "absolute inset-y-0 flex items-center whitespace-nowrap pl-2",
               index === ticks.length - 1 && "-translate-x-full pl-0 pr-2"
             )}>
               {formatAgentMessageTraceDuration(tick.value, locale)}
@@ -295,10 +299,10 @@ function SpanCell({
         ) : (
           <span aria-hidden className="w-4 shrink-0" />
         )}
-        <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg border-hairline border-border bg-surface-floating text-fg-muted">
-          <KindIcon primaryColor={presentation.color} size={20} strokeWidth={1.75} />
+        <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-md border-hairline border-border bg-surface-floating text-fg-muted">
+          <KindIcon primaryColor={presentation.color} size={14} strokeWidth={1.75} />
         </span>
-        <span className={cn("min-w-0 truncate text-body text-fg-default", hasChildren && "font-medium", node.span.status === "error" && "text-fg-danger")} title={node.span.name}>
+        <span className={cn("min-w-0 truncate text-fg-default", hasChildren && "font-medium", node.span.status === "error" && "text-fg-danger")} title={node.span.name}>
           {node.span.name}
         </span>
         {node.span.status !== "success" && (
@@ -348,7 +352,7 @@ function TimelineCell({
         <span
           aria-hidden
           className={cn(
-            "absolute top-1/2 h-5 -translate-y-1/2 rounded-md border",
+            "absolute top-1/2 h-3.5 -translate-y-1/2 rounded-md border",
             "ring-offset-1 ring-offset-surface-floating",
             selected && "ring-1 ring-fg-default",
             span.status === "running" && "animate-pulse motion-reduce:animate-none",
@@ -365,7 +369,7 @@ function TimelineCell({
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute top-1/2 max-w-24 -translate-y-1/2 truncate text-body tabular-nums text-fg-muted",
+          "pointer-events-none absolute top-1/2 max-w-24 -translate-y-1/2 truncate tabular-nums text-fg-muted",
           nearEnd ? "mr-1.5" : "ml-1.5"
         )}
         style={nearEnd
@@ -435,7 +439,7 @@ function TraceRow({
       className={cn(
         GRID_BASE_CLASS,
         gridClassName,
-        "group/trace-row absolute left-0 top-0 h-10 cursor-pointer bg-surface-floating text-body outline-none transition-colors duration-fast hover:bg-hover focus-visible:z-control focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus-ring",
+        "group/trace-row absolute left-0 top-0 cursor-pointer bg-surface-floating text-label outline-none transition-colors duration-fast hover:bg-hover focus-visible:z-control focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus-ring",
         selected && "bg-selection shadow-[inset_2px_0_0_var(--brand)]"
       )}
       data-span-id={span.id}
@@ -463,7 +467,7 @@ function TraceRow({
         "flex min-w-0 items-center border-l-hairline border-border-subtle bg-surface-floating px-3 transition-colors duration-fast group-hover/trace-row:bg-hover",
         selected && "bg-selection group-hover/trace-row:bg-selection"
       )} role="gridcell">
-        <span className="truncate text-body text-fg-subtle" title={span.operation}>
+        <span className="truncate text-fg-subtle" title={span.operation}>
           {span.operation ?? "—"}
         </span>
       </div>
@@ -482,16 +486,19 @@ function TraceRow({
 function LoadingTrace({ labels, gridClassName }: { labels: AgentMessageTraceLabels; gridClassName: string }) {
   return (
     <div aria-label={labels.loading} className="overflow-hidden rounded-xl border border-border bg-surface-floating" role="status">
-      <div className={cn(GRID_BASE_CLASS, gridClassName, "h-10 items-center border-b-hairline border-border-subtle bg-surface-floating")}>
+      <div
+        className={cn(GRID_BASE_CLASS, gridClassName, "items-center border-b-hairline border-border-subtle bg-surface-floating")}
+        style={{ height: HEADER_HEIGHT }}
+      >
         <Skeleton className="m-2 h-3 w-20" />
         <Skeleton className="m-2 h-3 w-16" />
         <Skeleton className="m-2 h-3 w-2/3" />
       </div>
       {Array.from({ length: 8 }, (_, index) => (
-        <div className={cn(GRID_BASE_CLASS, gridClassName, "h-10 items-center")} key={index}>
+        <div className={cn(GRID_BASE_CLASS, gridClassName, "items-center")} key={index} style={{ height: ROW_HEIGHT }}>
           <Skeleton className="mx-2 my-1.5 h-4" style={{ width: `${92 + index % 3 * 18}px` }} />
           <Skeleton className="mx-2 my-1.5 h-4 w-20" />
-          <Skeleton className="mx-2 my-2 h-3" style={{ width: `${18 + index % 4 * 8}%` }} />
+          <Skeleton className="mx-2 my-2 h-3.5" style={{ width: `${18 + index % 4 * 8}%` }} />
         </div>
       ))}
     </div>
@@ -707,8 +714,8 @@ export function AgentMessageTraceTimeline({
               <TraceHeader gridClassName={resolvedGridLayout.className} labels={labels} locale={locale} ticks={ticks} />
               <div
                 aria-hidden
-                className="pointer-events-none absolute bottom-0 right-0 top-10"
-                style={{ left: resolvedGridLayout.timelineStart }}
+                className="pointer-events-none absolute bottom-0 right-0"
+                style={{ left: resolvedGridLayout.timelineStart, top: HEADER_HEIGHT }}
               >
                 {ticks.slice(1).map((tick) => (
                   <span
