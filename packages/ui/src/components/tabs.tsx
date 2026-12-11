@@ -25,6 +25,7 @@ import { spring } from "#system/springs";
 import { useProximityHover } from "#hooks/use-proximity-hover";
 import { Badge, type BadgeProps } from "#components/badge";
 import { Button } from "#components/button";
+import { Counter } from "#components/counter";
 
 /* ─────────────────────── Contexts ─────────────────────── */
 
@@ -586,18 +587,35 @@ const TabItem = forwardRef<HTMLButtonElement, TabItemProps>(
       ? null
       : isTabBadgeProps(badge)
         ? <Badge size="sm" {...badge} />
-        : (
-            <Badge
-              size="sm"
-              className={cn(
-                "tabular-nums transition-colors duration-fast",
-                countBadgeClass
-              )}
-              style={{ backgroundColor: undefined, color: undefined }}
-            >
-              {badge}
-            </Badge>
-          );
+        : typeof badge === "number"
+          ? (
+              <Counter
+                value={badge}
+                showZero
+                max={null}
+                size="sm"
+                tone={isSelected && variant !== "underline" ? "inherit" : "muted"}
+                className={cn(
+                  isSelected && variant !== "underline"
+                    ? selectedForegroundClasses[color]
+                    : isActive
+                      ? "text-fg-default"
+                      : undefined
+                )}
+              />
+            )
+          : (
+              <Badge
+                size="sm"
+                className={cn(
+                  "tabular-nums transition-colors duration-fast",
+                  countBadgeClass
+                )}
+                style={{ backgroundColor: undefined, color: undefined }}
+              >
+                {badge}
+              </Badge>
+            );
 
     // The pseudo-element reserves the semibold width without creating a
     // second DOM text node. A hidden DOM copy makes getByText(label)

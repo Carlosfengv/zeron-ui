@@ -854,6 +854,26 @@
       "retirementReason": null
     },
     {
+      "id": "component:counter",
+      "type": "registry",
+      "key": "counter",
+      "aliases": [
+        "counter"
+      ],
+      "status": "active",
+      "retirementReason": null
+    },
+    {
+      "id": "component:notification-bell",
+      "type": "registry",
+      "key": "notification-bell",
+      "aliases": [
+        "notification-bell"
+      ],
+      "status": "active",
+      "retirementReason": null
+    },
+    {
       "id": "component:badge-overflow",
       "type": "registry",
       "key": "badge-overflow",

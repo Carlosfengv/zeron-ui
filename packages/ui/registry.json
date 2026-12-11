@@ -364,6 +364,7 @@
         "surfaces",
         "badge",
         "button",
+        "counter",
         "dropdown",
         "icon-context",
         "menu-item",
@@ -1564,6 +1565,54 @@
           "path": "packages/ui/src/components/badge-colors.ts",
           "type": "registry:ui",
           "target": "components/ui/badge-colors.ts"
+        }
+      ]
+    },
+    {
+      "name": "counter",
+      "type": "registry:ui",
+      "title": "Counter",
+      "description": "Compact numeric counter with tabular figures, max clamping, semantic status fills, and host-adaptive inherit tone.",
+      "dependencies": [
+        "class-variance-authority",
+        "tw-animate-css"
+      ],
+      "registryDependencies": [
+        "surfaces",
+        "badge",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/counter.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/counter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "notification-bell",
+      "type": "registry:ui",
+      "title": "Notification Bell",
+      "description": "Interactive notification and alert trigger button with severity-colored counter or dot overlay, muted state, and surface-aware cutout ring.",
+      "dependencies": [
+        "@hugeicons/core-free-icons",
+        "tw-animate-css"
+      ],
+      "registryDependencies": [
+        "surfaces",
+        "surface-classes",
+        "surface-context",
+        "button",
+        "counter",
+        "icon-context",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "packages/ui/src/components/notification-bell.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/notification-bell.tsx"
         }
       ]
     },
@@ -2885,6 +2934,7 @@
         "surfaces",
         "badge",
         "button",
+        "counter",
         "compose-refs",
         "utils",
         "springs",

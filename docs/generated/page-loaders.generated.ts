@@ -4,6 +4,8 @@ import type { DocPageLoader } from "./page-loader-types";
 export type { DocPageModule, DocPageLoader } from "./page-loader-types";
 
 export const pageLoaders: Record<string, DocPageLoader> = {
+  "components/notification-bell": () => import("@docs/pages/components/notification-bell/page"),
+  "components/counter": () => import("@docs/pages/components/counter/page"),
   "blocks/cited-answer-01": () => import("@docs/pages/blocks/cited-answer-01/page"),
   "components/cited-content": () => import("@docs/pages/components/cited-content/page"),
   "components/sankey-chart": () => import("@docs/pages/components/sankey-chart/page"),

@@ -1,0 +1,23 @@
+{
+  "counter": {
+    "description": "Compact numeric counter with tabular figures, max clamping, semantic status fills, and host-adaptive inherit tone.",
+    "playground": "Interactive preview",
+    "variants": "Visual variants",
+    "variantsDescription": "Use soft for inline filters and tabs, strong for urgent alert counts or overlays, and plain for unboxed navigation trailing counts.",
+    "statuses": "Alert and semantic statuses",
+    "statusesDescription": "Shares the five Badge status tokens (danger, warning, success, info, neutral) with WCAG AA text contrast in both light and dark themes.",
+    "sizes": "Sizes and clamping",
+    "sizesDescription": "Single digits stay circular while multi-digit values expand smoothly into a pill. Defaults to max=99 (99+) and hides zero unless showZero is set.",
+    "composition": "Composition in Tabs, buttons, and navigation",
+    "compositionDescription": "tone=\"inherit\" derives its translucent fill from currentColor, adapting automatically on brand, inverse, or neutral active controls.",
+    "apiReference": "API Reference",
+    "valueProp": "Numeric value to display. Negative or non-finite values clamp to 0.",
+    "maxProp": "Upper bound before displaying `${max}+`. Pass null to disable clamping.",
+    "showZeroProp": "Whether to render when value <= 0.",
+    "statusProp": "Semantic status taking precedence over tone. Reuses BadgeStatus tokens.",
+    "toneProp": "Non-semantic tone when status is omitted: muted (default), inherit (host-adaptive), or brand.",
+    "variantProp": "Visual emphasis: soft, strong, or unboxed plain.",
+    "sizeProp": "xs (16px icon overlay), sm (20px inline default), or md (24px section headers).",
+    "formatValueProp": "Custom formatter overriding the default max clamping output."
+  }
+}

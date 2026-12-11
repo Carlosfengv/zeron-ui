@@ -1,0 +1,28 @@
+{
+  "notification-bell": {
+    "description": "顶栏与工作区告警通知入口按钮，支持按最高严重级别分色的数字/圆点角标、静音降级与自适应表面抠空描边。",
+    "playground": "交互预览",
+    "playgroundDescription": "按最高告警级别切换颜色（danger > warning > info > neutral），支持数字/圆点形态、静音降级与新告警脉冲。",
+    "severities": "按最高告警状态分色",
+    "severitiesDescription": "同一入口只展示最高严重级别对应的 1 个角标；浅色下 warning 圆点自动使用 warning-border（3.74:1）保证图形对比度。",
+    "indicators": "数字、圆点、静音与空态",
+    "indicatorsDescription": "需要评估规模时使用数字角标；高频通知或仅提醒变化时退化为圆点；静音态切换为关闭铃铛并降级为中性色。",
+    "surfaces": "尺寸、按钮层级与表面抠空",
+    "surfacesDescription": "自动读取最近的 SurfaceProvider 计算角标外圈 2px 抠空描边，在 base、floating、raised 等不同平面上均无色块补丁。",
+    "popoverComposition": "与 Popover 组合展开分级告警",
+    "popoverCompositionDescription": "组件本身不耦合浮层内容，通过 PopoverTrigger 直接挂载；点击后在面板头部使用行内 Counter 分别展示 P0/P1/P2 计数。",
+    "apiReference": "API 参考",
+    "countProp": "活跃告警或未读通知数量；<= 0 时默认隐藏角标。",
+    "statusProp": "由业务按最高严重度映射的语义状态（danger / warning / info / success / neutral）。",
+    "indicatorProp": "角标形态：count（数字）、dot（圆点）或 auto（有数量显示数字，仅 hasUnread 时显示圆点）。",
+    "hasUnreadProp": "无精确数字时表示存在未读或异常，触发圆点指示器。",
+    "maxProp": "数字截断上限，默认 99（超出显示 99+）。",
+    "mutedProp": "静音/免打扰态，切换为静音铃铛并将角标降级为 neutral。",
+    "pulseProp": "新告警到达时的脉冲提示环，仅建议用于 danger，并自动遵守减弱动效偏好。",
+    "cutoutSurfaceProp": "角标 2px 抠空描边所匹配的表面平面，默认读取 SurfaceProvider（tertiary 默认 floating）。",
+    "variantProp": "按钮层级：ghost（默认）、tertiary 或 secondary。",
+    "sizeProp": "按钮尺寸：sm（28px）、md（32px 默认）或 lg（36px）。",
+    "iconProp": "自定义图标，覆盖默认铃铛。",
+    "ariaLabelProp": "必填无障碍标签，应将入口名、数量与最高严重级别合并表述（如“监控告警，3 条严重告警”）。"
+  }
+}

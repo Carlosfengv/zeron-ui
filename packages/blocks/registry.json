@@ -1444,7 +1444,7 @@
       "description": "Controlled account actions and preferences.",
       "categories": ["application", "account"],
       "dependencies": [],
-      "registryDependencies": ["sidebar-account-menu", "icon-context", "badge", "inline-notice"],
+      "registryDependencies": ["sidebar-account-menu", "icon-context", "badge", "counter", "inline-notice"],
       "files": [
         {
           "path": "packages/blocks/src/application/user-account-01/user-account.tsx",
@@ -1887,7 +1887,7 @@
       "description": "A monitoring alert workspace with operations navigation, severity filters, resolution history, and contextual actions.",
       "categories": ["application", "operations", "monitoring"],
       "dependencies": ["tw-animate-css", "@lobehub/icons"],
-      "registryDependencies": ["badge", "button", "button-group", "dropdown", "empty", "alert", "icon-context", "inline-notice", "input", "list-pagination", "menu-item", "operations-workspace-shell-01", "page-layout", "popover", "skeleton", "utils"],
+      "registryDependencies": ["badge", "button", "button-group", "counter", "dropdown", "empty", "alert", "icon-context", "inline-notice", "input", "list-pagination", "menu-item", "operations-workspace-shell-01", "page-layout", "popover", "skeleton", "utils"],
       "files": [
         {
           "path": "packages/blocks/src/application/monitoring-alert-list-01/monitoring-alert-list.tsx",

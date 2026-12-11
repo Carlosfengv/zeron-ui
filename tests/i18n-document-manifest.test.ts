@@ -28,11 +28,11 @@ describe("documentation manifest", () => {
 
   it("defines the complete public documentation surface exactly once", () => {
     expect(collectionDefinitions.map(({ id }) => id)).toEqual(["components", "blocks", "pages", "icons"]);
-    expect(pageDocEntries).toHaveLength(173);
+    expect(pageDocEntries).toHaveLength(175);
     expect(pageDocEntries.find((entry) => entry.slug === "agent-queue-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "agent-run-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "agent-runs-01")?.collection).toBe("blocks");
-    expect(detailDocEntries).toHaveLength(173);
+    expect(detailDocEntries).toHaveLength(175);
     expect(pageDocEntries.find((entry) => entry.slug === "fallback-chain-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "credit-top-up-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "artifact-01")?.collection).toBe("blocks");
@@ -62,7 +62,7 @@ describe("documentation manifest", () => {
     expect(pageDocEntries.some((entry) => entry.slug === "availability-monitor-01")).toBe(false);
     expect(pageDocEntries.find((entry) => entry.slug === "website-analytics-01")?.collection).toBe("blocks");
     expect(pageDocEntries.find((entry) => entry.slug === "sales-conversion-funnel-01")?.collection).toBe("blocks");
-    expect(legacyDocRedirects).toHaveLength(97);
+    expect(legacyDocRedirects).toHaveLength(99);
     expect(legacyDocRedirects.find((entry) => entry.legacySlug === "context-map")?.destination).toEqual({
       collection: "components",
       slug: "context-map",
