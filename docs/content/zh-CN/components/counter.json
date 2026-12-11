@@ -1,0 +1,23 @@
+{
+  "counter": {
+    "description": "紧凑数字计数器原语，内置等宽数字、上限截断、五态语义色与随宿主自适应的继承变体。",
+    "playground": "交互预览",
+    "variants": "视觉层级",
+    "variantsDescription": "soft 用于行内筛选与标签页，strong 用于高优告警或悬浮角标，plain 用于侧边栏和菜单行末尾纯数字。",
+    "statuses": "告警与语义状态",
+    "statusesDescription": "直接复用 Badge 的五态语义令牌（danger、warning、success、info、neutral），浅色与深色模式文字对比度均满足 WCAG AA。",
+    "sizes": "尺寸与截断",
+    "sizesDescription": "单数字保持正圆几何，多数字自然延展为胶囊；默认 max=99 截断为 99+，value <= 0 时默认隐藏。",
+    "composition": "与 Tabs、按钮和导航项组合",
+    "compositionDescription": "tone=\"inherit\" 会随宿主文字色自动计算半透明底色，在 Tabs 品牌/反色激活态和中性按钮上无需覆写内部颜色。",
+    "apiReference": "API 参考",
+    "valueProp": "待展示的数值；负数或非有限数会规整为 0。",
+    "maxProp": "截断上限，超出显示 `${max}+`。传入 null 可关闭截断。",
+    "showZeroProp": "当 value <= 0 时是否仍然渲染。",
+    "statusProp": "语义状态，优先于 tone。复用 BadgeStatus 令牌。",
+    "toneProp": "未传 status 时的基调：muted（默认低噪）、inherit（随宿主自适应）、brand（品牌强调）。",
+    "variantProp": "视觉层级：soft、strong 或无底色 plain。",
+    "sizeProp": "xs（16px 图标角标）、sm（20px 行内默认）、md（24px 标题计数）。",
+    "formatValueProp": "自定义格式化函数，覆盖默认截断规则。"
+  }
+}

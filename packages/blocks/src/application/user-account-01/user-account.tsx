@@ -1,5 +1,6 @@
 "use client";
 
+import { Counter } from "@zeron/ui/counter";
 import { InlineNotice, InlineNoticeContent } from "@zeron/ui/inline-notice";
 
 import { useRef, useState, type ReactNode } from "react";
@@ -87,7 +88,7 @@ export function UserAccount({ user, compact = false, theme, onThemeChange, local
   const destinations: SidebarAccountMenuSection = { items: [] };
   if (notifications) destinations.items.push({
     id: "notifications", label: copy.notifications, icon: BellIcon, onSelect: notifications.onOpen,
-    trailing: notifications.unreadCount > 0 ? <span className="text-label tabular-nums text-fg-brand">{notifications.unreadCount > 99 ? "99+" : notifications.unreadCount}</span> : undefined,
+    trailing: notifications.unreadCount > 0 ? <Counter value={notifications.unreadCount} variant="plain" tone="brand" /> : undefined,
   });
   if (onOpenSettings) destinations.items.push({ id: "settings", label: copy.settings, icon: SettingsIcon, onSelect: onOpenSettings });
   const sections = [preferences, destinations, ...extraSections];

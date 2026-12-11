@@ -3,6 +3,8 @@ import "server-only";
 import type { DocPageLoader } from "./page-loader-types";
 
 export const componentPageLoaders: Record<string, DocPageLoader> = {
+  "components/notification-bell": () => import("@docs/pages/components/notification-bell/page"),
+  "components/counter": () => import("@docs/pages/components/counter/page"),
   "components/cited-content": () => import("@docs/pages/components/cited-content/page"),
   "components/sankey-chart": () => import("@docs/pages/components/sankey-chart/page"),
   "components/workspace-tabs": () => import("@docs/pages/components/workspace-tabs/page"),

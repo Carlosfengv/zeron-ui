@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } f
 import { Badge, type BadgeStatus } from "@zeron/ui/badge";
 import { Button } from "@zeron/ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@zeron/ui/button-group";
+import { Counter } from "@zeron/ui/counter";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@zeron/ui/dropdown";
 import { Input } from "@zeron/ui/input";
 import { Empty, EmptyActions, EmptyDescription, EmptyHeader, EmptyTitle } from "@zeron/ui/empty";
@@ -73,7 +74,7 @@ export const defaultMonitoringAlertItems = [
 
 function SeverityFilter({ active, count, label, level, onClick }: { active: boolean; count: number; label: string; level?: "P0" | "P1" | "P2"; onClick: () => void }) {
   const tone: BadgeStatus = level === "P0" ? "danger" : level === "P1" ? "warning" : "info";
-  return <Button aria-pressed={active} className="shrink-0" onClick={onClick} size="md" type="button" variant={active ? "neutral" : "tertiary"}><span className="inline-flex items-center gap-1.5">{level ? <Badge variant="plain" status={tone} aria-label={`优先级 ${level}，${label}`}>{label}</Badge> : <span>{label}</span>}{label !== "全部" && <span className="rounded bg-surface-base px-1 text-label text-fg-muted">{count}</span>}</span></Button>;
+  return <Button aria-pressed={active} className="shrink-0" onClick={onClick} size="md" type="button" variant={active ? "neutral" : "tertiary"}><span className="inline-flex items-center gap-1.5">{level ? <Badge variant="plain" status={tone} aria-label={`优先级 ${level}，${label}`}>{label}</Badge> : <span>{label}</span>}{label !== "全部" && <Counter value={count} showZero max={null} size="sm" tone={active ? "inherit" : "muted"} />}</span></Button>;
 }
 
 function ResolutionRecords({ records }: { records: readonly MonitoringAlertResolutionRecord[] }) {

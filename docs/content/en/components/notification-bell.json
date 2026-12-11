@@ -1,0 +1,28 @@
+{
+  "notification-bell": {
+    "description": "Interactive alert and notification trigger button with severity-colored counter or dot overlay, muted state, and surface-aware cutout ring.",
+    "playground": "Interactive preview",
+    "playgroundDescription": "Switch highest alert severity (danger > warning > info > neutral), numeric vs. dot overlays, muted state, and pulse attention ring.",
+    "severities": "Severity-coded indicators",
+    "severitiesDescription": "Always display a single overlay colored by the highest active severity. Light-mode warning dots use warning-border (3.74:1) to maintain non-text contrast.",
+    "indicators": "Count, dot, muted, and empty states",
+    "indicatorsDescription": "Use count when magnitude informs triage, dot when only presence matters, and muted to switch to a silenced bell with neutral emphasis.",
+    "surfaces": "Sizes, button variants, and surface cutouts",
+    "surfacesDescription": "Reads the nearest SurfaceProvider automatically for the 2px cutout ring so overlays stay crisp across base, floating, and raised headers.",
+    "popoverComposition": "Composing with Popover for severity breakdown",
+    "popoverCompositionDescription": "Mount via PopoverTrigger without coupling panel state inside the trigger; display per-severity counts inside the popover header with inline Counter.",
+    "apiReference": "API Reference",
+    "countProp": "Active alert or unread notification count. Hides the overlay when <= 0.",
+    "statusProp": "Highest active severity mapped by the host to a semantic status (danger, warning, info, success, neutral).",
+    "indicatorProp": "Overlay mode: count, dot, or auto (count when > 0, dot when only hasUnread is set).",
+    "hasUnreadProp": "Indicates unread activity when an exact count is unavailable.",
+    "maxProp": "Numeric clamp threshold. Defaults to 99 (99+).",
+    "mutedProp": "Silenced state that switches to the muted bell icon and downgrades overlay status to neutral.",
+    "pulseProp": "Attention pulse ring recommended only for newly arrived danger alerts. Honors prefers-reduced-motion.",
+    "cutoutSurfaceProp": "Surface role used for the 2px cutout ring. Defaults to SurfaceProvider (or floating for tertiary buttons).",
+    "variantProp": "Button hierarchy: ghost (default), tertiary, or secondary.",
+    "sizeProp": "Control size: sm (28px), md (32px default), or lg (36px).",
+    "iconProp": "Optional custom icon replacing the default bell.",
+    "ariaLabelProp": "Required accessible name combining entry label, count, and highest severity (e.g. \"Alerts, 3 critical\")."
+  }
+}

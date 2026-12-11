@@ -354,6 +354,10 @@
       "itemId": "component:context-window"
     },
     {
+      "path": "components/counter.md",
+      "itemId": "component:counter"
+    },
+    {
       "path": "components/data-table.md",
       "itemId": "component:data-table"
     },
@@ -440,6 +444,10 @@
     {
       "path": "components/nav-menu.md",
       "itemId": "component:nav-menu"
+    },
+    {
+      "path": "components/notification-bell.md",
+      "itemId": "component:notification-bell"
     },
     {
       "path": "components/operations-workspace-shell-01.md",
