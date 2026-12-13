@@ -1677,6 +1677,7 @@
         "surfaces",
         "utils",
         "icon-context",
+        "compose-refs",
         "control-size"
       ],
       "files": [

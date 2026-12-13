@@ -130,6 +130,8 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
       ? THUMB_OFFSET + THUMB_TRAVEL - extraWidth
       : THUMB_OFFSET;
 
+    // A controlled host may decline the change. Resync on release even
+    // when thumbX hasn't changed and motionX is still at the drag position.
     useEffect(() => {
       if (dragging.current) return;
       if (!hasMounted.current) {
@@ -137,7 +139,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
       } else {
         animate(motionX, thumbX, thumbTransition ?? spring.moderate);
       }
-    }, [thumbX, motionX, thumbTransition]);
+    }, [thumbX, motionX, thumbTransition, pressed]);
 
     const handlePointerDown = useCallback(
       (e: React.PointerEvent<HTMLDivElement>) => {
@@ -300,7 +302,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
           required={required}
           value={value}
           uncheckedValue={uncheckedValue}
-          tabIndex={0}
+          tabIndex={disabled ? -1 : 0}
           className={cn(
             "relative shrink-0 rounded-full border-hairline border-border outline-none cursor-pointer",
             "transition-colors duration-fast",

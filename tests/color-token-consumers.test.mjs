@@ -105,7 +105,7 @@ describe("semantic color consumers", () => {
     expect(stepper, "stepper.tsx").toContain("aria-invalid:focus-visible:outline-focus-ring");
 
     const inputGroup = read(join(UI_ROOT, "input-group.tsx"));
-    expect(inputGroup).toContain("has-aria-invalid:has-[[data-slot=input-group-control]:focus-visible]:ring-2");
+    expect(inputGroup).toContain("has-aria-invalid:has-[[data-input-group-control]:focus-visible]:ring-2");
   });
 
   it("uses selection, rather than active, for persistent table and grid selection", () => {
@@ -243,7 +243,7 @@ describe("semantic color consumers", () => {
     expect(input).toContain("focus-visible:ring-2 focus-visible:ring-focus-ring/25");
     expect(inputGroup).toContain("shadow-control");
     expect(inputGroup).toContain(
-      "has-[[data-slot=input-group-control]:focus-visible]:ring-2",
+      "has-[[data-input-group-control]:focus-visible]:ring-2",
     );
   });
 

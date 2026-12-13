@@ -6,6 +6,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -67,6 +69,7 @@ export interface SidebarContextValue {
 }
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
+const SidebarTriggerScope = createContext<string | undefined>(undefined);
 
 function subscribeToSidebarBreakpoint(listener: () => void) {
   const media = window.matchMedia(SIDEBAR_MOBILE_QUERY);
@@ -106,6 +109,7 @@ const SidebarProvider = ({
   keyboardShortcut,
   breakpointBehavior = "drawer",
 }: SidebarProviderProps) => {
+  const triggerScope = useId();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const [internalMobileOpen, setInternalMobileOpen] = useState(defaultMobileOpen);
   const [compactOpen, setCompactOpen] = useState(false);
@@ -131,10 +135,21 @@ const SidebarProvider = ({
         setCompactOpen(nextOpen);
         return;
       }
-      if (openProp === undefined) setInternalOpen(nextOpen);
+      if (openProp === undefined) {
+        setInternalOpen(nextOpen);
+        // Persist explicit desktop changes only. Mount effects can replay before
+        // the stored preference has been applied.
+        if (persistenceKey) {
+          try {
+            window.localStorage.setItem(persistenceKey, nextOpen ? "open" : "closed");
+          } catch {
+            // Storage is optional.
+          }
+        }
+      }
       onOpenChange?.(nextOpen);
     },
-    [compactCollapse, onOpenChange, openProp]
+    [compactCollapse, onOpenChange, openProp, persistenceKey]
   );
   useEffect(() => {
     if (!compactCollapse) setCompactOpen(false);
@@ -183,15 +198,6 @@ const SidebarProvider = ({
       // Storage is optional; the controlled/default state remains authoritative.
     }
   }, [openProp, persistenceKey]);
-
-  useEffect(() => {
-    if (!persistenceKey || openProp !== undefined) return;
-    try {
-      window.localStorage.setItem(persistenceKey, preferredOpen ? "open" : "closed");
-    } catch {
-      // Best-effort persistence only.
-    }
-  }, [openProp, persistenceKey, preferredOpen]);
 
   useEffect(() => {
     if (!mobileOpen || (breakpointBehavior === "drawer" && isMobile)) return;
@@ -244,7 +250,11 @@ const SidebarProvider = ({
     [breakpointBehavior, closeMobile, isBreakpointCollapsed, isMobile, mobileOpen, open, setActiveTrigger, setMobileOpen, setOpen, state, toggle]
   );
 
-  return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
+  return (
+    <SidebarContext.Provider value={value}>
+      <SidebarTriggerScope.Provider value={triggerScope}>{children}</SidebarTriggerScope.Provider>
+    </SidebarContext.Provider>
+  );
 };
 
 SidebarProvider.displayName = "SidebarProvider";
@@ -294,6 +304,23 @@ const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(
       ? collapsedWidth
       : width;
     const offcanvas = visualState === "collapsed" && collapsible === "offcanvas";
+    const triggerScope = useContext(SidebarTriggerScope);
+    const desktopPanel = useRef<HTMLElement>(null);
+    useLayoutEffect(() => {
+      const panel = desktopPanel.current;
+      if (!offcanvas || !panel) return;
+      const doc = panel.ownerDocument;
+      const active = doc.activeElement;
+      if (!active || !panel.contains(active)) return;
+      // A floating opener may only mount in the commit that hides the panel.
+      for (const trigger of doc.querySelectorAll<HTMLElement>("[data-sidebar-trigger]")) {
+        if (trigger.dataset.sidebarTrigger !== triggerScope || trigger.closest("[inert]")) continue;
+        trigger.focus({ preventScroll: true });
+        if (doc.activeElement === trigger) return;
+      }
+      if (active instanceof HTMLElement) active.blur();
+    }, [offcanvas, triggerScope]);
+
     const physicalLeft = (side === "start") === (dir !== "rtl");
     const offcanvasX = physicalLeft ? "-100%" : "100%";
     const sidebarTransition = reduceMotion
@@ -309,6 +336,8 @@ const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(
     const renderPanel = (mobile: boolean) => (
       <aside
         data-slot="sidebar-panel"
+        ref={mobile ? undefined : desktopPanel}
+        inert={!mobile && offcanvas ? true : undefined}
         aria-label={resolvedAriaLabel}
         className={cn(
           "flex h-full min-h-0 flex-col overflow-hidden",
@@ -423,6 +452,7 @@ export interface SidebarTriggerProps extends Omit<ComponentPropsWithoutRef<typeo
 const SidebarTrigger = forwardRef<HTMLButtonElement, SidebarTriggerProps>(
   ({ icon, collapsedIcon, label = "Toggle sidebar", className, onClick, size, ...props }, forwardedRef) => {
     const { breakpointBehavior, isMobile, mobileOpen, state, toggle, setActiveTrigger } = useSidebar();
+    const triggerScope = useContext(SidebarTriggerScope);
     const MenuIcon = useIcon("menu");
     const CollapseIcon = useIcon("layout-align-right");
     const ExpandIcon = useIcon("layout-align-left");
@@ -434,6 +464,7 @@ const SidebarTrigger = forwardRef<HTMLButtonElement, SidebarTriggerProps>(
     return (
       <Button
         ref={forwardedRef}
+        data-sidebar-trigger={compactDrawer ? undefined : triggerScope}
         variant="ghost"
         iconOnly
         size={resolvedSize}
@@ -503,6 +534,7 @@ const SidebarFloatingTrigger = forwardRef<HTMLButtonElement, SidebarFloatingTrig
     const [open, setOpen] = useState(false);
     const MenuIcon = useIcon("menu");
     const ExpandIcon = useIcon("layout-align-left");
+    const triggerScope = useContext(SidebarTriggerScope);
     const supportsBreakpointCollapse = breakpointBehavior === "collapse" && collapsedBehavior === "offcanvas";
     const visible = state === "collapsed" && collapsedBehavior === "offcanvas" && (!isMobile || supportsBreakpointCollapse);
     const opensMenuOnClick = isBreakpointCollapsed || clickBehavior === "menu";
@@ -520,6 +552,7 @@ const SidebarFloatingTrigger = forwardRef<HTMLButtonElement, SidebarFloatingTrig
           render={
             <Button
               ref={forwardedRef}
+              data-sidebar-trigger={triggerScope}
               variant="tertiary"
               iconOnly
               size="sm"

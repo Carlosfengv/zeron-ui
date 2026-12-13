@@ -221,6 +221,7 @@ const ComboboxInput = forwardRef<HTMLInputElement, ComboboxInputProps>(
       >
         <ComboboxPrimitive.Input
           ref={ref}
+          data-input-group-control=""
           disabled={disabled}
           render={render ?? (
             <InputGroupInput

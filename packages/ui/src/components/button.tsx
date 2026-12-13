@@ -6,12 +6,12 @@ import {
   isValidElement,
   type ButtonHTMLAttributes,
   type ReactElement,
-  type ReactNode,
 } from "react";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { IconComponent } from "#system/icon-context";
 import { cn } from "#system/utils";
+import { useComposedRefs } from "#system/compose-refs";
 import {
   controlButtonPaddingClasses,
   controlSizeClasses,
@@ -132,6 +132,32 @@ const activeBgVariants: Record<string, string> = {
   link: "bg-transparent",
 };
 
+type ButtonChildProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  "data-slot"?: string;
+  "data-tone"?: ButtonTone;
+  ref?: React.Ref<HTMLButtonElement>;
+  href?: string;
+};
+
+function composeChildEvents(parent: ButtonChildProps, child: ButtonChildProps) {
+  const handlers: Record<string, (event: React.SyntheticEvent) => void> = {};
+  for (const [key, outer] of Object.entries(parent)) {
+    if (!/^on[A-Z]/.test(key) || typeof outer !== "function") continue;
+    const inner = child[key as keyof ButtonChildProps];
+    if (typeof inner !== "function") continue;
+    handlers[key] = (event) => {
+      (inner as React.ReactEventHandler)(event);
+      if (!event.defaultPrevented) outer(event);
+    };
+  }
+  return handlers;
+}
+
+function preventActivation(event: React.SyntheticEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -164,15 +190,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     // onto e.g. a link, where plain-link output is wanted.
     const asChildElement =
       asChild && isValidElement(children)
-        ? (children as ReactElement<{
-            children?: ReactNode;
-            className?: string;
-            "data-slot"?: string;
-            "data-tone"?: ButtonTone;
-            style?: React.CSSProperties;
-            ref?: React.Ref<HTMLButtonElement>;
-          }>)
+        ? (children as ReactElement<ButtonChildProps>)
         : null;
+    const childRef = useComposedRefs(ref, asChildElement?.props.ref);
     const label = asChildElement ? asChildElement.props.children : children;
     const resolvedSize = (size ?? "md") as ControlSize;
     const iconSize = controlSizeRecipe[resolvedSize].icon;
@@ -282,14 +302,33 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     if (asChildElement) {
       const childProps = asChildElement.props;
+      const blocked = disabled || loading || childProps.disabled;
+      const isAnchor = asChildElement.type === "a";
       return cloneElement(
         asChildElement,
         {
           ...props,
+          ...composeChildEvents(props, childProps),
           "data-slot": "button",
           "data-tone": tone === "default" ? undefined : tone,
-          ref,
-          className: cn(rootClassName, childProps.className),
+          ref: childRef,
+          ...(loading && { "aria-busy": true }),
+          ...(blocked && {
+            "aria-disabled": true,
+            tabIndex: -1,
+            ...(asChildElement.type === "button" && { disabled: true }),
+            ...(isAnchor && { href: undefined, role: childProps.role ?? props.role ?? "link" }),
+            onClickCapture: preventActivation,
+            onAuxClickCapture: preventActivation,
+            onKeyDownCapture: (event: React.KeyboardEvent) => {
+              if (event.key === "Enter" || event.key === " ") preventActivation(event);
+            },
+          }),
+          className: cn(
+            rootClassName,
+            blocked && asChildElement.type !== "button" && "cursor-not-allowed opacity-50",
+            childProps.className
+          ),
           style: { ...style, ...childProps.style },
         },
         internals

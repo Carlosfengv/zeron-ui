@@ -44,6 +44,45 @@ export interface SelBlock extends Rect {
 // can morph it across renders rather than exit+re-enter.
 export type Run = { start: number; end: number; id: number };
 
+interface RunSnapshot {
+  signature: string;
+  runs: Run[];
+  lastId: number;
+}
+
+function deriveRuns(indices: number[], signature: string, previous?: RunSnapshot): RunSnapshot {
+  const runs: Run[] = [];
+  const prior = previous?.runs ?? [];
+  let lastId = previous?.lastId ?? 0;
+  let cursor = 0;
+  for (let i = 0; i < indices.length; i++) {
+    const start = indices[i];
+    while (i + 1 < indices.length && indices[i + 1] === indices[i] + 1) i++;
+    const end = indices[i];
+    // Both lists are sorted. Consume the first overlapping ID once, so the
+    // upper half of a split keeps its identity and the lower half gets a new one.
+    while (cursor < prior.length && prior[cursor].end < start) cursor++;
+    const id = cursor < prior.length && prior[cursor].start <= end
+      ? prior[cursor++].id
+      : ++lastId;
+    runs.push({ start, end, id });
+  }
+  return { signature, runs, lastId };
+}
+
+export function useSelectionRuns(selectedIndices: ReadonlySet<number>): Run[] {
+  const indices = [...selectedIndices].sort((a, b) => a - b);
+  const signature = indices.join(",");
+  const [snapshot, setSnapshot] = useState(() => deriveRuns(indices, signature));
+  if (snapshot.signature === signature) return snapshot.runs;
+
+  // React discards this state with an interrupted render. Mutating a shared
+  // ref here would leak an abandoned merge into the next committed selection.
+  const next = deriveRuns(indices, signature, snapshot);
+  setSnapshot(next);
+  return next.runs;
+}
+
 // One in-flight merge or split; geometry is recomputed from the live runs each
 // render so rapid toggles redirect instead of freezing.
 interface Boundary {

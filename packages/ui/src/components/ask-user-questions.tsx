@@ -21,7 +21,7 @@ import { cn } from "#system/utils";
 import { spring } from "#system/springs";
 import { useIcon } from "#system/icon-context";
 import { useProximityHover } from "#hooks/use-proximity-hover";
-import { useMergeSplitBlocks, SelectionBackgrounds } from "#hooks/use-merge-split";
+import { useMergeSplitBlocks, useSelectionRuns, SelectionBackgrounds } from "#hooks/use-merge-split";
 import { Button } from "#components/button";
 
 export interface AskUserOption {
@@ -129,7 +129,7 @@ function optionKey(o: AskUserOption, i: number) {
 // Mounted-instance registry for the document-level 1-9 shortcut. The listener
 // has to be global (digits should work without focus in the card), but only ONE
 // instance may answer a keypress: the one containing focus, or — when focus is
-// outside every instance — the most recently mounted one. Without this,
+// on the document body — the most recently mounted one. Without this,
 // stacked instances (e.g. docs demos) would all answer the same digit.
 const mountedInstances: HTMLElement[] = [];
 
@@ -287,9 +287,6 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
     // The Other field is a multi-line textarea — it auto-resizes to fit
     // wrapped content and lets users press Enter for a newline.
     const otherInputRef = useRef<HTMLTextAreaElement>(null);
-    // Stable IDs for contiguous-selection runs (see selectedGroups below).
-    const groupIdCounterRef = useRef(0);
-    const prevGroupMapRef = useRef(new Map<number, number>());
     const {
       activeIndex,
       setActiveIndex,
@@ -372,7 +369,7 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
       const ro = new ResizeObserver(update);
       ro.observe(el);
       return () => ro.disconnect();
-    }, []);
+    }, [hasQuestion]);
 
     const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
     // Ref mirror so callbacks (markFocusRestore) can read the latest value
@@ -389,7 +386,7 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
       setActiveIndex(null);
       setFocusedIndex(null);
       setFreeTextError(null);
-    }, [safeIndex, setActiveIndex]);
+    }, [safeIndex, qId, setActiveIndex]);
 
     // ── Keyboard focus restoration across question changes ───────
     // The question content remounts on qId, which destroys the focused row and
@@ -574,6 +571,7 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
     useEffect(() => {
       if (!question) return;
       const handler = (e: KeyboardEvent) => {
+        if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const target = e.target as HTMLElement | null;
         if (!target) return;
@@ -581,16 +579,15 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
         if (tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable) return;
         // Only one mounted instance may answer this keypress (see
         // mountedInstances): the one containing focus, or the most recently
-        // mounted one when focus sits outside every instance.
+        // mounted one when no control has focus.
         const root = rootRef.current;
         if (!root) return;
         if (!root.contains(target)) {
-          if (mountedInstances.some((el) => el !== root && el.contains(target)))
-            return;
+          if (target !== document.body && target !== document.documentElement) return;
           if (mountedInstances[mountedInstances.length - 1] !== root) return;
         }
         const code = e.key;
-        if (code < "1" || code > "9") return;
+        if (!/^[1-9]$/.test(code)) return;
         const idx = parseInt(code, 10) - 1;
         if (idx >= 0 && idx < options.length) {
           e.preventDefault();
@@ -734,22 +731,6 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
       if (hasAnswer) handleMultiNext();
     };
 
-    if (!question) {
-      return (
-        <div
-          ref={ref}
-          className={cn(
-            "w-full max-w-[520px] p-5 bg-surface-floating border border-border",
-            "rounded-xl",
-            className
-          )}
-          {...rest}
-        >
-          <p className="text-body text-fg-muted">{copy.noQuestions}</p>
-        </div>
-      );
-    }
-
     // ── Layout calculations for hover/focus indicators ───────────
     const activeRect =
       activeIndex !== null ? itemRects[activeIndex] : null;
@@ -766,16 +747,7 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
         ? itemRects[focusedIndex]
         : null;
 
-    // ── Selected-row grouping (merges contiguous selections) ─────
-    // Mirrors the CheckboxGroup pattern: contiguous selected indices
-    // collapse into a single rounded background block; stable IDs let
-    // framer-motion morph block size/position when neighbours toggle.
-    // The Other row gets its own input-field-style indicator (see below) and
-    // is intentionally excluded here so it doesn't merge into a contiguous
-    // selection block with adjacent selected options.
-    // Include the Other row in selectedIndices when it has text. This lets
-    // it merge into the same morphing bg block as adjacent selected options
-    // (instead of looking like a disconnected input field next to them).
+    // A non-empty Other row joins the selected background of adjacent options.
     const selectedIndices = useMemo(() => {
       const set = new Set<number>();
       options.forEach((opt, i) => {
@@ -785,42 +757,29 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
       return set;
     }, [options, selectedIds, allowOther, otherText, otherIndex]);
 
-    const selectedGroups = useMemo(() => {
-      const runs: { start: number; end: number }[] = [];
-      const sorted = [...selectedIndices].sort((a, b) => a - b);
-      for (const idx of sorted) {
-        const last = runs[runs.length - 1];
-        if (last && idx === last.end + 1) last.end = idx;
-        else runs.push({ start: idx, end: idx });
-      }
-
-      // Stable run IDs so a growing/shrinking run animates instead of
-      // exit+re-enter when neighbours flip.
-      const usedIds = new Set<number>();
-      const nextGroupMap = new Map<number, number>();
-      const groups = runs.map((run) => {
-        let stableId: number | null = null;
-        for (let i = run.start; i <= run.end; i++) {
-          const prev = prevGroupMapRef.current.get(i);
-          if (prev !== undefined && !usedIds.has(prev)) {
-            stableId = prev;
-            break;
-          }
-        }
-        const id = stableId ?? ++groupIdCounterRef.current;
-        usedIds.add(id);
-        for (let i = run.start; i <= run.end; i++) nextGroupMap.set(i, id);
-        return { ...run, id };
-      });
-      prevGroupMapRef.current = nextGroupMap;
-      return groups;
-    }, [selectedIndices]);
+    const selectedGroups = useSelectionRuns(selectedIndices);
 
     // Selected backgrounds, with the merge/split boundary animation when one
     // unselected row bridges or splits two selected runs. Selected backgrounds
     // use the rows' computed rounded-lg value, so corners animate around the
     // actual Tailwind theme radius.
     const blocks = useMergeSplitBlocks(selectedGroups, itemRects);
+
+    if (!question) {
+      return (
+        <div
+          ref={ref}
+          className={cn(
+            "w-full max-w-[520px] p-5 bg-surface-floating border border-border",
+            "rounded-xl",
+            className
+          )}
+          {...rest}
+        >
+          <p className="text-body text-fg-muted">{copy.noQuestions}</p>
+        </div>
+      );
+    }
 
     const showBack = total > 1 && safeIndex > 0;
     const showSkip = total > 1 && isSkippable;
@@ -1238,9 +1197,13 @@ const AskUserQuestions = forwardRef<HTMLDivElement, AskUserQuestionsProps>(
           className
         )}
         {...rest}
+        onKeyDownCapture={(e) => {
+          rest.onKeyDownCapture?.(e);
+          if (e.nativeEvent.isComposing || e.keyCode === 229) e.stopPropagation();
+        }}
         onKeyDown={(e) => {
           rest.onKeyDown?.(e);
-          handleRootKey(e);
+          if (!e.defaultPrevented) handleRootKey(e);
         }}
       >
         {/* Header — static top, fixed across questions; only the number
@@ -1579,7 +1542,7 @@ function ShortcutChip({
       className={cn(
         "inline-flex items-center justify-center gap-0.5 px-1 min-w-[18px] h-[18px] text-label leading-none font-sans tracking-wide",
         tone === "inverted"
-          ? "bg-fg-on-brand/15 text-fg-on-brand"
+          ? "text-fg-on-primary-action"
           : "bg-fg-default/10 text-fg-muted",
         "rounded-lg"
       )}

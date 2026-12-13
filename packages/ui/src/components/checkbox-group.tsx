@@ -15,7 +15,7 @@ import type { IconComponent } from "#system/icon-context";
 import { cn } from "#system/utils";
 import { spring } from "#system/springs";
 import { useProximityHover } from "#hooks/use-proximity-hover";
-import { useMergeSplitBlocks, SelectionBackgrounds } from "#hooks/use-merge-split";
+import { useMergeSplitBlocks, useSelectionRuns, SelectionBackgrounds } from "#hooks/use-merge-split";
 import { Checkbox } from "#components/checkbox";
 
 interface CheckboxGroupContextValue {
@@ -42,8 +42,6 @@ interface CheckboxGroupProps extends HTMLAttributes<HTMLDivElement> {
 const CheckboxGroup = forwardRef<HTMLDivElement, CheckboxGroupProps>(
   ({ children, checkedIndices, className, ...props }, ref) => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const groupIdCounter = useRef(0);
-    const prevGroupMap = useRef(new Map<number, number>());
 
     const {
       activeIndex,
@@ -59,38 +57,7 @@ const CheckboxGroup = forwardRef<HTMLDivElement, CheckboxGroupProps>(
       measureItems();
     }, [measureItems, children]);
 
-    // Group contiguous checked indices into runs with stable IDs
-    const runs: { start: number; end: number }[] = [];
-    const sortedChecked = [...checkedIndices].sort((a, b) => a - b);
-    for (const idx of sortedChecked) {
-      const last = runs[runs.length - 1];
-      if (last && idx === last.end + 1) {
-        last.end = idx;
-      } else {
-        runs.push({ start: idx, end: idx });
-      }
-    }
-
-    // Assign stable IDs: reuse previous ID if any member overlaps
-    const usedIds = new Set<number>();
-    const newGroupMap = new Map<number, number>();
-    const checkedGroups = runs.map((run) => {
-      let stableId: number | null = null;
-      for (let i = run.start; i <= run.end; i++) {
-        const prevId = prevGroupMap.current.get(i);
-        if (prevId !== undefined && !usedIds.has(prevId)) {
-          stableId = prevId;
-          break;
-        }
-      }
-      const id = stableId ?? ++groupIdCounter.current;
-      usedIds.add(id);
-      for (let i = run.start; i <= run.end; i++) {
-        newGroupMap.set(i, id);
-      }
-      return { ...run, id };
-    });
-    prevGroupMap.current = newGroupMap;
+    const checkedGroups = useSelectionRuns(checkedIndices);
 
     const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 

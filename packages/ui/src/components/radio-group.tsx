@@ -136,16 +136,24 @@ const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
     }, [measureItems, children]);
 
     const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-    const resolvedSelectedIndex =
-      value !== undefined
-        ? childValues.findIndex((childValue) => childValue === value)
-        : selectedIndex ?? selectedChildIndex;
+    // Enhanced rows need the same value for their visual state, roving tab
+    // stop, and the primitive's form input. Simple groups stay uncontrolled.
+    const [internalValue, setInternalValue] = useState(defaultValue);
+    const indexSelection = selectedIndex ?? selectedChildIndex;
+    const byIndex = selectedIndex !== undefined || selectedChildIndex >= 0;
+    const selectedValue = value ?? (enhancedMode && !byIndex ? internalValue : undefined);
+    const resolvedSelectedIndex = selectedValue === undefined
+      ? indexSelection
+      : childValues.findIndex((childValue) => childValue === selectedValue);
     const hasSelection = resolvedSelectedIndex >= 0;
-    const primitiveValue =
-      value ??
-      (resolvedSelectedIndex >= 0
-        ? `__zeron-radio-index-${resolvedSelectedIndex}`
-        : undefined);
+    const primitiveValue = selectedValue ?? (hasSelection
+      ? childValues[resolvedSelectedIndex] ?? `__zeron-radio-index-${resolvedSelectedIndex}`
+      : enhancedMode ? null : undefined);
+    const changeValue = (next: string) => {
+      if (disabled || readOnly || next === primitiveValue) return;
+      if (enhancedMode && value === undefined && !byIndex) setInternalValue(next);
+      onValueChange?.(next);
+    };
 
     const activeRect = activeIndex !== null ? itemRects[activeIndex] : null;
     const focusRect = focusedIndex !== null ? itemRects[focusedIndex] : null;
@@ -308,18 +316,18 @@ const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(
           readOnly: readOnly ?? false,
           selectedIndex:
             resolvedSelectedIndex >= 0 ? resolvedSelectedIndex : null,
-          selectedValue: value,
-          onValueChange,
+          selectedValue,
+          onValueChange: changeValue,
           hasSelection,
         }}
       >
         <RadioGroupPrimitive
-          defaultValue={value === undefined ? defaultValue : undefined}
+          defaultValue={!enhancedMode && value === undefined ? defaultValue : undefined}
           disabled={disabled}
           form={form}
           inputRef={inputRef}
           name={name}
-          onValueChange={(nextValue) => onValueChange?.(nextValue as string)}
+          onValueChange={(nextValue) => { if (typeof nextValue === "string") changeValue(nextValue); }}
           readOnly={readOnly}
           render={content}
           required={required}
