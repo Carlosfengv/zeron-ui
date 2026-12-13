@@ -733,8 +733,12 @@ const tokenData = {
     {
       "name": "input",
       "light": "rgb(52 57 71 / 0.16)",
-      "dark": "#8C8C8C",
-      "usage": "输入和选择控件的静止边界；深色下与相邻承载面保持至少 3:1 对比度",
+      "dark": "rgb(255 255 255 / 0.16)",
+      "moreContrast": {
+        "light": "#737373",
+        "dark": "#8C8C8C"
+      },
+      "usage": "输入和选择控件的默认边框，比普通分隔线更清晰",
       "classification": {
         "channel": "boundary",
         "intent": "neutral"
@@ -743,8 +747,12 @@ const tokenData = {
     {
       "name": "input-hover",
       "light": "rgb(52 57 71 / 0.28)",
-      "dark": "#A3A3A3",
-      "usage": "输入和选择控件的悬停边界；在静止边界之上提供临时反馈",
+      "dark": "rgb(255 255 255 / 0.28)",
+      "moreContrast": {
+        "light": "#525252",
+        "dark": "#A3A3A3"
+      },
+      "usage": "输入和选择控件的悬停边框",
       "classification": {
         "channel": "boundary",
         "intent": "neutral",
@@ -1586,8 +1594,12 @@ const tokenData = {
     {
       "name": "input",
       "light": "rgb(52 57 71 / 0.16)",
-      "dark": "#8C8C8C",
-      "usage": "输入和选择控件的静止边界；深色下与相邻承载面保持至少 3:1 对比度",
+      "dark": "rgb(255 255 255 / 0.16)",
+      "moreContrast": {
+        "light": "#737373",
+        "dark": "#8C8C8C"
+      },
+      "usage": "输入和选择控件的默认边框，比普通分隔线更清晰",
       "classification": {
         "channel": "boundary",
         "intent": "neutral"
@@ -1596,8 +1608,12 @@ const tokenData = {
     {
       "name": "input-hover",
       "light": "rgb(52 57 71 / 0.28)",
-      "dark": "#A3A3A3",
-      "usage": "输入和选择控件的悬停边界；在静止边界之上提供临时反馈",
+      "dark": "rgb(255 255 255 / 0.28)",
+      "moreContrast": {
+        "light": "#525252",
+        "dark": "#A3A3A3"
+      },
+      "usage": "输入和选择控件的悬停边框",
       "classification": {
         "channel": "boundary",
         "intent": "neutral",

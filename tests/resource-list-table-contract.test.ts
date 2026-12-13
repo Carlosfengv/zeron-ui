@@ -48,7 +48,7 @@ describe("Resource List Table 1 block contract", () => {
     expect(source).toContain("<Checkbox");
     expect(source).toContain("<InputGroup");
     expect(source).toMatch(
-      /<InputGroup\s+className="w-full max-w-md border-border hover:border-border"\s+size="md"\s*>/
+      /<InputGroup\s+className="w-full max-w-md"\s+size="md"\s*>/
     );
     expect(source).toContain('className="h-full min-h-0"');
     expect(source).toContain("<Button");

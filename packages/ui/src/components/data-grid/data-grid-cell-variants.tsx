@@ -873,7 +873,6 @@ export function CheckboxCell<TData>({
         checked={value}
         onCheckedChange={onCheckedChange}
         disabled={readOnly}
-        className="border-input-hover"
         onClick={onCheckboxClick}
         onMouseDown={onCheckboxMouseDown}
         onDoubleClick={onCheckboxDoubleClick}
@@ -1252,10 +1251,10 @@ export function MultiSelectCell<TData>({
                       >
                         <div
                           className={cn(
-                            "flex size-4 items-center justify-center rounded-sm border border-input-hover",
+                            "flex size-4 items-center justify-center rounded-sm border border-input",
                             isSelected
                               ? "bg-inverse-background text-fg-on-inverse"
-                              : "opacity-50 [&_svg]:invisible",
+                              : "hover:border-input-hover [&_svg]:invisible",
                           )}
                         >
                           <Check className="size-3" />

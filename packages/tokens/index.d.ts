@@ -3,6 +3,7 @@ export type ColorToken = {
   utility?: string;
   light: string;
   dark: string;
+  moreContrast?: { light: string; dark: string };
   usage: string;
   classification?: {
     channel: string;

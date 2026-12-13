@@ -41,6 +41,11 @@ const indentLines = (value, spaces = 2) =>
 const cssDeclaration = (name, value) => `--${name}: ${value};`;
 const schemeColor = ({ light, dark }) => light === dark ? light : `light-dark(${light}, ${dark})`;
 const semanticColorTokens = [...colorTokens, ...supportColorTokens, ...componentColorTokens];
+const contrastMedia = "@media (prefers-contrast: more)";
+const contrastSelector = ":root, .light, .dark";
+const contrastVariables = Object.fromEntries(semanticColorTokens
+  .filter((token) => token.moreContrast)
+  .map(({ name, moreContrast }) => [`--${name}`, schemeColor(moreContrast)]));
 const opacityVariables = Object.fromEntries(opacityTokens.flatMap(({ name, light, dark }) => [
   [`opacity-${name}-light`, light],
   [`opacity-${name}-dark`, dark],
@@ -147,6 +152,7 @@ export function registryCssRules() {
     [".light", { "color-scheme": "light", ...shadowVariables("light") }],
     [".dark", { "color-scheme": "dark" }],
     ["@media (prefers-color-scheme: dark)", { [systemRoot]: shadowVariables("dark") }],
+    [contrastMedia, { [contrastSelector]: contrastVariables }],
     ...layerTokens.map((token) => [`.z-${token.name}`, { "z-index": `var(--layer-${token.name})` }]),
     ...concentricRadiusRules,
   ]);
@@ -210,6 +216,15 @@ function renderModeSelection(mode) {
   ].join("\n");
 }
 
+function renderContrastOverrides() {
+  const declarations = Object.entries(contrastVariables).map(([name, value]) => `${name}: ${value};`);
+  return `${contrastMedia} {
+  ${contrastSelector} {
+${indentLines(declarations.join("\n"), 4)}
+  }
+}`;
+}
+
 export function renderGlobalsBlock() {
   const layerClasses = layerTokens
     .map((token) => `.z-${token.name} { z-index: var(--layer-${token.name}); }`)
@@ -249,6 +264,8 @@ ${indentLines(renderModeSelection("light"))}
   color-scheme: dark;
 ${indentLines(renderModeSelection("dark"))}
 }
+
+${renderContrastOverrides()}
 
 @theme inline {
 ${indentLines(renderThemeDeclarations())}
@@ -305,6 +322,8 @@ ${indentLines(renderModeSelection("light"))}
   color-scheme: dark;
 ${indentLines(renderModeSelection("dark"))}
 }
+
+${renderContrastOverrides()}
 
 @theme inline {
 ${indentLines(renderThemeDeclarations())}
@@ -511,7 +530,7 @@ Alert 的 info、warning、danger 状态使用独立的 \`alert-*-surface\` 背�
 
 ${table(["CSS 令牌", "浅色", "深色", "分类", "用途"], boundaryRows)}
 
-- 表单和选择控件使用 \`input / input-hover\`。
+- 表单和选择控件使用 \`input / input-hover\`。系统启用增强对比度（\`prefers-contrast: more\`）时，这两种边框色与各层背景的对比度均至少为 3:1。
 - 卡片、分隔线和普通容器使用 \`border\`；更轻的紧凑边界使用 \`border-subtle\`。
 - 无效状态使用 \`danger-border\`；警告状态使用 \`warning-border\`；成功状态使用 \`success-border\`；焦点环始终使用独立的 \`focus-ring\` 语义。
 

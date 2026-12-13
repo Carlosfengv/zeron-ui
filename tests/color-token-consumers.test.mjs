@@ -114,7 +114,7 @@ describe("semantic color consumers", () => {
     const gridCell = read(join(UI_ROOT, "data-grid/data-grid-cell-wrapper.tsx"));
 
     expect(dataTable).toContain("data-[state=selected]:bg-selection");
-    expect(dataTable).toContain("linear-gradient(var(--selection), var(--selection))");
+    expect(dataTable).toMatch(/linear-gradient\(var\(--selection\),\s*var\(--selection\)\)/);
     expect(dataTable).not.toContain("data-[state=selected]:bg-active");
     expect(gridRow).toContain('"bg-selection": isRowSelected');
     expect(gridRow).not.toContain('"bg-active": isRowSelected');
@@ -141,6 +141,8 @@ describe("semantic color consumers", () => {
 
   it("uses input for static form-control boundaries and border for structure", () => {
     const input = read(join(UI_ROOT, "input.tsx"));
+    const checkbox = read(join(UI_ROOT, "checkbox.tsx"));
+    const radioGroup = read(join(UI_ROOT, "radio-group.tsx"));
     const textarea = read(join(UI_ROOT, "textarea.tsx"));
     const select = read(join(UI_ROOT, "select.tsx"));
     const combobox = read(join(UI_ROOT, "combobox.tsx"));
@@ -151,7 +153,7 @@ describe("semantic color consumers", () => {
     const dataGridRow = read(join(UI_ROOT, "data-grid/data-grid-row.tsx"));
     const separator = read(join(UI_ROOT, "separator.tsx"));
 
-    for (const source of [input, textarea, select, combobox, inputGroup]) {
+    for (const source of [input, textarea, select, checkbox, radioGroup, combobox, inputGroup]) {
       expect(source).toContain("border border-input");
       expect(source).toContain("hover:border-input-hover");
     }

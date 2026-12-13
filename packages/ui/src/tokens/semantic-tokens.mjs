@@ -121,8 +121,20 @@ export const fillColorTokens = classify([
 export const boundaryColorTokens = classify([
   { name: "border", light: "rgb(52 57 71 / 0.12)", dark: "rgb(255 255 255 / 0.08)", usage: "普通分隔线和结构边界" },
   { name: "border-subtle", light: "rgb(52 57 71 / 0.07)", dark: "rgb(255 255 255 / 0.05)", usage: "低强调分隔线和紧凑组件的弱边界" },
-  { name: "input", light: "rgb(52 57 71 / 0.16)", dark: "#8C8C8C", usage: "输入和选择控件的静止边界；深色下与相邻承载面保持至少 3:1 对比度" },
-  { name: "input-hover", light: "rgb(52 57 71 / 0.28)", dark: neutral[400], usage: "输入和选择控件的悬停边界；在静止边界之上提供临时反馈" },
+  {
+    name: "input",
+    light: "rgb(52 57 71 / 0.16)",
+    dark: "rgb(255 255 255 / 0.16)",
+    moreContrast: { light: neutral[500], dark: "#8C8C8C" },
+    usage: "输入和选择控件的默认边框，比普通分隔线更清晰",
+  },
+  {
+    name: "input-hover",
+    light: "rgb(52 57 71 / 0.28)",
+    dark: "rgb(255 255 255 / 0.28)",
+    moreContrast: { light: neutral[600], dark: neutral[400] },
+    usage: "输入和选择控件的悬停边框",
+  },
   { name: "selection-indicator", light: neutral[600], dark: neutral[300], usage: "标签页、列表和表格上指示持久选中的轮廓或边线" },
   { name: "danger-border", light: danger[700], dark: danger[300], usage: "错误、失败和风险状态的边界；在普通与 Danger Surface 上保持 3:1 非文本对比度" },
   { name: "warning-border", light: "#D06700", dark: "#FF9314", usage: "警告状态的边界；在普通与 Warning Surface 上保持 3:1 非文本对比度" },

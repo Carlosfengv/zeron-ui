@@ -537,6 +537,137 @@ it("keeps table scroll bounds stable when the hover highlight moves", async () =
   }
 }, 30000);
 
+const formBorderCases = [
+  ["light", "no-preference", "rgba(52, 57, 71, 0.16)", "rgba(52, 57, 71, 0.28)"],
+  ["dark", "no-preference", "rgba(255, 255, 255, 0.16)", "rgba(255, 255, 255, 0.28)"],
+  ["light", "more", "rgb(115, 115, 115)", "rgb(82, 82, 82)"],
+  ["dark", "more", "rgb(140, 140, 140)", "rgb(163, 163, 163)"],
+];
+
+it("matches form borders at rest and on hover across themes and contrast preferences", async () => {
+  const page = await browser.newPage();
+  try {
+    await renderFixture(page, "form-borders");
+    // Read the final border immediately, including when an invalid control must stay red.
+    await page.addStyleTag({ content: "form * { transition: none !important; }" });
+    const controls = [
+      page.getByRole("textbox", { name: "Project name" }),
+      page.getByRole("group", { name: "Search" }),
+      page.getByRole("combobox", { name: "Visibility" }),
+      page.getByRole("combobox", { name: "Width" }),
+      page.getByRole("checkbox", { name: "Notify me" }),
+      page.getByRole("checkbox", { name: "Archive" }).locator('[data-slot="checkbox"]'),
+      page.getByRole("radio", { name: "Email" }),
+    ];
+    const invalidControls = [
+      page.getByRole("checkbox", { name: "Accept terms" }),
+      page.getByRole("radio", { name: "SMS" }),
+    ];
+    const border = control => control.evaluate(element => getComputedStyle(element).borderColor);
+    for (const [colorScheme, contrast, resting, hovered] of formBorderCases) {
+      await page.mouse.move(0, 0);
+      await page.emulateMedia({ colorScheme, contrast });
+      for (const control of controls) {
+        expect(await border(control)).toBe(resting);
+        await control.hover();
+        expect(await border(control)).toBe(hovered);
+      }
+      const zoom = page.getByRole("combobox", { name: "Zoom" });
+      expect(await border(zoom)).toBe("rgba(0, 0, 0, 0)");
+      await zoom.hover();
+      expect(await border(zoom)).toBe("rgba(0, 0, 0, 0)");
+      const error = colorScheme === "dark" ? "rgb(252, 165, 165)" : "rgb(185, 28, 28)";
+      for (const control of invalidControls) {
+        expect(await border(control)).toBe(error);
+        await control.hover();
+        expect(await border(control)).toBe(error);
+      }
+    }
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
+it("uses form borders for DataTable controls and structural borders for its frame and action bar", async () => {
+  const page = await browser.newPage();
+  try {
+    await renderFixture(page, "data-table-hover");
+    const borderColor = locator => locator.evaluate(el => getComputedStyle(el).borderColor);
+    const frame = page.locator('[data-slot="data-table-scroll-area"]').locator("..");
+    const header = page.getByRole("checkbox", { name: "Select all rows on this page" });
+    const atlas = page.getByRole("checkbox", { name: "Select Atlas" });
+    const toolbar = page.getByRole("toolbar");
+
+    const search = page.getByPlaceholder("Filter projects…");
+    const pageSize = page.getByRole("combobox", { name: "Rows per page" });
+    for (const [colorScheme, contrast, resting, hovered] of formBorderCases) {
+      await page.mouse.move(0, 0);
+      await page.emulateMedia({ colorScheme, contrast });
+      const matchesForm = control => expect.poll(() => borderColor(control)).toBe(resting);
+      for (const control of [search, pageSize, header, atlas]) {
+        await matchesForm(control);
+        await control.hover();
+        await expect.poll(() => borderColor(control)).toBe(hovered);
+      }
+
+      await atlas.click();
+      await page.mouse.move(0, 0);
+      expect(await borderColor(page.getByText(/^1 projects? selected$/))).toBe(await borderColor(frame));
+      expect(await header.getAttribute("aria-checked")).toBe("mixed");
+      for (const control of [header, atlas]) {
+        await expect.poll(() => control.evaluate(el => {
+          const style = getComputedStyle(el);
+          return style.borderColor === style.backgroundColor;
+        })).toBe(true);
+        expect(await borderColor(control)).not.toBe(resting);
+      }
+      await atlas.click();
+      await toolbar.getByRole("button", { name: "Status" }).click();
+      await matchesForm(page.getByRole("checkbox", { name: "Paused" }).locator('[data-slot="checkbox"]'));
+      await page.keyboard.press("Escape");
+
+      await toolbar.getByRole("button", { name: "Customize columns" }).click();
+      const owner = page.getByRole("checkbox", { name: "Show Owner column" });
+      await owner.click();
+      await page.mouse.move(0, 0);
+      await matchesForm(owner);
+      await owner.click();
+      await page.keyboard.press("Escape");
+    }
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
+it("layers DataTable selection over hover on both pinned edges", async () => {
+  const page = await browser.newPage();
+  try {
+    await renderFixture(page, "data-table-hover");
+    const row = page.locator("tbody tr").first();
+    await row.getByRole("checkbox").click();
+    await row.getByRole("cell", { name: "Maya Chen" }).hover();
+    const highlight = page.locator('[data-slot="table-hover-highlight"]');
+    await expectIndicator(highlight, row);
+
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const hover = await highlight.evaluate(el => getComputedStyle(el).fill);
+      const selection = await row.evaluate(el => getComputedStyle(el).backgroundColor);
+      const edges = await row.evaluate(el => [el.cells[0], el.cells[el.cells.length - 1]].map(cell => ({
+        image: getComputedStyle(cell).backgroundImage,
+        marker: getComputedStyle(cell, "::before").content,
+      })));
+      for (const { image, marker } of edges) {
+        expect(marker).toBe("none");
+        expect(image).toContain(selection);
+        expect(image.indexOf(hover)).toBeGreaterThan(image.indexOf(selection));
+      }
+    }
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
 async function expectIndicator(indicator, item) {
   await expect.poll(async () => {
     if (!(await indicator.count()) || !(await item.count())) return false;

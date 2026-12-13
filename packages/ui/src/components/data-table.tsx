@@ -422,6 +422,13 @@ const initialHorizontalScrollEdges: HorizontalScrollEdges = {
   canScrollRight: false,
 };
 
+// Pinned cells cover the row. Recreate its selection above Table's hover highlight.
+const pinnedCellBackground = [
+  "group-data-[state=selected]/row:[--pinned-selection:linear-gradient(var(--selection),var(--selection))]",
+  "group-[.is-active]/row:[--pinned-hover:linear-gradient(var(--hover),var(--hover))]",
+  "[background-image:var(--pinned-selection,none),var(--pinned-hover,none)]",
+];
+
 function isInteractiveRowTarget(target: EventTarget | null) {
   return (
     target instanceof Element &&
@@ -669,22 +676,16 @@ function DataTable<TData>({
                           }}
                           tabIndex={onRowActivate ? 0 : undefined}
                         >
-                          {row.getVisibleCells().map((cell, cellIndex) => (
+                          {row.getVisibleCells().map((cell) => (
                             <TableCell
                               className={cn(
                                 "align-middle whitespace-nowrap [&>[data-slot=checkbox]]:block",
-                                cellIndex === 0 && "relative before:pointer-events-none before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-selection-indicator before:opacity-0 group-data-[state=selected]/row:before:opacity-100",
                                 density === "compact" && "py-1",
-                                cell.column.getIsPinned() &&
-                                  "group-[.is-active]/row:[background-image:linear-gradient(var(--hover),var(--hover))]"
+                                cell.column.getIsPinned() && pinnedCellBackground
                               )}
                               key={cell.id}
                               style={getCommonPinningStyles(cell.column, {
                                 backgroundColor: pinnedBackgroundColor,
-                                backgroundImage:
-                                  row.getIsSelected() || isActive
-                                    ? "linear-gradient(var(--selection), var(--selection))"
-                                    : undefined,
                                 showLeftShadow: scrollEdges.canScrollLeft,
                                 showRightShadow: scrollEdges.canScrollRight,
                               })}
@@ -866,7 +867,7 @@ function DataTableColumnHeader<TData, TValue>({
             )}
           </>
         )}
-        {canSort && canHide && <DropdownSeparator />}
+        {canSort && canHide && <DropdownSeparator className="bg-border" />}
         {canHide && (
           <MenuItem
             icon={EyeOff}
@@ -920,7 +921,6 @@ function DataTableToolbar<TData>({
         {isFiltered && (
           <Button
             aria-label={labels?.resetFilters ?? labels?.reset ?? "Reset filters"}
-            className="border-dashed"
             leadingIcon={CircleX}
             onClick={() => table.resetColumnFilters()}
             size="md"
@@ -1373,12 +1373,10 @@ function getCommonPinningStyles<TData, TValue>(
   column: Column<TData, TValue>,
   {
     backgroundColor = "var(--surface-floating)",
-    backgroundImage,
     showLeftShadow = false,
     showRightShadow = false,
   }: {
     backgroundColor?: string;
-    backgroundImage?: string;
     showLeftShadow?: boolean;
     showRightShadow?: boolean;
   } = {}
@@ -1391,7 +1389,6 @@ function getCommonPinningStyles<TData, TValue>(
 
   return {
     backgroundColor: isPinned ? backgroundColor : undefined,
-    backgroundImage: isPinned ? backgroundImage : undefined,
     boxShadow: isLastLeftPinnedColumn && showLeftShadow
       ? "-4px 0 4px -4px var(--border) inset"
       : isFirstRightPinnedColumn && showRightShadow

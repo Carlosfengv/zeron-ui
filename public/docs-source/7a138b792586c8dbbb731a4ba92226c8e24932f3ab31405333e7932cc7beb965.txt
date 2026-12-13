@@ -1429,7 +1429,7 @@ function FileManagerDialog<TData>({
             <select
               id={destinationInputId}
               value={destinationId ?? ""}
-              className="h-control-md rounded-lg border border-border bg-transparent px-2 text-body text-fg-default outline-none hover:border-input-hover focus-visible:ring-1 focus-visible:ring-focus-ring"
+              className="h-control-md rounded-lg border border-input bg-transparent px-2 text-body text-fg-default outline-none hover:border-input-hover focus-visible:border-focus-ring focus-visible:ring-1 focus-visible:ring-focus-ring"
               onChange={(event) => onDestinationChange(event.target.value || null)}
             >
               <option value="">{labels.root}</option>
