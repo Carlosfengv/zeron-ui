@@ -245,7 +245,7 @@ function ValueDisplay({
               }}
               aria-label={`Edit slider value${isRange ? (index === 0 ? " (start)" : " (end)") : ""}`}
               className={cn(
-                "w-[5ch] bg-transparent text-fg-default outline-none border-b border-border text-center",
+                "w-[5ch] bg-transparent text-fg-default outline-none border-b border-input text-center hover:border-input-hover focus-visible:border-focus-ring",
                 "rounded-lg",
                 "font-medium"
               )}

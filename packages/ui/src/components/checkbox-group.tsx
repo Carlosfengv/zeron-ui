@@ -272,11 +272,6 @@ const CheckboxItem = forwardRef<HTMLDivElement, CheckboxItemProps>(
           onCheckedChange={() => onToggle()}
           tabIndex={-1}
           aria-hidden
-          className={cn(
-            "shrink-0",
-            !checked && isActive &&
-              "border-input-hover"
-          )}
           onClick={(e) => e.stopPropagation()}
         />
 

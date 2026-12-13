@@ -537,6 +537,53 @@ it("keeps table scroll bounds stable when the hover highlight moves", async () =
   }
 }, 30000);
 
+const formBorderCases = [
+  ["light", "no-preference", "rgba(52, 57, 71, 0.16)", "rgba(52, 57, 71, 0.28)"],
+  ["dark", "no-preference", "rgba(255, 255, 255, 0.16)", "rgba(255, 255, 255, 0.28)"],
+  ["light", "more", "rgb(115, 115, 115)", "rgb(82, 82, 82)"],
+  ["dark", "more", "rgb(140, 140, 140)", "rgb(163, 163, 163)"],
+];
+
+it("matches form borders at rest and on hover across themes and contrast preferences", async () => {
+  const page = await browser.newPage();
+  try {
+    await renderFixture(page, "form-borders");
+    // Read the final border immediately, including when an invalid control must stay red.
+    await page.addStyleTag({ content: "form * { transition: none !important; }" });
+    const controls = [
+      page.getByRole("textbox", { name: "Project name" }),
+      page.getByRole("group", { name: "Search" }),
+      page.getByRole("combobox", { name: "Visibility" }),
+      page.getByRole("combobox", { name: "Width" }),
+      page.getByRole("checkbox", { name: "Notify me" }),
+      page.getByRole("checkbox", { name: "Archive" }).locator('[data-slot="checkbox"]'),
+      page.getByRole("radio", { name: "Email" }),
+    ];
+    const invalidControls = [
+      page.getByRole("checkbox", { name: "Accept terms" }),
+      page.getByRole("radio", { name: "SMS" }),
+    ];
+    const border = control => control.evaluate(element => getComputedStyle(element).borderColor);
+    for (const [colorScheme, contrast, resting, hovered] of formBorderCases) {
+      await page.mouse.move(0, 0);
+      await page.emulateMedia({ colorScheme, contrast });
+      for (const control of controls) {
+        expect(await border(control)).toBe(resting);
+        await control.hover();
+        expect(await border(control)).toBe(hovered);
+      }
+      const error = colorScheme === "dark" ? "rgb(252, 165, 165)" : "rgb(185, 28, 28)";
+      for (const control of invalidControls) {
+        expect(await border(control)).toBe(error);
+        await control.hover();
+        expect(await border(control)).toBe(error);
+      }
+    }
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
 async function expectIndicator(indicator, item) {
   await expect.poll(async () => {
     if (!(await indicator.count()) || !(await item.count())) return false;

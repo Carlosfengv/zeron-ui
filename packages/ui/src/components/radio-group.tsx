@@ -29,7 +29,7 @@ function RadioGroupItem({ className, ...props }: RadioGroupItemProps) {
     <RadioPrimitive.Root
       className={cn(
         "peer relative inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border border-input bg-surface-floating p-0 shadow-control outline-none transition-[border-color,box-shadow,opacity,transform] duration-fast active:scale-[.92] motion-reduce:active:scale-100",
-        "data-unchecked:hover:border-input-hover",
+        "data-unchecked:not-aria-invalid:hover:border-input-hover",
         "data-checked:border-brand",
         "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base",
         "aria-invalid:border-danger-border aria-invalid:focus-visible:ring-danger-border",

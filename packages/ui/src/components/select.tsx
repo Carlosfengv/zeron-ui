@@ -260,7 +260,7 @@ const triggerVariants = cva(
         borderless:
           "border border-transparent bg-transparent text-fg-default hover:bg-hover",
         inspector:
-          "min-w-0 w-full border border-border bg-surface-base text-fg-default hover:border-input-hover hover:bg-hover",
+          "min-w-0 w-full border border-input bg-surface-base text-fg-default hover:border-input-hover hover:bg-hover",
       },
       size: {
         xs: cn(controlSizeClasses.xs, controlFieldPaddingClasses.xs, "rounded-md gap-1 text-label"),

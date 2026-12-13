@@ -50,8 +50,8 @@ export function FilterOptionList({
           <span
             aria-hidden
             className={cn(
-              "flex size-3.5 shrink-0 items-center justify-center rounded border border-border",
-              selected && "border-brand bg-brand text-fg-on-brand",
+              "flex size-3.5 shrink-0 items-center justify-center rounded border",
+              selected ? "border-brand bg-brand text-fg-on-brand" : "border-input hover:border-input-hover",
             )}
           >
             {selected && <span className="size-1.5 rounded-sm bg-current" />}

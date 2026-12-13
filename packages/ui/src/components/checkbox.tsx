@@ -31,7 +31,7 @@ function Checkbox({
       checked={checked === "indeterminate" ? false : checked}
       className={cn(
         "peer relative inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-sm border border-input bg-surface-floating p-0 text-fg-on-brand shadow-control outline-none transition-[border-color,background-color,box-shadow,opacity,transform] duration-fast active:scale-[.92] motion-reduce:active:scale-100",
-        "data-unchecked:hover:border-input-hover",
+        "data-unchecked:not-aria-invalid:hover:border-input-hover",
         "data-checked:border-brand data-checked:bg-brand data-indeterminate:border-brand data-indeterminate:bg-brand",
         "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base",
         "aria-invalid:border-danger-border aria-invalid:focus-visible:ring-danger-border",

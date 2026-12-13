@@ -170,6 +170,7 @@ describe("DataGrid editor cancellation and read-only state", () => {
     const onDataUpdate = vi.fn();
     const onCellEditingStart = vi.fn();
     const { container } = render(<CheckboxCell {...props(false, { onDataUpdate, onCellEditingStart })} />);
+    expect(screen.getByRole("checkbox").classList.contains("border-input")).toBe(true);
     fireEvent.click(container.querySelector('[data-slot="grid-cell-wrapper"]')!);
     expect(onDataUpdate).toHaveBeenCalledExactlyOnceWith({ rowIndex: 0, columnId: "value", value: true });
     expect(onCellEditingStart).not.toHaveBeenCalled();
