@@ -118,7 +118,10 @@ describe("FilterQueryInput", () => {
     const input = focusQuery("Search with filters…");
     fireEvent.compositionStart(input);
     fireEvent.change(input, { target: { value: "status:500" } });
-    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    for (const key of ["Enter", "Escape", "ArrowDown", "a"]) {
+      expect(fireEvent.keyDown(input, { key, isComposing: true })).toBe(true);
+    }
+    expect(fireEvent.keyDown(input, { key: "Enter", keyCode: 229 })).toBe(true);
 
     expect(onFiltersChange).not.toHaveBeenCalled();
   });
@@ -220,6 +223,17 @@ describe("FilterQueryInput", () => {
 
     expect(await screen.findByRole("option", { name: "edge.example.com" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "api.example.com" })).toBe(existingOption);
+  });
+
+  it("commits only the new selection in immediate mode", async () => {
+    const changed = vi.fn();
+    render(<FilterQueryInput commitMode="immediate" fields={fields} filters={[]} onFiltersChange={changed} />);
+    const input = focusQuery("Search with filters…");
+    fireEvent.change(input, { target: { value: "status:5" } });
+    const option = await screen.findByRole("option", { name: "500" });
+    changed.mockClear();
+    await act(async () => { fireEvent.click(option); });
+    expect(changed.mock.calls.map(([filters]) => filters[0].value)).toEqual([["500"]]);
   });
 
   it("commits a complete typed token in immediate mode exactly once", async () => {

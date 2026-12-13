@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as temporalUtils from "../packages/ui/src/components/temporal-picker/temporal-utils";
 import {
   DatePicker,
   DateRangePicker,
@@ -43,6 +44,59 @@ afterEach(() => {
 });
 
 describe("TimeField", () => {
+  it("bounds ISO parsing when the last second is the only allowed time", () => {
+    const parse = vi.spyOn(temporalUtils, "parseISOTime");
+    try {
+      render(<TimeField granularity="second" hourCycle={24} minValue={assertISOTime("23:59:59")} />);
+      const calls = parse.mock.calls.length;
+      expect(screen.getByRole("button", { name: "22 HH" })).toHaveProperty("disabled", true);
+      expect(screen.getByRole("button", { name: "23 HH" })).toHaveProperty("disabled", false);
+      expect(screen.getByRole("button", { name: "58 SS" })).toHaveProperty("disabled", true);
+      expect(screen.getByRole("button", { name: "59 SS" })).toHaveProperty("disabled", false);
+      expect(calls).toBeLessThan(150);
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  it("aligns the first valid second across a minute boundary in the PM period", () => {
+    const onValueChange = vi.fn();
+    render(<TimeField hourCycle={12} granularity="second" minuteStep={5} secondStep={10}
+      minValue={assertISOTime("12:34:51")} maxValue={assertISOTime("12:35:04")} onValueChange={onValueChange} />);
+    const button = (name: string) => screen.getByRole("button", { name });
+    expect(button("AM AM/PM")).toHaveProperty("disabled", true);
+    fireEvent.click(button("PM AM/PM"));
+    fireEvent.click(button("12 HH"));
+    expect(button("30 MM")).toHaveProperty("disabled", true);
+    fireEvent.click(button("35 MM"));
+    expect(button("10 SS")).toHaveProperty("disabled", true);
+    fireEvent.click(button("00 SS"));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("12:35:00");
+  });
+
+  it("keeps JSX summaries readable and toggles the popover once per press", async () => {
+    const onOpenChange = vi.fn();
+    render(<DatePicker presentation="popover" value={assertISODate("2026-09-10")}
+      formatValue={() => <strong>Launch day</strong>} onOpenChange={onOpenChange} />);
+    const trigger = screen.getByText("Launch day").closest("button")!;
+    fireEvent.click(trigger);
+    await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("true"));
+    fireEvent.click(trigger);
+    await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"));
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    expect(screen.getByRole("button", { name: /Select date.*Launch day/ })).toBe(trigger);
+  });
+
+  it("labels time range columns without wrapping their buttons in a label", () => {
+    render(<TimeRangePicker presentation="inline" allowOvernight hourCycle={24} />);
+    expect(screen.getByRole("group", { name: "Start hour" }).closest("label")).toBeNull();
+    expect(screen.getByRole("group", { name: "End hour" }).closest("label")).toBeNull();
+    const overnight = screen.getByRole("checkbox");
+    expect(overnight.getAttribute("data-slot")).toBe("checkbox");
+    fireEvent.click(overnight);
+    expect(overnight.getAttribute("aria-checked")).toBe("true");
+  });
+
   it("renders without a surface background, border, or rounded container", () => {
     render(<TimeField aria-label="Plain time" value={assertISOTime("09:30")} />);
     const field = document.querySelector<HTMLElement>("[data-slot='time-field']");
@@ -97,12 +151,12 @@ describe("TimeField", () => {
       expect(field.className).toContain("[&_[data-slot=time-field-column]]:min-w-0");
     }
     for (const field of fields.slice(1)) {
-      expect(field.closest("label")?.className).toContain("min-w-0");
-    }
-    for (const label of fields.slice(1).map((field) => field.closest("label"))) {
-      expect(label?.querySelector("span")?.className).toContain("bg-surface-base");
-      expect(label?.querySelector("span")?.className).toContain("px-2");
-      expect(label?.querySelector("span")?.className).toContain("py-1");
+      expect(field.closest("label")).toBeNull();
+      expect(field.parentElement?.className).toContain("min-w-0");
+      const heading = field.parentElement?.querySelector(":scope > span");
+      expect(heading?.className).toContain("bg-surface-base");
+      expect(heading?.className).toContain("px-2");
+      expect(heading?.className).toContain("py-1");
     }
   });
 

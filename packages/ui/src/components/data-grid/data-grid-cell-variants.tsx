@@ -50,6 +50,29 @@ const Check = createIconSlot("check");
 const Upload = createIconSlot("upload");
 const X = createIconSlot("x");
 
+function useInlineEditorFocus(
+  ref: React.RefObject<HTMLDivElement | null>,
+  isEditing: boolean,
+  value: string,
+) {
+  const wasEditing = React.useRef(false);
+  React.useEffect(() => {
+    const entering = isEditing && !wasEditing.current;
+    wasEditing.current = isEditing;
+    const editor = ref.current;
+    if (!entering || !editor) return;
+    editor.focus();
+    if (!editor.textContent && value) editor.textContent = value;
+    // Later input events own the selection, including IME and mid-string edits.
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }, [ref, isEditing, value]);
+}
+
 export function ShortTextCell<TData>({
   cell,
   tableMeta,
@@ -67,7 +90,7 @@ export function ShortTextCell<TData>({
   const [value, setValue] = React.useState(initialValue);
   const cellRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const cancelBlurRef = React.useRef(false);
+  const skipBlurRef = React.useRef(false);
 
   const prevInitialValueRef = React.useRef(initialValue);
   if (initialValue !== prevInitialValueRef.current) {
@@ -79,9 +102,8 @@ export function ShortTextCell<TData>({
   }
 
   const onBlur = React.useCallback(() => {
-    if (cancelBlurRef.current) {
-      cancelBlurRef.current = false;
-      tableMeta?.onCellEditingStop?.();
+    if (skipBlurRef.current) {
+      skipBlurRef.current = false;
       return;
     }
     // Read the current value directly from the DOM to avoid stale state
@@ -89,8 +111,9 @@ export function ShortTextCell<TData>({
     if (!readOnly && currentValue !== initialValue) {
       tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: currentValue });
     }
-    tableMeta?.onCellEditingStop?.();
-  }, [tableMeta, rowIndex, columnId, initialValue, readOnly]);
+    // A later editor can already own focus when this blur arrives.
+    if (isEditing) tableMeta?.onCellEditingStop?.();
+  }, [isEditing, tableMeta, rowIndex, columnId, initialValue, readOnly]);
 
   const onInput = React.useCallback(
     (event: React.FormEvent<HTMLDivElement>) => {
@@ -103,6 +126,7 @@ export function ShortTextCell<TData>({
   const onWrapperKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (isEditing) {
+        if (event.key === "Enter" || event.key === "Tab") skipBlurRef.current = true;
         if (event.key === "Enter") {
           event.preventDefault();
           const currentValue = cellRef.current?.textContent ?? "";
@@ -133,11 +157,10 @@ export function ShortTextCell<TData>({
           const element = cellRef.current;
           if (element) element.textContent = initialValue ?? "";
           if (element && document.activeElement === element) {
-            cancelBlurRef.current = true;
+            skipBlurRef.current = true;
             element.blur();
-          } else {
-            tableMeta?.onCellEditingStop?.();
           }
+          tableMeta?.onCellEditingStop?.();
         }
       } else if (
         isFocused &&
@@ -165,24 +188,7 @@ export function ShortTextCell<TData>({
     [isEditing, isFocused, initialValue, tableMeta, rowIndex, columnId, readOnly],
   );
 
-  React.useEffect(() => {
-    if (isEditing && cellRef.current) {
-      cellRef.current.focus();
-
-      if (!cellRef.current.textContent && value) {
-        cellRef.current.textContent = value;
-      }
-
-      if (cellRef.current.textContent) {
-        const range = document.createRange();
-        const selection = window.getSelection();
-        range.selectNodeContents(cellRef.current);
-        range.collapse(false);
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-    }
-  }, [isEditing, value]);
+  useInlineEditorFocus(cellRef, isEditing, value);
 
   const displayValue = !isEditing ? (value ?? "") : "";
   const leading = cell.column.columnDef.meta?.leading?.(cell.row.original);
@@ -211,6 +217,7 @@ export function ShortTextCell<TData>({
         contentEditable={isEditing}
         tabIndex={-1}
         ref={cellRef}
+        onFocus={() => { skipBlurRef.current = false; }}
         onBlur={onBlur}
         onInput={onInput}
         suppressContentEditableWarning
@@ -245,49 +252,56 @@ export function LongTextCell<TData>({
   const pendingCharRef = React.useRef<string | null>(null);
   const sideOffset = -(containerRef.current?.clientHeight ?? 0);
 
-  const prevInitialValueRef = React.useRef(initialValue);
-  if (initialValue !== prevInitialValueRef.current) {
-    prevInitialValueRef.current = initialValue;
-    setValue(initialValue ?? "");
+  const rowId = cell.row.id;
+  const edit = React.useRef<{
+    rowId: string;
+    columnId: string;
+    original: string;
+    lastSaved?: string;
+  } | null>(null);
+
+  function save(draft: string) {
+    const current = edit.current;
+    if (!current || readOnly || !isEditing || current.rowId !== rowId || current.columnId !== columnId) return;
+    if (draft === (current.lastSaved ?? current.original ?? "")) return;
+    current.lastSaved = draft;
+    tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: draft });
   }
 
-  const debouncedSave = useDebouncedCallback((newValue: string) => {
-    if (!readOnly) {
-      tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: newValue });
-    }
-  }, 300);
+  const debouncedSave = useDebouncedCallback(save, 300);
 
-  const onSave = React.useCallback(() => {
-    // Immediately save any pending changes and close the popover
-    if (!readOnly && value !== initialValue) {
-      tableMeta?.onDataUpdate?.({ rowIndex, columnId, value });
-    }
-    tableMeta?.onCellEditingStop?.();
-  }, [tableMeta, value, initialValue, rowIndex, columnId, readOnly]);
-
-  const onCancel = React.useCallback(() => {
-    // Restore the original value
+  React.useLayoutEffect(() => {
+    const current = edit.current;
+    // Acknowledging our own autosave must not reset the original or a newer draft.
+    if (isEditing && !readOnly && current?.rowId === rowId &&
+        current.columnId === columnId && current.lastSaved === initialValue) return;
+    debouncedSave.cancel();
+    edit.current = isEditing && !readOnly ? { rowId, columnId, original: initialValue } : null;
     setValue(initialValue ?? "");
-    if (!readOnly) {
-      tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: initialValue });
-    }
-    tableMeta?.onCellEditingStop?.();
-  }, [tableMeta, initialValue, rowIndex, columnId, readOnly]);
+  }, [isEditing, readOnly, rowId, columnId, initialValue, debouncedSave]);
 
-  const onOpenChange = React.useCallback(
-    (open: boolean) => {
-      if (open && !readOnly) {
-        tableMeta?.onCellEditingStart?.(rowIndex, columnId);
-      } else {
-        // Immediately save any pending changes when closing
-        if (!readOnly && value !== initialValue) {
-          tableMeta?.onDataUpdate?.({ rowIndex, columnId, value });
-        }
-        tableMeta?.onCellEditingStop?.();
-      }
-    },
-    [tableMeta, value, initialValue, rowIndex, columnId, readOnly],
-  );
+  function finish(action: "save" | "cancel", direction?: "left" | "right") {
+    const current = edit.current;
+    if (!current) return;
+    debouncedSave.cancel();
+    const next = action === "cancel" ? current.original : value;
+    const restore = current.lastSaved !== undefined && initialValue === current.lastSaved &&
+      current.original !== initialValue;
+    const changed = value !== (current.lastSaved ?? current.original ?? "");
+    // Blur and popover dismissal can both follow the same keystroke.
+    edit.current = null;
+    if (action === "cancel") setValue(current.original ?? "");
+    if (!readOnly && (action === "cancel" ? restore : changed)) {
+      tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: next });
+    }
+    if (direction) tableMeta?.onCellEditingStop?.({ direction });
+    else tableMeta?.onCellEditingStop?.();
+  }
+
+  function onOpenChange(open: boolean) {
+    if (!open) finish("save");
+    else if (!readOnly) tableMeta?.onCellEditingStart?.(rowIndex, columnId);
+  }
 
   const onOpenAutoFocus: NonNullable<
     React.ComponentProps<typeof PopoverContent>["onOpenAutoFocus"]
@@ -336,16 +350,9 @@ export function LongTextCell<TData>({
     [isFocused, isEditing, readOnly],
   );
 
-  const onBlur = React.useCallback(() => {
-    // Immediately save any pending changes on blur
-    if (!readOnly && value !== initialValue) {
-      tableMeta?.onDataUpdate?.({ rowIndex, columnId, value });
-    }
-    tableMeta?.onCellEditingStop?.();
-  }, [tableMeta, value, initialValue, rowIndex, columnId, readOnly]);
-
   const onChange = React.useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+      if (!edit.current) return;
       const newValue = event.target.value;
       setValue(newValue);
       debouncedSave(newValue);
@@ -353,30 +360,20 @@ export function LongTextCell<TData>({
     [debouncedSave],
   );
 
-  const onKeyDown = React.useCallback(
-    (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onCancel();
-      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        onSave();
-      } else if (event.key === "Tab") {
-        event.preventDefault();
-        // Save any pending changes
-        if (value !== initialValue) {
-          tableMeta?.onDataUpdate?.({ rowIndex, columnId, value });
-        }
-        tableMeta?.onCellEditingStop?.({
-          direction: event.shiftKey ? "left" : "right",
-        });
-        return;
-      }
-      // Stop propagation to prevent grid navigation
-      event.stopPropagation();
-    },
-    [onSave, onCancel, value, initialValue, tableMeta, rowIndex, columnId],
-  );
+  function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    event.stopPropagation();
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finish("cancel");
+    } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      finish("save");
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      finish("save", event.shiftKey ? "left" : "right");
+    }
+  }
 
   return (
     <Popover open={isEditing} onOpenChange={onOpenChange}>
@@ -412,7 +409,8 @@ export function LongTextCell<TData>({
           className="max-h-[300px] min-h-[150px] resize-none overflow-y-auto rounded-none border-0 shadow-none focus-visible:ring-1 focus-visible:ring-focus-ring"
           ref={textareaRef}
           value={value}
-          onBlur={onBlur}
+          readOnly={readOnly}
+          onBlur={() => finish("save")}
           onChange={onChange}
           onKeyDown={onKeyDown}
         />
@@ -580,7 +578,7 @@ export function UrlCell<TData>({
   const [value, setValue] = React.useState(initialValue ?? "");
   const cellRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const cancelBlurRef = React.useRef(false);
+  const skipBlurRef = React.useRef(false);
 
   const prevInitialValueRef = React.useRef(initialValue);
   if (initialValue !== prevInitialValueRef.current) {
@@ -592,9 +590,8 @@ export function UrlCell<TData>({
   }
 
   const onBlur = React.useCallback(() => {
-    if (cancelBlurRef.current) {
-      cancelBlurRef.current = false;
-      tableMeta?.onCellEditingStop?.();
+    if (skipBlurRef.current) {
+      skipBlurRef.current = false;
       return;
     }
     const currentValue = cellRef.current?.textContent?.trim() ?? "";
@@ -606,8 +603,9 @@ export function UrlCell<TData>({
         value: currentValue || null,
       });
     }
-    tableMeta?.onCellEditingStop?.();
-  }, [tableMeta, rowIndex, columnId, initialValue, readOnly]);
+    // A later editor can already own focus when this blur arrives.
+    if (isEditing) tableMeta?.onCellEditingStop?.();
+  }, [isEditing, tableMeta, rowIndex, columnId, initialValue, readOnly]);
 
   const onInput = React.useCallback(
     (event: React.FormEvent<HTMLDivElement>) => {
@@ -620,6 +618,7 @@ export function UrlCell<TData>({
   const onWrapperKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (isEditing) {
+        if (event.key === "Enter" || event.key === "Tab") skipBlurRef.current = true;
         if (event.key === "Enter") {
           event.preventDefault();
           const currentValue = cellRef.current?.textContent?.trim() ?? "";
@@ -650,11 +649,10 @@ export function UrlCell<TData>({
           const element = cellRef.current;
           if (element) element.textContent = initialValue ?? "";
           if (element && document.activeElement === element) {
-            cancelBlurRef.current = true;
+            skipBlurRef.current = true;
             element.blur();
-          } else {
-            tableMeta?.onCellEditingStop?.();
           }
+          tableMeta?.onCellEditingStop?.();
         }
       } else if (
         isFocused &&
@@ -714,24 +712,7 @@ export function UrlCell<TData>({
     [isEditing, value],
   );
 
-  React.useEffect(() => {
-    if (isEditing && cellRef.current) {
-      cellRef.current.focus();
-
-      if (!cellRef.current.textContent && value) {
-        cellRef.current.textContent = value;
-      }
-
-      if (cellRef.current.textContent) {
-        const range = document.createRange();
-        const selection = window.getSelection();
-        range.selectNodeContents(cellRef.current);
-        range.collapse(false);
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-    }
-  }, [isEditing, value]);
+  useInlineEditorFocus(cellRef, isEditing, value);
 
   const displayValue = !isEditing ? (value ?? "") : "";
   const urlHref = displayValue ? getUrlHref(displayValue) : "";
@@ -780,6 +761,7 @@ export function UrlCell<TData>({
           contentEditable={isEditing}
           tabIndex={-1}
           ref={cellRef}
+          onFocus={() => { skipBlurRef.current = false; }}
           onBlur={onBlur}
           onInput={onInput}
           suppressContentEditableWarning

@@ -12,6 +12,10 @@ related: [table, badge, button, grouped-data-table-01, grouped-data-table-02]
 
 # DataTable
 
+用 `createColumnHelper<TData>()` 定义字符串、数值等不同类型的列，可直接传给 `useDataTable`。多列排序时，`aria-sort` 标记主排序列。选择状态和活动行均会体现为 `aria-selected`。
+
+`DataTableToolbar` 会根据当前叶子列的 meta 生成筛选器。通过 `labels.reset` 和 `labels.resetFilters` 分别设置重置按钮文案和可访问名称。`labels.clearFilters` 传给筛选弹层，`labels.customizeColumns` 和 `labels.pinned` 传给列设置。
+
 useDataTable 接收 TanStack TableOptions，提供本地或受控的筛选、排序、选择、分页、列顺序、列显隐和固定状态；其他状态如 grouping / expanded 通过 state 透传。加载、空状态、行激活、横向滚动和固定列表现由 DataTable 负责。
 
 variant 默认 framed，保留表格自身的背景、边框和圆角。嵌入已有分组或卡片时使用 variant="embedded"，由父容器拥有表面和外框；通过 style.backgroundColor 传入与父容器相同的背景，固定列及其加载占位也使用该背景。切换外观不重建表格内容，悬停、选中和局部横向滚动保持原有行为。

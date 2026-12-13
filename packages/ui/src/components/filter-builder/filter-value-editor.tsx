@@ -22,7 +22,7 @@ import type {
   SelectFilterField,
 } from "./filter-types";
 import { FilterOptionList } from "./filter-option-list";
-import { operatorNeedsValue, validateFilterValue } from "./filter-utils";
+import { dateRangeValue, operatorNeedsValue, validateFilterValue } from "./filter-utils";
 
 interface FilterValueEditorProps {
   autoFocus?: boolean;
@@ -104,9 +104,8 @@ function InputValueEditor({
 
   React.useEffect(() => setDraft(toInputDraft(value)), [value]);
   React.useEffect(() => {
-    if (open || !autoFocus) return;
-    setOpen(true);
-  }, [autoFocus, open]);
+    if (autoFocus) setOpen(true);
+  }, [autoFocus]);
   React.useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => inputRef.current?.focus());
@@ -314,24 +313,25 @@ function DateValueEditor({
   field,
   locale,
   onChange,
+  operator,
   readOnly,
   size,
   value,
 }: FilterValueEditorProps & { field: Extract<FilterField, { type: "date" | "dateRange" }> }) {
-  const isRange = field.type === "dateRange";
+  const isRange = field.type === "dateRange" || operator === "isBetween";
   const pickerLocale = locale ?? field.locale?.code ?? "en-US";
   const minValue = field.minDate ? parseISODate(field.minDate) : undefined;
   const maxValue = field.maxDate ? parseISODate(field.maxDate) : undefined;
   if (isRange) {
-    const range = value && typeof value === "object" && !Array.isArray(value)
-      ? (() => {
-          const candidate = value as { from?: unknown; to?: unknown };
-          const from = typeof candidate.from === "string" ? parseISODate(candidate.from) : undefined;
-          const to = typeof candidate.to === "string" ? parseISODate(candidate.to) : undefined;
-          return from && to ? { from, to } : undefined;
-        })()
-      : undefined;
-    return <DateRangePicker calendarTimeZone="UTC" commitMode="complete" disabled={disabled} locale={pickerLocale} maxValue={maxValue} minValue={minValue} numberOfMonths={1} onValueChange={(next) => onChange(next)} readOnly={readOnly} size={size} value={range} />;
+    const candidate = dateRangeValue(value);
+    const from = candidate?.from ? parseISODate(candidate.from) : undefined;
+    const to = candidate?.to ? parseISODate(candidate.to) : undefined;
+    const range = from && to ? { from, to } : undefined;
+    return <DateRangePicker calendarTimeZone="UTC" commitMode="complete" disabled={disabled}
+      locale={pickerLocale} maxValue={maxValue} minValue={minValue} numberOfMonths={1}
+      onValueChange={(next) => onChange(next)}
+      placeholder={from || to ? `${from ?? "…"} – ${to ?? "…"}` : undefined}
+      readOnly={readOnly} size={size} value={range} />;
   }
   const date = typeof value === "string" ? parseISODate(value) : undefined;
   return <DatePicker calendarTimeZone="UTC" commitMode="complete" disabled={disabled} locale={pickerLocale} maxValue={maxValue} minValue={minValue} onValueChange={(next) => onChange(next)} readOnly={readOnly} size={size} value={date} />;

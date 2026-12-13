@@ -34,6 +34,34 @@ function clipboard(initial = "") {
 }
 
 describe("DataGrid source data integrity", () => {
+  it("keeps pasted date-only values local and rejects impossible dates", async () => {
+    clipboard("2028-02-29\t2026-02-29");
+    const onDataChange = vi.fn();
+    const values = [{ start: "2026-01-01", end: "2026-01-02" }];
+    const dateColumns: ColumnDef<typeof values[number]>[] = ["start", "end"].map((accessorKey) => ({
+      accessorKey, meta: { cell: { variant: "date" } },
+    }));
+    const { result } = renderHook(() => useDataGrid({
+      columns: dateColumns, data: values, onDataChange, enablePaste: true,
+    }));
+    act(() => result.current.tableMeta.onCellClick?.(0, "start"));
+    await act(async () => { await result.current.tableMeta.onCellsPaste?.(); });
+    expect(onDataChange).toHaveBeenLastCalledWith([{ start: "2028-02-29", end: "2026-01-02" }]);
+  });
+
+  it("preserves Date-backed columns when pasting a local date", async () => {
+    clipboard("2026-03-08");
+    const onDataChange = vi.fn();
+    const values = [{ day: new Date(2026, 0, 1) }];
+    const { result } = renderHook(() => useDataGrid({
+      columns: [{ accessorKey: "day", meta: { cell: { variant: "date" } } }],
+      data: values, onDataChange, enablePaste: true,
+    }));
+    act(() => result.current.tableMeta.onCellClick?.(0, "day"));
+    await act(async () => { await result.current.tableMeta.onCellsPaste?.(); });
+    expect(onDataChange).toHaveBeenLastCalledWith([{ day: new Date(2026, 2, 8) }]);
+  });
+
   it.each([{ isComposing: true }, { keyCode: 229 }])("does not intercept IME keys in global/native grid handlers: %j", (composition) => {
     let grid: ReturnType<typeof useDataGrid<Item>>;
     function Demo() {
@@ -196,6 +224,32 @@ describe("DataGrid source data integrity", () => {
     expect(screen.getByRole("textbox").textContent).toBe("Figma");
   });
 
+  it("accepts Escape on a clicked cell before the next frame and leaves focus outside", () => {
+    const callbacks: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(callback => callbacks.push(callback));
+    function Demo() {
+      const grid = useDataGrid({ columns, data });
+      return <>
+        <DataGrid {...grid} virtualItems={[{ index: 0, key: 0, start: 0, end: 36, size: 36, lane: 0 }]} virtualTotalSize={36} />
+        <button type="button">After grid</button>
+      </>;
+    }
+    try {
+      render(<Demo />);
+      const cell = screen.getByText("hidden A").closest('[data-slot="grid-cell-wrapper"]')!;
+      fireEvent.click(cell);
+      expect(document.activeElement).toBe(cell);
+      fireEvent.keyDown(cell, { key: "Escape" });
+      expect(cell.hasAttribute("data-focused")).toBe(false);
+      const after = screen.getByRole("button", { name: "After grid" });
+      act(() => after.focus());
+      act(() => { for (const callback of callbacks.splice(0)) callback(0); });
+      expect(document.activeElement).toBe(after);
+    } finally {
+      raf.mockRestore();
+    }
+  });
+
   it("does not let delayed cell focus blur an editor started by a second click", () => {
     const callbacks: FrameRequestCallback[] = [];
     const raf = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => { callbacks.push(callback); return callbacks.length; });
@@ -300,6 +354,105 @@ describe("DataGrid source data integrity", () => {
     act(() => result.current.tableMeta.onCellClick?.(0, "c"));
     await act(async () => { await result.current.tableMeta.onCellsPaste?.(); });
     expect(onDataChange).toHaveBeenLastCalledWith([{ a: "", b: "not-a-number", c: "valid", d: 4 }]);
+  });
+});
+
+describe("DataGrid bulk operations", () => {
+  function setup(rowCount: number, width: number) {
+    const data = Array.from({ length: rowCount }, (_, i) => ({ name: `match-${i}` }));
+    const columns: ColumnDef<Item>[] = Array.from({ length: width }, (_, i) => ({
+      id: `field:${i}`, accessorFn: (row) => row.name,
+    }));
+    return renderHook(() => useDataGrid({
+      data, columns, enableSearch: true,
+      initialState: {
+        columnVisibility: { "field:1": false },
+        columnPinning: { left: [`field:${width - 1}`], right: ["field:0"] },
+      },
+    }));
+  }
+
+  it.each([[4, 8], [4, 32], [32, 8]])("searches each visible row once (%i rows, %i columns)", async (rows, width) => {
+    const { result } = setup(rows, width);
+    const reads = result.current.table.getRowModel().rows.map(row => vi.spyOn(row, "getVisibleCells"));
+    await act(async () => result.current.searchState?.onSearch("MATCH-"));
+    expect(reads.reduce((n, read) => n + read.mock.calls.length, 0)).toBeLessThanOrEqual(rows);
+    const matches = result.current.searchState!.searchMatches;
+    expect(matches).toHaveLength(rows * (width - 1));
+    expect(matches[0]).toEqual({ rowIndex: 0, columnId: `field:${width - 1}` });
+    expect(matches[width - 2]).toEqual({ rowIndex: 0, columnId: "field:0" });
+    expect(matches[width - 1]?.rowIndex).toBe(1);
+    expect(matches.some(cell => cell.columnId === "field:1")).toBe(false);
+    await act(async () => result.current.searchState?.onSearch("  "));
+    expect(result.current.searchState?.searchMatches).toEqual([]);
+    expect(result.current.searchState?.matchIndex).toBe(-1);
+  });
+
+  it.each([32, 128])("maps %i selected rows in a linear pass", async count => {
+    const { result } = setup(count, 4);
+    const rows = result.current.table.getRowModel().rows;
+    let reads = 0;
+    for (const row of rows) {
+      const id = row.id;
+      Object.defineProperty(row, "id", { configurable: true, get() { reads++; return id; } });
+    }
+    await act(async () => result.current.table.toggleAllRowsSelected(true));
+    expect(reads).toBeLessThanOrEqual(8 * count);
+    expect(result.current.tableMeta.selectionState?.selectedCells.size).toBe(count * 3);
+    await act(async () => result.current.table.toggleAllRowsSelected(false));
+    expect(result.current.tableMeta.selectionState?.selectedCells.size).toBe(0);
+  });
+
+  it.each(["onCellsCopy", "onCellsCut"] as const)("keeps sparse TSV positions in pinned order for %s", async action => {
+    const api = clipboard();
+    const { result } = setup(2, 4);
+    const toggle = { ctrlKey: true, preventDefault() {} } as React.MouseEvent;
+    act(() => {
+      result.current.tableMeta.onCellClick?.(1, "field:3", toggle);
+      result.current.tableMeta.onCellClick?.(0, "field:0", toggle);
+    });
+    await act(async () => { await result.current.tableMeta[action]?.(); });
+    expect(api.writeText).toHaveBeenCalledWith("\tmatch-0\nmatch-1\t");
+  });
+
+  it("keeps both selected records when business IDs repeat", async () => {
+    const api = clipboard();
+    const items = [{ name: "first", code: "shared" }, { name: "second", code: "shared" }];
+    const itemColumns: ColumnDef<(typeof items)[number]>[] = [{ accessorKey: "name" }];
+    const { result } = renderHook(() => useDataGrid({
+      columns: itemColumns, data: items, getRowId: row => row.code,
+    }));
+    await act(async () => result.current.table.setRowSelection({ shared: true }));
+    await act(async () => { await result.current.tableMeta.onCellsCopy?.(); });
+    expect(api.writeText).toHaveBeenCalledWith("first\nsecond");
+  });
+
+  it("copies the new selection even before React commits the next render", async () => {
+    const api = clipboard();
+    const { result } = renderHook(() => useDataGrid({ columns, data }));
+    await act(async () => {
+      result.current.table.setRowSelection({ "2": true });
+      await result.current.tableMeta.onCellsCopy?.();
+    });
+    expect(api.writeText).toHaveBeenCalledWith("target");
+  });
+
+  it("keeps disabled rows out of row select-all and ignores absent IDs", async () => {
+    const { result } = renderHook(() => useDataGrid({ data, columns, enableRowSelection: row => row.index !== 1 }));
+    await act(async () => result.current.table.toggleAllRowsSelected(true));
+    expect(result.current.tableMeta.selectionState?.selectedCells).toEqual(new Set(["0:name", "2:name"]));
+    await act(async () => result.current.table.setRowSelection({ missing: true, "0": false, "2": true }));
+    expect(result.current.tableMeta.selectionState?.selectedCells).toEqual(new Set(["2:name"]));
+  });
+
+  it.each(["onCellsCopy", "onCellsCut"] as const)("preserves IDs containing colons in %s", async action => {
+    const api = clipboard();
+    const { result } = setup(3, 8);
+    await act(async () => result.current.table.toggleAllRowsSelected(true));
+    const reads = result.current.table.getRowModel().rows.map(row => vi.spyOn(row, "getVisibleCells"));
+    await act(async () => { await result.current.tableMeta[action]?.(); });
+    expect(api.writeText).toHaveBeenCalledWith([0, 1, 2].map(i => Array(7).fill(`match-${i}`).join("\t")).join("\n"));
+    expect(reads.reduce((n, read) => n + read.mock.calls.length, 0)).toBeLessThanOrEqual(3);
   });
 });
 

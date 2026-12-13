@@ -3584,6 +3584,7 @@
         "utils",
         "button",
         "calendar",
+        "checkbox",
         "input-group",
         "popover",
         "mobile-drawer",

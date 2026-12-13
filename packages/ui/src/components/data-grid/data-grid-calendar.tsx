@@ -9,7 +9,7 @@ import {
 } from "react-day-picker";
 import { cn } from "#system/utils";
 import { createIconSlot } from "#system/icon-context";
-import { buttonVariants, type ButtonProps } from "../button";
+import { Button, buttonVariants, type ButtonProps } from "../button";
 
 const ChevronDownIcon = createIconSlot("chevron-down");
 const ChevronLeftIcon = createIconSlot("chevron-left");
@@ -58,9 +58,20 @@ function Calendar({
     formatMonthDropdown: (date: Date) => monthFormatter.format(date),
     ...formatters,
   }), [formatters, monthFormatter]);
+  const monthButton = React.useMemo(() => {
+    function MonthButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+      return <Button iconOnly variant={buttonVariant} {...props} />;
+    }
+    return MonthButton;
+  }, [buttonVariant]);
   const resolvedComponents = React.useMemo(
-    () => ({ ...calendarComponents, ...components }),
-    [components],
+    () => ({
+      ...calendarComponents,
+      PreviousMonthButton: monthButton,
+      NextMonthButton: monthButton,
+      ...components,
+    }),
+    [components, monthButton],
   );
   const defaultClassNames = getDefaultClassNames();
   const calendarClassNames: Partial<ClassNames> = {

@@ -17,6 +17,7 @@ import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import * as React from "react";
 import { toast } from "#components/toast";
 import {
+  formatDateToString,
   getCellKey,
   getIsFileCellData,
   getIsInPopover,
@@ -24,6 +25,7 @@ import {
   getScrollDirection,
   matchSelectOption,
   parseCellKey,
+  parseLocalDate,
   scrollCellIntoView,
 } from "#system/data-grid";
 import type {
@@ -571,216 +573,64 @@ function useDataGrid<TData>({
     [getColumnIds, store],
   );
 
-  const onCellsCopy = React.useCallback(async () => {
-    const navigableColumnIds = getNavigableColumnIds();
-    const currentState = store.getState();
+  const writeSelection = React.useCallback(async (operation: "copy" | "cut") => {
+    const cutting = operation === "cut";
+    if (cutting && propsRef.current.readOnly) return;
 
-    let selectedCellsArray: string[];
-    if (!currentState.selectionState.selectedCells.size) {
-      if (!currentState.focusedCell) return;
-      const focusedCellKey = getCellKey(
-        currentState.focusedCell.rowIndex,
-        currentState.focusedCell.columnId,
-      );
-      selectedCellsArray = [focusedCellKey];
-    } else {
-      selectedCellsArray = Array.from(
-        currentState.selectionState.selectedCells,
-      );
-    }
+    const table = tableRef.current;
+    if (!table) return;
+    const { focusedCell, selectionState } = store.getState();
+    const keys = selectionState.selectedCells.size
+      ? selectionState.selectedCells
+      : focusedCell ? [getCellKey(focusedCell.rowIndex, focusedCell.columnId)] : [];
+    const rows = table.getRowModel().rows;
+    const columns = getNavigableColumnIds();
+    const allowed = new Set(columns);
+    const selectedColumns = new Set<string>();
+    const selectedKeys = new Set<string>();
+    const byRow = new Map<number, Map<string, string>>();
 
-    const currentTable = tableRef.current;
-    const rows = currentTable?.getRowModel().rows;
-    if (!rows) return;
-
-    const selectedColumns = new Set(
-      selectedCellsArray.map((key) => parseCellKey(key).columnId),
-    );
-    const selectedColumnIds = navigableColumnIds.filter((id) =>
-      selectedColumns.has(id),
-    );
-    selectedCellsArray = selectedCellsArray.filter((key) =>
-      selectedColumnIds.includes(parseCellKey(key).columnId),
-    );
-    if (selectedCellsArray.length === 0) return;
-
-    const cellData = new Map<string, string>();
-    for (const cellKey of selectedCellsArray) {
-      const { rowIndex, columnId } = parseCellKey(cellKey);
+    // Cell keys identify visual rows. Keep holes in sparse selections, but
+    // exclude hidden and non-data columns from both the TSV and cut markers.
+    for (const key of keys) {
+      const { rowIndex, columnId } = parseCellKey(key);
       const row = rows[rowIndex];
-      if (row) {
-        const cell = row
-          .getVisibleCells()
-          .find((c) => c.column.id === columnId);
-        if (cell) {
-          const value = cell.getValue();
-          const cellVariant = cell.column.columnDef?.meta?.cell?.variant;
-
-          let serializedValue = "";
-          if (cellVariant === "file" || cellVariant === "multi-select") {
-            serializedValue = value ? JSON.stringify(value) : "";
-          } else if (value instanceof Date) {
-            serializedValue = value.toISOString();
-          } else {
-            serializedValue = String(value ?? "");
-          }
-
-          cellData.set(cellKey, serializedValue);
-        }
+      if (!row || !allowed.has(columnId)) continue;
+      selectedKeys.add(key);
+      selectedColumns.add(columnId);
+      let cells = byRow.get(rowIndex);
+      if (!cells) {
+        cells = new Map();
+        byRow.set(rowIndex, cells);
       }
+      const value = row.getValue(columnId);
+      const variant = table.getColumn(columnId)?.columnDef.meta?.cell?.variant;
+      const text = variant === "file" || variant === "multi-select"
+        ? value ? JSON.stringify(value) : ""
+        : value instanceof Date ? value.toISOString() : String(value ?? "");
+      cells.set(columnId, text);
     }
-
-    const rowIndices = new Set<number>();
-    const colIndices = new Set<number>();
-
-    for (const cellKey of selectedCellsArray) {
-      const { rowIndex, columnId } = parseCellKey(cellKey);
-      rowIndices.add(rowIndex);
-      const colIndex = selectedColumnIds.indexOf(columnId);
-      if (colIndex >= 0) {
-        colIndices.add(colIndex);
-      }
-    }
-
-    const sortedRowIndices = Array.from(rowIndices).sort((a, b) => a - b);
-    const sortedColIndices = Array.from(colIndices).sort((a, b) => a - b);
-    const sortedColumnIds = sortedColIndices.map((i) => selectedColumnIds[i]);
-
-    const tsvData = sortedRowIndices
-      .map((rowIndex) =>
-        sortedColumnIds
-          .map((columnId) => {
-            const cellKey = `${rowIndex}:${columnId}`;
-            return cellData.get(cellKey) ?? "";
-          })
-          .join("\t"),
-      )
-      .join("\n");
+    if (!selectedKeys.size) return;
+    const orderedColumns = columns.filter(id => selectedColumns.has(id));
+    const tsvData = [...byRow.keys()].sort((a, b) => a - b).map(rowIndex => {
+      const cells = byRow.get(rowIndex)!;
+      return orderedColumns.map(id => cells.get(id) ?? "").join("\t");
+    }).join("\n");
 
     try {
       await navigator.clipboard.writeText(tsvData);
-
-      const currentState = store.getState();
-      if (currentState.cutCells.size > 0) {
-        store.setState("cutCells", new Set());
-      }
-
+      if (cutting) store.setState("cutCells", selectedKeys);
+      else if (store.getState().cutCells.size) store.setState("cutCells", new Set());
       toast.success(
-        `${selectedCellsArray.length} cell${
-          selectedCellsArray.length !== 1 ? "s" : ""
-        } copied`,
+        `${selectedKeys.size} cell${selectedKeys.size === 1 ? "" : "s"} ${cutting ? "cut" : "copied"}`,
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to copy to clipboard",
-      );
+      toast.error(error instanceof Error ? error.message : `Failed to ${operation} to clipboard`);
     }
-  }, [store, getNavigableColumnIds]);
+  }, [getNavigableColumnIds, propsRef, store]);
 
-  const onCellsCut = React.useCallback(async () => {
-    const navigableColumnIds = getNavigableColumnIds();
-    if (propsRef.current.readOnly) return;
-
-    const currentState = store.getState();
-
-    let selectedCellsArray: string[];
-    if (!currentState.selectionState.selectedCells.size) {
-      if (!currentState.focusedCell) return;
-      const focusedCellKey = getCellKey(
-        currentState.focusedCell.rowIndex,
-        currentState.focusedCell.columnId,
-      );
-      selectedCellsArray = [focusedCellKey];
-    } else {
-      selectedCellsArray = Array.from(
-        currentState.selectionState.selectedCells,
-      );
-    }
-
-    const currentTable = tableRef.current;
-    const rows = currentTable?.getRowModel().rows;
-    if (!rows) return;
-
-    const selectedColumns = new Set(
-      selectedCellsArray.map((key) => parseCellKey(key).columnId),
-    );
-    const selectedColumnIds = navigableColumnIds.filter((id) =>
-      selectedColumns.has(id),
-    );
-    selectedCellsArray = selectedCellsArray.filter((key) =>
-      selectedColumnIds.includes(parseCellKey(key).columnId),
-    );
-    if (selectedCellsArray.length === 0) return;
-
-    const cellData = new Map<string, string>();
-    for (const cellKey of selectedCellsArray) {
-      const { rowIndex, columnId } = parseCellKey(cellKey);
-      const row = rows[rowIndex];
-      if (row) {
-        const cell = row
-          .getVisibleCells()
-          .find((c) => c.column.id === columnId);
-        if (cell) {
-          const value = cell.getValue();
-          const cellVariant = cell.column.columnDef?.meta?.cell?.variant;
-
-          let serializedValue = "";
-          if (cellVariant === "file" || cellVariant === "multi-select") {
-            serializedValue = value ? JSON.stringify(value) : "";
-          } else if (value instanceof Date) {
-            serializedValue = value.toISOString();
-          } else {
-            serializedValue = String(value ?? "");
-          }
-
-          cellData.set(cellKey, serializedValue);
-        }
-      }
-    }
-
-    const rowIndices = new Set<number>();
-    const colIndices = new Set<number>();
-
-    for (const cellKey of selectedCellsArray) {
-      const { rowIndex, columnId } = parseCellKey(cellKey);
-      rowIndices.add(rowIndex);
-      const colIndex = selectedColumnIds.indexOf(columnId);
-      if (colIndex >= 0) {
-        colIndices.add(colIndex);
-      }
-    }
-
-    const sortedRowIndices = Array.from(rowIndices).sort((a, b) => a - b);
-    const sortedColIndices = Array.from(colIndices).sort((a, b) => a - b);
-    const sortedColumnIds = sortedColIndices.map((i) => selectedColumnIds[i]);
-
-    const tsvData = sortedRowIndices
-      .map((rowIndex) =>
-        sortedColumnIds
-          .map((columnId) => {
-            const cellKey = `${rowIndex}:${columnId}`;
-            return cellData.get(cellKey) ?? "";
-          })
-          .join("\t"),
-      )
-      .join("\n");
-
-    try {
-      await navigator.clipboard.writeText(tsvData);
-
-      store.setState("cutCells", new Set(selectedCellsArray));
-
-      toast.success(
-        `${selectedCellsArray.length} cell${
-          selectedCellsArray.length !== 1 ? "s" : ""
-        } cut`,
-      );
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to cut to clipboard",
-      );
-    }
-  }, [store, propsRef, getNavigableColumnIds]);
+  const onCellsCopy = React.useCallback(() => writeSelection("copy"), [writeSelection]);
+  const onCellsCut = React.useCallback(() => writeSelection("cut"), [writeSelection]);
 
   const restoreFocus = React.useCallback((element: HTMLDivElement | null) => {
     if (element && document.activeElement !== element) {
@@ -1007,6 +857,12 @@ function useDataGrid<TData>({
               case "date": {
                 if (!pastedValue) {
                   processedValue = null;
+                } else if (ISO_DATE_REGEX.test(pastedValue) && pastedValue.length === 10) {
+                  const date = parseLocalDate(pastedValue);
+                  if (!date) shouldSkip = true;
+                  else processedValue = pasteRows[targetRowIndex]?.getValue(targetColumnId) instanceof Date
+                    ? date
+                    : formatDateToString(date);
                 } else {
                   const date = new Date(pastedValue);
                   if (Number.isNaN(date.getTime())) shouldSkip = true;
@@ -1108,8 +964,8 @@ function useDataGrid<TData>({
                 }
 
                 if (ISO_DATE_REGEX.test(pastedValue)) {
-                  const date = new Date(pastedValue);
-                  if (!Number.isNaN(date.getTime())) {
+                  const date = pastedValue.length === 10 ? parseLocalDate(pastedValue) : new Date(pastedValue);
+                  if (date && !Number.isNaN(date.getTime())) {
                     processedValue = date.toLocaleDateString();
                     break;
                   }
@@ -1317,7 +1173,7 @@ function useDataGrid<TData>({
   );
 
   const focusCell = React.useCallback(
-    (rowIndex: number, columnId: string) => {
+    (rowIndex: number, columnId: string, clickedCell?: EventTarget | null) => {
       store.batch(() => {
         store.setState("focusedCell", { rowIndex, columnId });
         store.setState("editingCell", null);
@@ -1327,6 +1183,13 @@ function useDataGrid<TData>({
 
       if (currentState.searchOpen) return;
 
+      // Mousedown prevents native focus during drag selection. A clicked cell
+      // is already mounted, so it must receive keys even before the next frame.
+      if (clickedCell instanceof HTMLElement && clickedCell.isConnected &&
+          clickedCell === cellMapRef.current.get(getCellKey(rowIndex, columnId))) {
+        clickedCell.focus({ preventScroll: true });
+        return;
+      }
       focusCellWrapper(rowIndex, columnId);
     },
     [store, focusCellWrapper],
@@ -1720,7 +1583,6 @@ function useDataGrid<TData>({
 
   const onSearch = React.useCallback(
     (query: string) => {
-      const columnIds = getColumnIds();
       if (!query.trim()) {
         store.batch(() => {
           store.setState("searchMatches", []);
@@ -1739,11 +1601,9 @@ function useDataGrid<TData>({
         const row = rows[rowIndex];
         if (!row) continue;
 
-        for (const columnId of columnIds) {
-          const cell = row
-            .getVisibleCells()
-            .find((c) => c.column.id === columnId);
-          if (!cell) continue;
+        // TanStack exposes visible cells in left, center, right pinning order.
+        for (const cell of row.getVisibleCells()) {
+          const columnId = cell.column.id;
 
           const value = cell.getValue();
           const stringValue = String(value ?? "").toLowerCase();
@@ -1766,7 +1626,7 @@ function useDataGrid<TData>({
         });
       }
     },
-    [getColumnIds, store],
+    [store],
   );
 
   const onSearchQueryChange = React.useCallback(
@@ -1925,7 +1785,7 @@ function useDataGrid<TData>({
             selectionRange: null,
             isSelecting: false,
           });
-          focusCell(rowIndex, columnId);
+          focusCell(rowIndex, columnId, event?.currentTarget);
           scrollToCell();
           return;
         }
@@ -1950,7 +1810,7 @@ function useDataGrid<TData>({
         if (!isClickingSelectedCell) {
           onSelectionClear();
         } else {
-          focusCell(rowIndex, columnId);
+          focusCell(rowIndex, columnId, event?.currentTarget);
           scrollToCell();
           return;
         }
@@ -1964,7 +1824,7 @@ function useDataGrid<TData>({
       ) {
         onCellEditingStart(rowIndex, columnId);
       } else {
-        focusCell(rowIndex, columnId);
+        focusCell(rowIndex, columnId, event?.currentTarget);
         scrollToCell();
       }
     },
@@ -2112,37 +1972,33 @@ function useDataGrid<TData>({
     [store, propsRef],
   );
 
+  const cellsForRows = React.useCallback((selection: RowSelectionState) => {
+    const cells = new Set<string>();
+    const columnIds = getColumnIds();
+    const rows = tableRef.current?.getRowModel().rows ?? [];
+    for (const [rowIndex, row] of rows.entries()) {
+      if (selection[row.id] !== true) continue;
+      for (const columnId of columnIds) cells.add(getCellKey(rowIndex, columnId));
+    }
+    return cells;
+  }, [getColumnIds]);
+
   const onRowSelectionChange = React.useCallback(
     (updater: Updater<RowSelectionState>) => {
-      const columnIds = getColumnIds();
       const currentState = store.getState();
       const newRowSelection =
         typeof updater === "function"
           ? updater(currentState.rowSelection)
           : updater;
 
-      store.setState("rowSelection", newRowSelection);
-      if (propsRef.current.state?.rowSelection !== undefined) return;
-
-      const selectedRows = Object.keys(newRowSelection).filter(
-        (key) => newRowSelection[key],
-      );
-
-      const selectedCells = new Set<string>();
-      const rows = tableRef.current?.getRowModel().rows ?? [];
-
-      for (const rowId of selectedRows) {
-        const rowIndex = rows.findIndex((r) => r.id === rowId);
-        if (rowIndex === -1) continue;
-
-        for (const columnId of columnIds) {
-          selectedCells.add(getCellKey(rowIndex, columnId));
-        }
-      }
-
       store.batch(() => {
+        store.setState("rowSelection", newRowSelection);
+        if (propsRef.current.state?.rowSelection !== undefined) return;
+
+        // Copy/cut can follow setRowSelection in the same event, before the
+        // effect that reconciles controlled selection and visual row changes.
         store.setState("selectionState", {
-          selectedCells,
+          selectedCells: cellsForRows(newRowSelection),
           selectionRange: null,
           isSelecting: false,
         });
@@ -2150,7 +2006,7 @@ function useDataGrid<TData>({
         store.setState("editingCell", null);
       });
     },
-    [store, getColumnIds, propsRef],
+    [cellsForRows, store, propsRef],
   );
 
   const onRowSelect = React.useCallback(
@@ -2376,15 +2232,8 @@ function useDataGrid<TData>({
     if (!hasSelectedRows && !hadSelectedRowsRef.current) return;
     hadSelectedRowsRef.current = hasSelectedRows;
 
-    const selectedCells = new Set<string>();
-    const columnIds = getColumnIds();
-    for (const [rowIndex, row] of table.getRowModel().rows.entries()) {
-      if (!selectedRows[row.id]) continue;
-      for (const columnId of columnIds) {
-        selectedCells.add(getCellKey(rowIndex, columnId));
-      }
-    }
-    const current = store.getState().selectionState.selectedCells;
+    const selectedCells = cellsForRows(selectedRows);
+    const { selectedCells: current } = store.getState().selectionState;
     if (
       current.size === selectedCells.size &&
       Array.from(current).every((key) => selectedCells.has(key))
@@ -2397,7 +2246,7 @@ function useDataGrid<TData>({
   }, [
     table,
     store,
-    getColumnIds,
+    cellsForRows,
     table.getRowModel().rows,
     table.getState().rowSelection,
     table.getState().columnVisibility,

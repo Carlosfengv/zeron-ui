@@ -1,3 +1,4 @@
+import { isFilterCalendarDate } from "#system/filter-core";
 import type {
   FilterClause,
   FilterClauseValue,
@@ -106,17 +107,21 @@ function operatorAllowed(field: FilterField, operator: FilterOperator) {
 }
 
 function isIsoDate(value: string) {
-  return (/^\d{4}-\d{2}-\d{2}$/.test(value) || /^\d{4}-\d{2}-\d{2}T/.test(value)) && Number.isFinite(Date.parse(value));
+  return isFilterCalendarDate(value.slice(0, 10)) &&
+    (value.length === 10 || (value[10] === "T" && Number.isFinite(Date.parse(value))));
 }
 
 function validateValue(field: FilterField, operator: FilterOperator, value: FilterClauseValue | undefined) {
-  if (field.type === "date") {
+  if (field.type === "date" && operator !== "isBetween") {
     if (typeof value !== "string" || !isIsoDate(value)) return { valid: false as const, message: `Enter an ISO date for ${field.label}.` };
     return field.validate?.(value, { field, operator }) ?? { valid: true as const };
   }
-  if (field.type === "dateRange") {
+  if (field.type === "dateRange" || field.type === "date") {
     const range = value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
-    if (!range || typeof range.from !== "string" || typeof range.to !== "string" || !isIsoDate(range.from) || !isIsoDate(range.to)) {
+    if (!range || (!range.from && !range.to)
+      || (range.from !== undefined && (typeof range.from !== "string" || !isIsoDate(range.from)))
+      || (range.to !== undefined && (typeof range.to !== "string" || !isIsoDate(range.to)))
+      || (range.from && range.to && range.from > range.to)) {
       return { valid: false as const, message: `Enter an ISO date range for ${field.label}.` };
     }
     return field.validate?.(range, { field, operator }) ?? { valid: true as const };
@@ -154,9 +159,11 @@ function defaultParseValue(rawValue: string, context: FilterQueryValueParseConte
       ? { valid: true as const, operator: defaultOperator(field), value }
       : { valid: false as const, message: `Enter a value for ${field.label}.` };
   }
-  if (field.type === "dateRange" && rawValue.includes("..")) {
-    const [from, to] = rawValue.split("..", 2);
-    return { valid: true as const, operator: "isBetween" as FilterOperator, value: { from, to } };
+  if ((field.type === "dateRange" || field.type === "date") && rawValue.includes("..")) {
+    const [from, to, extra] = rawValue.split("..");
+    if (extra !== undefined) return { valid: false as const, message: `Enter an ISO date range for ${field.label}.` };
+    const value = { ...(from && { from }), ...(to && { to }) };
+    return { valid: true as const, operator: "isBetween" as FilterOperator, value };
   }
   const value = unquote(rawValue);
   if (!value && field.type !== "text") return { valid: false as const, message: `Enter a value for ${field.label}.` };

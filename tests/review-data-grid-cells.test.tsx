@@ -41,6 +41,104 @@ function edit(editor: HTMLElement, value: string) {
 }
 
 describe("DataGrid editor cancellation and read-only state", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("cancels a pending long text save even if blur follows Escape", async () => {
+    const onDataUpdate = vi.fn();
+    const onCellEditingStop = vi.fn();
+    render(<LongTextCell {...props("original", { onDataUpdate, onCellEditingStop })} />);
+    const editor = await screen.findByRole("textbox");
+    vi.useFakeTimers();
+    fireEvent.change(editor, { target: { value: "draft" } });
+    act(() => vi.advanceTimersByTime(299));
+    fireEvent.keyDown(editor, { key: "Escape" });
+    fireEvent.blur(editor);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onDataUpdate).not.toHaveBeenCalled();
+    expect(onCellEditingStop).toHaveBeenCalledTimes(1);
+    expect((editor as HTMLTextAreaElement).value).toBe("original");
+  });
+
+  it.each(["Tab", "Enter", "blur"])("commits long text only once on %s", async (key) => {
+    const onDataUpdate = vi.fn();
+    const onCellEditingStop = vi.fn();
+    render(<LongTextCell {...props("original", { onDataUpdate, onCellEditingStop })} />);
+    const editor = await screen.findByRole("textbox");
+    vi.useFakeTimers();
+    fireEvent.change(editor, { target: { value: "draft" } });
+    if (key !== "blur") fireEvent.keyDown(editor, { key, ctrlKey: key === "Enter", shiftKey: key === "Tab" });
+    fireEvent.blur(editor);
+    act(() => vi.advanceTimersByTime(301));
+    expect(onDataUpdate).toHaveBeenCalledExactlyOnceWith({ rowIndex: 0, columnId: "value", value: "draft" });
+    expect(onCellEditingStop).toHaveBeenCalledTimes(1);
+    if (key === "Tab") expect(onCellEditingStop).toHaveBeenCalledWith({ direction: "left" });
+  });
+
+  it.each([false, true])("restores only the editor's own autosave on Escape (external change: %s)", async (external) => {
+    const writes = vi.fn();
+    function Demo({ override }: { override?: string }) {
+      const [value, setValue] = React.useState("original");
+      return <LongTextCell {...props(override ?? value, {
+        onDataUpdate(update) {
+          if (!Array.isArray(update)) {
+            writes(update.value);
+            setValue(String(update.value));
+          }
+        },
+      })} />;
+    }
+    const { rerender } = render(<Demo />);
+    const editor = await screen.findByRole("textbox");
+    vi.useFakeTimers();
+    fireEvent.change(editor, { target: { value: "first" } });
+    act(() => vi.advanceTimersByTime(300));
+    expect(writes).toHaveBeenCalledExactlyOnceWith("first");
+    fireEvent.change(editor, { target: { value: "second" } });
+    if (external) rerender(<Demo override="external" />);
+    fireEvent.keyDown(editor, { key: "Escape" });
+    act(() => vi.advanceTimersByTime(301));
+    expect(writes.mock.calls).toEqual(external ? [["first"]] : [["first"], ["original"]]);
+    expect((editor as HTMLTextAreaElement).value).toBe(external ? "external" : "original");
+  });
+
+  it.each(["row", "readonly", "close", "unmount"])("discards pending long text on %s", async (reason) => {
+    const onDataUpdate = vi.fn();
+    const options = props("original", { onDataUpdate });
+    const { rerender, unmount } = render(<LongTextCell {...options} />);
+    const editor = await screen.findByRole("textbox");
+    vi.useFakeTimers();
+    fireEvent.change(editor, { target: { value: "draft" } });
+    if (reason === "unmount") unmount();
+    else rerender(<LongTextCell {...options}
+      cell={reason === "row" ? cell("original", "other") : options.cell}
+      readOnly={reason === "readonly"} isEditing={reason !== "close"} />);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onDataUpdate).not.toHaveBeenCalled();
+  });
+
+  it.each([editors[0], editors[2]])("preserves the caret during inline input in $name", ({ Component }) => {
+    render(<Component {...props("abcd")} />);
+    const editor = screen.getByRole("textbox");
+    editor.textContent = "abXcd";
+    const selection = window.getSelection()!;
+    selection.collapse(editor.firstChild, 3);
+    fireEvent.input(editor);
+    expect(selection.anchorNode).toBe(editor.firstChild);
+    expect(selection.anchorOffset).toBe(3);
+  });
+
+  it.each([editors[0], editors[2]])("ignores late blur after confirming $name", ({ Component, initial, draft }) => {
+    const onDataUpdate = vi.fn();
+    const onCellEditingStop = vi.fn();
+    render(<Component {...props(initial, { onDataUpdate, onCellEditingStop })} />);
+    const editor = screen.getByRole("textbox");
+    edit(editor, draft);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    fireEvent.blur(editor);
+    expect(onDataUpdate).toHaveBeenCalledTimes(1);
+    expect(onCellEditingStop).toHaveBeenCalledExactlyOnceWith({ moveToNextRow: true });
+  });
+
   it("closes the multi-select editor on Escape from its search input", async () => {
     const onDataUpdate = vi.fn();
     const onExit = vi.fn();

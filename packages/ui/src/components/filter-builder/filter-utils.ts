@@ -1,3 +1,4 @@
+import { isFilterCalendarDate as isIsoDate } from "#system/filter-core";
 import type {
   BuiltInFilterOperator,
   FilterBuilderMessages,
@@ -155,6 +156,13 @@ export function isBuiltInFilterOperator(
   return Object.prototype.hasOwnProperty.call(operatorLabels, operator);
 }
 
+// Older date editors stored a single day for isBetween. A newly edited
+// open interval already has an explicit { from } or { to } shape.
+export function dateRangeValue(value: FilterClauseValue | undefined) {
+  if (isIsoDate(value)) return { from: value, to: value };
+  return isDateRange(value) ? value : undefined;
+}
+
 export function validateFilterValue(
   field: FilterField,
   operator: FilterOperator,
@@ -182,12 +190,19 @@ export function validateFilterValue(
   }
 
   if (field.type === "date" || field.type === "dateRange") {
+    if (operator === "isBetween") {
+      const range = dateRangeValue(value);
+      if (!range || (!range.from && !range.to)) {
+        return { valid: false, message: "Enter a date range." } as const;
+      }
+      value = range;
+    }
     if (typeof value === "string" && !isIsoDate(value)) {
       return { valid: false, message: "Enter a valid date." } as const;
     }
     if (isDateRange(value)) {
-      if (value.from && !isIsoDate(value.from)) return { valid: false, message: "Enter a valid start date." } as const;
-      if (value.to && !isIsoDate(value.to)) return { valid: false, message: "Enter a valid end date." } as const;
+      if (value.from !== undefined && !isIsoDate(value.from)) return { valid: false, message: "Enter a valid start date." } as const;
+      if (value.to !== undefined && !isIsoDate(value.to)) return { valid: false, message: "Enter a valid end date." } as const;
       if (value.from && value.to && value.from > value.to) {
         return { valid: false, message: "The start date must be before the end date." } as const;
       }
@@ -220,19 +235,29 @@ export function parseFilterState(
       return { state: empty, error: "Invalid filter state." };
     }
     const fieldMap = new Map(fields.map((field) => [field.id, field]));
+    let invalidRange = false;
     const filters = parsed.filters.filter((candidate): candidate is FilterClause => {
       if (!candidate || typeof candidate !== "object") return false;
       const clause = candidate as Partial<FilterClause>;
       if (typeof clause.id !== "string" || typeof clause.field !== "string" || typeof clause.operator !== "string") return false;
       if (clause.meta !== undefined && !isFilterClauseMeta(clause.meta)) return false;
       const field = fieldMap.get(clause.field);
+      if ((field?.type === "date" || field?.type === "dateRange") && clause.operator === "isBetween") {
+        clause.value = dateRangeValue(clause.value);
+        if (!validateFilterValue(field, clause.operator, clause.value).valid) {
+          invalidRange = true;
+          return false;
+        }
+        return operatorsForField(field).some(({ value }) => value === clause.operator);
+      }
       return Boolean(
         field &&
           operatorsForField(field).some(({ value }) => value === clause.operator) &&
           validateFilterValue(field, clause.operator as FilterOperator, clause.value).valid,
       );
     });
-    return { state: { filters, logic: parsed.logic } };
+    const state = { filters, logic: parsed.logic };
+    return invalidRange ? { state, error: "Invalid date range." } : { state };
   } catch {
     return { state: empty, error: "Invalid filter state." };
   }
@@ -283,8 +308,8 @@ export function matchesFilter(value: unknown, filter: FilterClause): boolean {
     case "endsWith": return haystack.endsWith(needle);
     case "equals": case "is": return String(value) === String(query);
     case "notEquals": case "isNot": return String(value) !== String(query);
-    case "isAnyOf": return queryValues.includes(String(value));
-    case "isNoneOf": return !queryValues.includes(String(value));
+    case "isAnyOf": return values.some((item) => queryValues.includes(item));
+    case "isNoneOf": return !values.some((item) => queryValues.includes(item));
     case "includesAll": return queryValues.every((item) => values.includes(item));
     case "excludesAll": return queryValues.every((item) => !values.includes(item));
     case "lessThan": return Number(value) < Number(query);
@@ -296,11 +321,10 @@ export function matchesFilter(value: unknown, filter: FilterClause): boolean {
     case "onOrBefore": return String(value) <= String(query);
     case "onOrAfter": return String(value) >= String(query);
     case "isBetween": {
-      if (isDateRange(query)) {
-        return (!query.from || String(value) >= query.from) && (!query.to || String(value) <= query.to);
-      }
       if (Array.isArray(query)) return Number(value) >= Number(query[0]) && Number(value) <= Number(query[1]);
-      return false;
+      const range = dateRangeValue(query);
+      if (!range || (!range.from && !range.to) || value == null || value === "") return false;
+      return (!range.from || String(value) >= range.from) && (!range.to || String(value) <= range.to);
     }
     default: return false;
   }
@@ -327,9 +351,7 @@ function isJSONValue(value: unknown): value is JSONValue {
   return false;
 }
 
-export function isIsoDate(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-}
+export { isIsoDate };
 
 function readPath(value: unknown, path: string): unknown {
   return path.split(".").reduce<unknown>((current, key) =>
