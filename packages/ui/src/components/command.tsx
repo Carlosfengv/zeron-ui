@@ -40,7 +40,7 @@ function CommandDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <Command className="**:data-[slot=command-input-wrapper]:h-11 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:size-4 [&_[cmdk-input]]:h-11 [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-2 [&_[cmdk-item]_svg]:size-4">
+        <Command className="bg-transparent **:data-[slot=command-input-wrapper]:h-11 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:size-4 [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-2 [&_[cmdk-item]_svg]:size-4">
           {children}
         </Command>
       </DialogContent>
@@ -48,7 +48,7 @@ function CommandDialog({
   );
 }
 
-type CommandInputProps = React.ComponentProps<typeof CommandPrimitive.Input>;
+export type CommandInputProps = React.ComponentProps<typeof CommandPrimitive.Input>;
 
 function CommandInput({ asChild, className, children, ...props }: CommandInputProps) {
   if (asChild) {
@@ -60,12 +60,12 @@ function CommandInput({ asChild, className, children, ...props }: CommandInputPr
   }
 
   return (
-    <div data-slot="command-input-wrapper" className="flex h-control-md items-center gap-2 border-b-hairline border-border px-3">
+    <div data-slot="command-input-wrapper" className="flex h-control-lg items-center gap-2 border-b-hairline border-border px-3">
       <SearchIcon className="size-4 shrink-0 text-fg-subtle" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-control-lg w-full rounded-md bg-transparent py-2.5 text-body outline-hidden placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-full w-full rounded-md bg-transparent py-2.5 text-body outline-hidden placeholder:text-fg-subtle disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         {...props}
@@ -78,8 +78,8 @@ function CommandList({ className, ...props }: React.ComponentProps<typeof Comman
   return <CommandPrimitive.List data-slot="command-list" className={cn("max-h-[300px] scroll-py-1 overflow-y-auto overflow-x-hidden", className)} {...props} />;
 }
 
-function CommandEmpty(props: React.ComponentProps<typeof CommandPrimitive.Empty>) {
-  return <CommandPrimitive.Empty data-slot="command-empty" className="py-6 text-center text-body" {...props} />;
+function CommandEmpty({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Empty>) {
+  return <CommandPrimitive.Empty data-slot="command-empty" className={cn("py-6 text-center text-body", className)} {...props} />;
 }
 
 function CommandLoading({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Loading>) {
@@ -101,6 +101,27 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
 function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) {
   return <span data-slot="command-shortcut" className={cn("ml-auto text-fg-muted text-label", className)} {...props} />;
 }
+
+Command.displayName = "Command";
+CommandDialog.displayName = "CommandDialog";
+CommandEmpty.displayName = "CommandEmpty";
+CommandGroup.displayName = "CommandGroup";
+CommandInput.displayName = "CommandInput";
+CommandItem.displayName = "CommandItem";
+CommandList.displayName = "CommandList";
+CommandLoading.displayName = "CommandLoading";
+CommandSeparator.displayName = "CommandSeparator";
+CommandShortcut.displayName = "CommandShortcut";
+
+export type CommandProps = React.ComponentProps<typeof Command>;
+export type CommandDialogProps = React.ComponentProps<typeof CommandDialog>;
+export type CommandEmptyProps = React.ComponentProps<typeof CommandEmpty>;
+export type CommandGroupProps = React.ComponentProps<typeof CommandGroup>;
+export type CommandItemProps = React.ComponentProps<typeof CommandItem>;
+export type CommandListProps = React.ComponentProps<typeof CommandList>;
+export type CommandLoadingProps = React.ComponentProps<typeof CommandLoading>;
+export type CommandSeparatorProps = React.ComponentProps<typeof CommandSeparator>;
+export type CommandShortcutProps = React.ComponentProps<typeof CommandShortcut>;
 
 export {
   Command,

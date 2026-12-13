@@ -8,7 +8,7 @@ import {
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "#system/utils";
 import { useIcon } from "#system/icon-context";
-import { useSurface } from "#system/surface-context";
+import { SurfaceProvider, useSurface } from "#system/surface-context";
 import { resolveSurface, surfaceClasses } from "#system/surface-classes";
 import {
   NavItemTrailing,
@@ -53,23 +53,26 @@ export interface TopNavItemMenuTriggerProps
 }
 
 const TopNav = forwardRef<HTMLDivElement, TopNavProps>(({ variant, navigationAlign, className, ...props }, ref) => {
-  const floatingSurface = resolveSurface(useSurface(), "raised");
+  const parent = useSurface();
+  const surface = variant === "floating" ? resolveSurface(parent, "raised") : parent;
   return (
-    <div
-      ref={ref}
-      data-slot="top-nav"
-      data-variant={variant ?? "default"}
-      data-navigation-align={navigationAlign ?? "center"}
-      className={cn(
-        topNavVariants({ variant, navigationAlign }),
-        variant === "floating" && [
-          "rounded-xl",
-          surfaceClasses(floatingSurface, "raised"),
-        ],
-        className
-      )}
-      {...props}
-    />
+    <SurfaceProvider role={surface}>
+      <div
+        ref={ref}
+        data-slot="top-nav"
+        data-variant={variant ?? "default"}
+        data-navigation-align={navigationAlign ?? "center"}
+        className={cn(
+          topNavVariants({ variant, navigationAlign }),
+          variant === "floating" && [
+            "rounded-xl",
+            surfaceClasses(surface, "raised"),
+          ],
+          className
+        )}
+        {...props}
+      />
+    </SurfaceProvider>
   );
 });
 

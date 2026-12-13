@@ -5,14 +5,14 @@ import {
   type ComponentPropsWithoutRef,
   type CSSProperties,
 } from "react";
-import { SurfaceProvider } from "#system/surface-context";
+import { SurfaceProvider, useSurface } from "#system/surface-context";
 import { cn } from "#system/utils";
 
 /**
  * A composable, raised container for one cohesive area of work. It is a
  * surface component — like Card — rather than a page-layout primitive. Its
- * optional header and footer stay on the raised frame while the body becomes
- * the floating content surface.
+ * optional header and footer stay on the raised frame. The inset body shares
+ * the frame's menu level, including when the frame sits inside a dialog.
  */
 export type ContainerProps = ComponentPropsWithoutRef<"div">;
 export type ContainerHeaderProps = ComponentPropsWithoutRef<"header">;
@@ -26,19 +26,22 @@ export interface ContainerBodyProps extends ComponentPropsWithoutRef<"div"> {
 export type ContainerFooterProps = ComponentPropsWithoutRef<"footer">;
 
 const Container = forwardRef<HTMLDivElement, ContainerProps>(
-  ({ className, ...props }, ref) => (
-    <SurfaceProvider role="raised">
-      <div
-        ref={ref}
-        data-slot="container"
-        className={cn(
-          "concentric-2xl flex min-h-0 min-w-0 flex-col gap-1 rounded-2xl bg-surface-raised p-1",
-          className
-        )}
-        {...props}
-      />
-    </SurfaceProvider>
-  )
+  ({ className, ...props }, ref) => {
+    const parent = useSurface();
+    return (
+      <SurfaceProvider role={parent === "base" ? "raised" : parent}>
+        <div
+          ref={ref}
+          data-slot="container"
+          className={cn(
+            "concentric-2xl flex min-h-0 min-w-0 flex-col gap-1 rounded-2xl bg-surface-raised p-1",
+            className
+          )}
+          {...props}
+        />
+      </SurfaceProvider>
+    );
+  }
 );
 
 Container.displayName = "Container";
@@ -61,18 +64,16 @@ ContainerHeader.displayName = "ContainerHeader";
 
 const ContainerBody = forwardRef<HTMLDivElement, ContainerBodyProps>(
   ({ className, maxHeight, style, ...props }, ref) => (
-    <SurfaceProvider role="floating">
-      <div
-        ref={ref}
-        data-slot="container-body"
-        className={cn(
-          "min-h-0 min-w-0 flex-1 overflow-auto overscroll-auto rounded-concentric border-hairline border-border bg-surface-floating p-4",
-          className
-        )}
-        style={maxHeight === undefined ? style : { ...style, maxHeight }}
-        {...props}
-      />
-    </SurfaceProvider>
+    <div
+      ref={ref}
+      data-slot="container-body"
+      className={cn(
+        "min-h-0 min-w-0 flex-1 overflow-auto overscroll-auto rounded-concentric border-hairline border-border bg-surface-floating p-4",
+        className
+      )}
+      style={maxHeight === undefined ? style : { ...style, maxHeight }}
+      {...props}
+    />
   )
 );
 

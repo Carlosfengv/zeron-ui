@@ -2171,6 +2171,7 @@
         "utils",
         "springs",
         "icon-context",
+        "compose-refs",
         "tooltip"
       ],
       "files": [
@@ -3165,16 +3166,14 @@
       "name": "tooltip",
       "type": "registry:ui",
       "title": "Tooltip (Base UI)",
-      "description": "Floating tooltip with spring-based animations, configurable placement, and rich content support. Base UI flavor.",
+      "description": "Floating tooltip with placement-aware CSS transitions, reduced motion support, and rich content. Base UI flavor.",
       "dependencies": [
-        "motion",
         "@base-ui/react",
         "tw-animate-css"
       ],
       "registryDependencies": [
         "surfaces",
         "utils",
-        "springs",
         "portal-container-context"
       ],
       "files": [
@@ -3465,6 +3464,7 @@
         "elevated",
         "icon-context",
         "dropdown",
+        "portal-container-context",
         "sidebar-identity-row"
       ],
       "files": [

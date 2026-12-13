@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  createContext,
   forwardRef,
   memo,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -13,7 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Button } from "#components/button";
 import { cn } from "#system/utils";
 import { spring } from "#system/springs";
@@ -223,6 +225,8 @@ interface ToastFunction {
   info: (title: ReactNode, options?: Omit<ToastOptions, "status">) => ToastId;
   loading: (title: ReactNode, options?: Omit<ToastOptions, "status">) => ToastId;
   success: (title: ReactNode, options?: Omit<ToastOptions, "status">) => ToastId;
+  warning: (title: ReactNode, options?: Omit<ToastOptions, "status">) => ToastId;
+  danger: (title: ReactNode, options?: Omit<ToastOptions, "status">) => ToastId;
   error: (title: ReactNode, options?: Omit<ToastOptions, "status">) => ToastId;
   update: (id: ToastId, patch: ToastUpdate) => void;
   dismiss: (id?: ToastId) => void;
@@ -239,6 +243,10 @@ const toast = Object.assign(
       addToast(title, { ...options, status: "loading" }),
     success: (title: ReactNode, options?: Omit<ToastOptions, "status">) =>
       addToast(title, { ...options, status: "success" }),
+    warning: (title: ReactNode, options?: Omit<ToastOptions, "status">) =>
+      addToast(title, { ...options, status: "warning" }),
+    danger: (title: ReactNode, options?: Omit<ToastOptions, "status">) =>
+      addToast(title, { ...options, status: "danger" }),
     error: (title: ReactNode, options?: Omit<ToastOptions, "status">) =>
       addToast(title, { ...options, status: "error" }),
     update: updateToast,
@@ -325,7 +333,9 @@ const ToastStack = forwardRef<HTMLOListElement, ToastStackProps>(
 );
 ToastStack.displayName = "ToastStack";
 
-const Toast = memo(function Toast({
+const ToastPauseContext = createContext<((id: ToastId, paused: boolean) => void) | null>(null);
+
+const Toast = memo(forwardRef<HTMLLIElement, ToastProps>(function Toast({
   toast: item,
   position = "bottom-right",
   onDismiss,
@@ -333,7 +343,18 @@ const Toast = memo(function Toast({
   icons,
   renderToast,
   closeLabel = "Dismiss notification",
-}: ToastProps) {
+}, ref) {
+  const isPresent = useIsPresent();
+  const setPaused = useContext(ToastPauseContext);
+  const [hovered, setHovered] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const paused = isPresent && (hovered || focusWithin);
+  useEffect(() => {
+    if (!setPaused || !paused) return;
+    setPaused(item.id, true);
+    return () => setPaused(item.id, false);
+  }, [item.id, paused, setPaused]);
+
   const reduceMotion = useReducedMotion() ?? false;
   const substrate = useSurface();
   const surface = resolveSurface(substrate, "floating");
@@ -374,9 +395,18 @@ const Toast = memo(function Toast({
 
   return (
     <motion.li
+      ref={ref}
       layout="position"
-      role={status === "error" || status === "danger" ? "alert" : "status"}
-      aria-atomic="true"
+      inert={!isPresent || undefined}
+      aria-hidden={!isPresent || undefined}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocusWithin(true)}
+      onBlurCapture={(event) => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+          setFocusWithin(false);
+        }
+      }}
       initial={
         reduceMotion
           ? { opacity: 0 }
@@ -409,8 +439,10 @@ const Toast = memo(function Toast({
     >
       <SurfaceProvider role={surface}>
         <div
+          role={status === "error" || status === "danger" ? "alert" : "status"}
+          aria-atomic="true"
           className={cn(
-            surfaceClasses(surface),
+            surfaceClasses(surface, "floating-drop"),
             "relative overflow-hidden rounded-xl border-hairline border-border p-3",
             classNames?.surface,
           )}
@@ -549,15 +581,30 @@ const Toast = memo(function Toast({
       </SurfaceProvider>
     </motion.li>
   );
-});
+}));
 Toast.displayName = "Toast";
+
+interface ToastTimer {
+  timer?: ReturnType<typeof setTimeout>;
+  signature: string;
+  remaining: number;
+  startedAt: number;
+}
 
 const Toaster = forwardRef<HTMLOListElement, ToasterProps>(
   ({ duration = 4200, placement = "fixed", portal, ...props }, ref) => {
     const toasts = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_TOASTS);
-    const timers = useRef(
-      new Map<ToastId, { timer: ReturnType<typeof setTimeout>; signature: string }>(),
-    );
+    const timers = useRef(new Map<ToastId, ToastTimer>());
+    const [pausedIds, setPausedIds] = useState(() => new Set<ToastId>());
+    const setPaused = useCallback((id: ToastId, paused: boolean) => {
+      setPausedIds((current) => {
+        if (current.has(id) === paused) return current;
+        const next = new Set(current);
+        if (paused) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    }, []);
     const onDismiss = useCallback((id: ToastId) => dismissToast(id), []);
 
     useEffect(() => {
@@ -581,19 +628,27 @@ const Toaster = forwardRef<HTMLOListElement, ToasterProps>(
           return;
         }
 
-        const createdAt = item.createdAt ?? Date.now();
+        const now = Date.now();
+        const createdAt = item.createdAt ?? now;
         const signature = `${createdAt}:${lifetime}`;
-        if (existing?.signature === signature) return;
-        if (existing) clearTimeout(existing.timer);
-
-        const remaining = Math.max(
-          lifetime - (Date.now() - createdAt),
-          0,
-        );
-        const timer = setTimeout(() => dismissToast(item.id), remaining);
-        timers.current.set(item.id, { timer, signature });
+        let entry = existing;
+        if (!entry || entry.signature !== signature) {
+          clearTimeout(entry?.timer);
+          entry = { signature, remaining: Math.max(0, lifetime - (now - createdAt)), startedAt: now };
+          timers.current.set(item.id, entry);
+        }
+        if (pausedIds.has(item.id)) {
+          if (entry.timer !== undefined) {
+            clearTimeout(entry.timer);
+            entry.timer = undefined;
+            entry.remaining = Math.max(0, entry.remaining - (now - entry.startedAt));
+          }
+        } else if (entry.timer === undefined) {
+          entry.startedAt = now;
+          entry.timer = setTimeout(() => dismissToast(item.id), entry.remaining);
+        }
       });
-    }, [duration, toasts]);
+    }, [duration, pausedIds, toasts]);
 
     useEffect(() => {
       const currentTimers = timers.current;
@@ -604,14 +659,16 @@ const Toaster = forwardRef<HTMLOListElement, ToasterProps>(
     }, []);
 
     return (
-      <ToastStack
-        ref={ref}
-        toasts={toasts}
-        onDismiss={onDismiss}
-        placement={placement}
-        portal={portal ?? placement === "fixed"}
-        {...props}
-      />
+      <ToastPauseContext.Provider value={setPaused}>
+        <ToastStack
+          ref={ref}
+          toasts={toasts}
+          onDismiss={onDismiss}
+          placement={placement}
+          portal={portal ?? placement === "fixed"}
+          {...props}
+        />
+      </ToastPauseContext.Provider>
     );
   },
 );
