@@ -8,6 +8,9 @@
     "dragBehavior": "排序行为与无障碍",
     "dragBehaviorBody": "从横向拖拽手柄开始拖动。拖动中的行以 60% 透明度跟随指针，原位置变为无内容的灰色占位，其他可放置位置使用品牌色横线提示；回到原位置时，该占位会显示品牌色边框。",
     "keyboardBody": "键盘操作时，先聚焦拖拽手柄并按空格或 Enter 开始；使用上、下方向键移动，按空格或 Enter 放置，按 Escape 取消。变更会通过实时区域播报。",
-    "apiReference": "API 参考"
+    "apiReference": "API 参考",
+    "previewBody": "拖拽预览会显示自定义的前置控件、内容和操作区。预览无法交互，松开指针时只有原列表内的目标可以改变顺序。",
+    "reorderLabel": "根据条目标题生成排序手柄的无障碍名称。",
+    "labels": "自定义搜索、编辑、移除及移动播报文案。moving 的第二个参数区分 pointer 和 keyboard。"
   }
 }

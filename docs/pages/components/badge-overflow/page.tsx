@@ -114,6 +114,16 @@ const badgeOverflowProps = (t: ReturnType<typeof useTranslations>): PropDef[] =>
     description: t("renderOverflow"),
   },
   {
+    name: "measurementKey",
+    type: "React.Key",
+    description: t("measurementKey"),
+  },
+  {
+    name: "labels",
+    type: "{ showAll?: (total, hidden) => string, list?: string }",
+    description: t("labels"),
+  },
+  {
     name: "render",
     type: "ReactElement | ((props, state) => ReactElement)",
     description: t("render"),

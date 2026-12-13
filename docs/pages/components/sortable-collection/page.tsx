@@ -122,11 +122,13 @@ export function ColumnPreferences() {
   );
 }`;
 
-const collectionProps: PropDef[] = [
+const collectionProps = (t: ReturnType<typeof useTranslations>): PropDef[] => [
   { name: "items", type: "T[]", description: "Controlled collection. Array order is the persisted priority order." },
   { name: "onItemsChange", type: "(items: T[]) => void", description: "Called after a reorder or removal. Use it to update the controlled array when handling onAdd." },
   { name: "onReorder", type: "(items: T[]) => void", description: "Optional reorder-only callback, useful for persistence or analytics." },
   { name: "dragHandlePosition", type: '"start" | "end"', default: '"start"', description: "Places the reorder handle before or after the item content." },
+  { name: "reorderLabel", type: "(title: string) => string", description: t("reorderLabel") },
+  { name: "labels", type: "SortableCollectionProps<T>['labels']", description: t("labels") },
   { name: "renderLeading", type: "(item, context) => ReactNode", description: "Adds a control before the item label, such as a visibility checkbox." },
   { name: "renderContent", type: "(item, context) => ReactNode", description: "Replaces the default title and description layout with product-owned row content." },
   { name: "addOptions", type: "SortableCollectionAddOption[]", default: "[]", description: "Catalog entries displayed from the bottom add button." },
@@ -275,6 +277,7 @@ export default function SortableCollectionDoc() {
       <DocSection title={t("dragBehavior")}>
         <div className="max-w-2xl space-y-2 text-body text-fg-muted">
           <p>{t("dragBehaviorBody")}</p>
+          <p>{t("previewBody")}</p>
           <p>{t("keyboardBody")}</p>
         </div>
       </DocSection>
@@ -283,7 +286,7 @@ export default function SortableCollectionDoc() {
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-3">
             <h3 className="text-body font-medium text-fg-default">SortableCollection</h3>
-            <PropsTable props={collectionProps} />
+            <PropsTable props={collectionProps(t)} />
           </div>
           <div className="flex flex-col gap-3">
             <h3 className="text-body font-medium text-fg-default">SortableCollectionItem</h3>

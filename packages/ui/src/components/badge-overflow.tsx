@@ -10,7 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "#components/popover";
-import { selectItemClassName } from "#components/select";
+import { useIsomorphicLayoutEffect } from "#hooks/use-isomorphic-layout-effect";
 
 interface GetBadgeLabel<T> {
   /** Returns the text label used for rendering, measuring, and default keys. */
@@ -26,6 +26,12 @@ type BadgeOverflowProps<T = string> = Omit<
   (T extends object ? GetBadgeLabel<T> : Partial<GetBadgeLabel<T>>) & {
     /** Ordered items to fit into the available lines. */
     items: T[];
+    /** Change this key when only the hidden badges' presentation changes. */
+    measurementKey?: React.Key;
+    labels?: {
+      showAll?: (total: number, hidden: number) => string;
+      list?: string;
+    };
     /** Maximum number of visible badge rows. */
     lineCount?: number;
     /** Returns a stable React key. Labels are used by default. */
@@ -36,9 +42,36 @@ type BadgeOverflowProps<T = string> = Omit<
     renderOverflow?: (count: number) => React.ReactNode;
   };
 
+// Fit the full sequence first. Only reserve the counter if there is overflow.
+function countVisible(widths: number[], limit: number, gap: number, lines: number, counter: number) {
+  let line = 1;
+  let start = 0;
+  let used = 0;
+  let count = 0;
+  for (const width of widths) {
+    if (width > limit) break;
+    if (count > start && used + gap + width > limit) {
+      if (line === lines) break;
+      line++;
+      start = count;
+      used = 0;
+    }
+    used += (count === start ? 0 : gap) + width;
+    count++;
+  }
+  if (count < widths.length && line === lines) {
+    while (count > start && used + gap + counter > limit) {
+      used -= widths[--count] + gap;
+    }
+  }
+  return count;
+}
+
 function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
   const {
     items,
+    measurementKey,
+    labels,
     getBadgeLabel: getBadgeLabelProp,
     getBadgeKey: getBadgeKeyProp,
     lineCount: lineCountProp = 1,
@@ -52,171 +85,92 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
   } = props;
   const lineCount = Math.max(1, Math.floor(lineCountProp));
 
-  const getBadgeLabel = React.useCallback(
-    (item: T): string => {
-      if (typeof item === "object" && item !== null && !getBadgeLabelProp) {
-        throw new Error(
-          "`getBadgeLabel` is required when using an array of objects"
-        );
-      }
-
-      return getBadgeLabelProp ? getBadgeLabelProp(item) : String(item);
-    },
-    [getBadgeLabelProp]
-  );
-
-  const getBadgeKey = React.useCallback(
-    (item: T): React.Key => {
-      const label = getBadgeLabel(item);
-      return getBadgeKeyProp ? getBadgeKeyProp(item, label) : label;
-    },
-    [getBadgeKeyProp, getBadgeLabel]
-  );
+  const badges = items.map<{ item: T; label: string; key: React.Key }>((item) => {
+    if (typeof item === "object" && item !== null && !getBadgeLabelProp) {
+      throw new Error("`getBadgeLabel` is required when using an array of objects");
+    }
+    const label = getBadgeLabelProp ? getBadgeLabelProp(item) : String(item);
+    const key = getBadgeKeyProp ? getBadgeKeyProp(item, label) : label;
+    return { item, label, key };
+  });
 
   const rootRef = React.useRef<BadgeOverflowElement | null>(null);
   const measureRef = React.useRef<HTMLDivElement | null>(null);
   const composedRef = useComposedRefs(ref, rootRef);
   const [containerWidth, setContainerWidth] = React.useState(0);
   const [badgeGap, setBadgeGap] = React.useState(4);
-  const [badgeHeight, setBadgeHeight] = React.useState(20);
-  const [overflowBadgeWidth, setOverflowBadgeWidth] = React.useState(40);
-  const [badgeWidths, setBadgeWidths] = React.useState<Map<number, number>>(
-    new Map()
-  );
-  const [measuredInputs, setMeasuredInputs] = React.useState<{
-    items: T[] | null;
-    getBadgeLabel: ((item: T) => string) | null;
-    renderBadge: typeof renderBadge | null;
-    renderOverflow: typeof renderOverflow | null;
-  }>({
-    items: null,
-    getBadgeLabel: null,
-    renderBadge: null,
-    renderOverflow: null,
-  });
-  const needsMeasurement =
-    measuredInputs.items !== items ||
-    measuredInputs.getBadgeLabel !== getBadgeLabel ||
-    measuredInputs.renderBadge !== renderBadge ||
-    measuredInputs.renderOverflow !== renderOverflow;
+  // Inline callbacks frequently change identity without changing the rendered badges.
+  const signature = JSON.stringify([
+    measurementKey == null ? null : String(measurementKey),
+    badges.map(({ key, label }) => [String(key), label]),
+  ]);
+  const [measurement, setMeasurement] = React.useState<{
+    signature: string | null;
+    widths: number[];
+    counter: number;
+  }>();
+  const needsMeasurement = measurement?.signature !== signature;
+  const visibleCount = !measurement
+    ? Math.min(items.length, lineCount * 3 - (lineCount > 1 ? 1 : 0))
+    : !containerWidth || measurement.widths.length !== items.length
+      ? items.length
+      : countVisible(measurement.widths, containerWidth, badgeGap, lineCount, measurement.counter);
+  const hiddenCount = measurement ? items.length - visibleCount : 0;
 
-  React.useLayoutEffect(() => {
-    if (!rootRef.current) return;
+  useIsomorphicLayoutEffect(() => {
+    const children = measureRef.current?.children;
+    if (!needsMeasurement || !children) return;
+    setMeasurement({
+      signature,
+      widths: Array.from({ length: items.length }, (_, i) => (children[i] as HTMLElement)?.offsetWidth ?? 0),
+      counter: (children[items.length] as HTMLElement)?.offsetWidth ?? 40,
+    });
+  }, [signature, items.length, needsMeasurement]);
 
+  useIsomorphicLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
     function measureContainer() {
-      if (!rootRef.current) return;
-
-      const computedStyle = getComputedStyle(rootRef.current);
-      const gap = parseFloat(computedStyle.gap) || 4;
-      const paddingLeft = parseFloat(computedStyle.paddingLeft) || 0;
-      const paddingRight = parseFloat(computedStyle.paddingRight) || 0;
-      setBadgeGap(gap);
-      setContainerWidth(
-        rootRef.current.clientWidth - paddingLeft - paddingRight
-      );
-
-      if (!measureRef.current) return;
-
-      const widthMap = new Map<number, number>();
-      const measureChildren = measureRef.current.children;
-
-      for (let index = 0; index < items.length; index++) {
-        const child = measureChildren[index] as HTMLElement | undefined;
-        if (child) widthMap.set(index, child.offsetWidth);
-      }
-
-      const firstBadge = measureChildren[0] as HTMLElement | undefined;
-      const overflowBadge = measureChildren[items.length] as
-        | HTMLElement
-        | undefined;
-
-      setBadgeWidths(widthMap);
-      setBadgeHeight(firstBadge?.offsetHeight || 20);
-      setOverflowBadgeWidth(overflowBadge?.offsetWidth || 40);
-      setMeasuredInputs({
-        items,
-        getBadgeLabel,
-        renderBadge,
-        renderOverflow,
-      });
+      if (!root) return;
+      const computed = getComputedStyle(root);
+      const columnGap = parseFloat(computed.columnGap);
+      const gap = Number.isFinite(columnGap) ? columnGap : parseFloat(computed.gap.split(" ").pop() ?? "");
+      const padding = (parseFloat(computed.paddingLeft) || 0) + (parseFloat(computed.paddingRight) || 0);
+      setBadgeGap(Number.isFinite(gap) ? gap : 4);
+      setContainerWidth(Math.max(0, root.clientWidth - padding));
     }
 
     measureContainer();
-
-    const resizeObserver = new ResizeObserver(measureContainer);
-    resizeObserver.observe(rootRef.current);
-    return () => resizeObserver.disconnect();
-  }, [items, getBadgeLabel, renderBadge, renderOverflow, needsMeasurement]);
-
-  const placeholderHeight = React.useMemo(
-    () => badgeHeight * lineCount + badgeGap * (lineCount - 1),
-    [badgeHeight, badgeGap, lineCount]
-  );
-
-  const { visibleItems, hiddenCount } = React.useMemo(() => {
-    if (!containerWidth || items.length === 0 || badgeWidths.size === 0) {
-      return { visibleItems: items, hiddenCount: 0 };
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measureContainer);
+      return () => window.removeEventListener("resize", measureContainer);
     }
-
-    let currentLineWidth = 0;
-    let currentLine = 1;
-    const visible: T[] = [];
-
-    for (let index = 0; index < items.length; index++) {
-      const item = items[index];
-      const badgeWidth = badgeWidths.get(index);
-
-      if (item === undefined || !badgeWidth) continue;
-
-      const widthWithGap = badgeWidth + badgeGap;
-      const isLastLine = currentLine === lineCount;
-      const hasMoreItems = index < items.length - 1;
-      const availableWidth =
-        isLastLine && hasMoreItems
-          ? containerWidth - overflowBadgeWidth - badgeGap
-          : containerWidth;
-
-      if (currentLineWidth + widthWithGap <= availableWidth) {
-        currentLineWidth += widthWithGap;
-        visible.push(item);
-      } else if (currentLine < lineCount) {
-        currentLine++;
-        currentLineWidth = widthWithGap;
-        visible.push(item);
-      } else {
-        break;
+    // Watch actual size changes, including font loads, without keeping measurement copies mounted.
+    const sizes = new Map<Element, number>();
+    const observer = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const { target, contentRect } of entries) {
+        if (target === root) {
+          measureContainer();
+        } else {
+          if (sizes.has(target) && sizes.get(target) !== contentRect.width) changed = true;
+          sizes.set(target, contentRect.width);
+        }
       }
-    }
-
-    return {
-      visibleItems: visible,
-      hiddenCount: Math.max(0, items.length - visible.length),
-    };
-  }, [
-    items,
-    containerWidth,
-    lineCount,
-    badgeGap,
-    overflowBadgeWidth,
-    badgeWidths,
-  ]);
-
-  const fallbackItems = React.useMemo(
-    () =>
-      items.slice(
-        0,
-        Math.min(items.length, lineCount * 3 - (lineCount > 1 ? 1 : 0))
-      ),
-    [items, lineCount]
-  );
+      if (changed) setMeasurement((prev) => prev && { ...prev, signature: null });
+    });
+    observer.observe(root);
+    for (const child of Array.from(root.children).slice(0, visibleCount)) observer.observe(child);
+    return () => observer.disconnect();
+  }, [visibleCount, signature, className, style?.gap, style?.columnGap, style?.padding, style?.paddingLeft, style?.paddingRight]);
 
   const overflow = (count: number) =>
     renderOverflow ? (
       renderOverflow(count)
     ) : (
-      <div className="inline-flex h-5 shrink-0 items-center rounded-lg border border-border px-1.5 text-label font-semibold text-fg-default">
+      <span className="inline-flex h-badge-sm shrink-0 items-center rounded-lg border border-border px-1.5 text-label font-semibold text-fg-default">
         +{count}
-      </div>
+      </span>
     );
 
   const overflowTrigger = (count: number) => (
@@ -225,7 +179,7 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
         render={
           <button
             type="button"
-            aria-label={`Show all ${items.length} badges (${count} hidden)`}
+            aria-label={labels?.showAll?.(items.length, count) ?? `Show all ${items.length} badges (${count} hidden)`}
             className={cn(
               "inline-flex shrink-0 cursor-pointer appearance-none border-0 bg-transparent p-0 text-inherit outline-none",
               "focus-visible:ring-1 focus-visible:ring-focus-ring",
@@ -244,20 +198,16 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
       >
         <div
           role="list"
-          aria-label="All badges"
+          aria-label={labels?.list ?? "All badges"}
           className="flex max-h-[calc(var(--spacing-control-md)*5+0.5rem)] min-w-44 flex-col gap-0.5 overflow-y-auto overscroll-contain"
         >
-          {items.map((item) => (
+          {badges.map(({ item, label, key }) => (
             <div
               role="listitem"
-              key={getBadgeKey(item)}
-              className={cn(
-                selectItemClassName,
-                "rounded-lg",
-                "w-full cursor-default text-fg-muted hover:bg-hover hover:text-fg-default"
-              )}
+              key={key}
+              className="flex h-control-lg w-full shrink-0 cursor-default items-center gap-2 rounded-lg px-2.5 text-body text-fg-muted transition-colors duration-fast hover:bg-hover hover:text-fg-default"
             >
-              {renderBadge(item, getBadgeLabel(item))}
+              {renderBadge(item, label)}
             </div>
           ))}
         </div>
@@ -265,21 +215,14 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
     </Popover>
   );
 
-  const children = !needsMeasurement ? (
+  const renderItem = ({ item, label, key }: (typeof badges)[number]) => (
+    <React.Fragment key={key}>{renderBadge(item, label)}</React.Fragment>
+  );
+  const children = (
     <>
-      {visibleItems.map((item) => (
-        <React.Fragment key={getBadgeKey(item)}>
-          {renderBadge(item, getBadgeLabel(item))}
-        </React.Fragment>
-      ))}
+      {badges.slice(0, visibleCount).map(renderItem)}
       {hiddenCount > 0 && overflowTrigger(hiddenCount)}
     </>
-  ) : (
-    fallbackItems.map((item) => (
-      <React.Fragment key={getBadgeKey(item)}>
-        {renderBadge(item, getBadgeLabel(item))}
-      </React.Fragment>
-    ))
   );
 
   const element = useRender({
@@ -290,8 +233,8 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
         ref: composedRef,
         className: cn("flex flex-wrap", className),
         style: {
-          gap: badgeGap,
-          minHeight: needsMeasurement ? placeholderHeight : undefined,
+          gap: 4,
+          minHeight: !measurement ? 20 * lineCount + badgeGap * (lineCount - 1) : undefined,
           ...style,
         },
         children,
@@ -308,14 +251,11 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
           ref={measureRef}
           data-badge-overflow-measurement=""
           aria-hidden="true"
+          inert
           className="pointer-events-none invisible absolute flex flex-wrap"
           style={{ gap: badgeGap }}
         >
-          {items.map((item) => (
-            <React.Fragment key={getBadgeKey(item)}>
-              {renderBadge(item, getBadgeLabel(item))}
-            </React.Fragment>
-          ))}
+          {badges.map(renderItem)}
           {overflow(Math.max(99, items.length))}
         </div>
       )}
