@@ -306,7 +306,7 @@ function ProjectsTableDemo({
   return (
     <DataTable
       actionBar={
-        <div className="border border-border-subtle bg-muted/40 px-3 py-2 text-body">
+        <div className="border border-border bg-muted/40 px-3 py-2 text-body">
           {table.getFilteredSelectedRowModel().rows.length} projects selected
         </div>
       }

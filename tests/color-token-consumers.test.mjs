@@ -114,7 +114,7 @@ describe("semantic color consumers", () => {
     const gridCell = read(join(UI_ROOT, "data-grid/data-grid-cell-wrapper.tsx"));
 
     expect(dataTable).toContain("data-[state=selected]:bg-selection");
-    expect(dataTable).toContain("linear-gradient(var(--selection), var(--selection))");
+    expect(dataTable).toMatch(/linear-gradient\(var\(--selection\),\s*var\(--selection\)\)/);
     expect(dataTable).not.toContain("data-[state=selected]:bg-active");
     expect(gridRow).toContain('"bg-selection": isRowSelected');
     expect(gridRow).not.toContain('"bg-active": isRowSelected');
