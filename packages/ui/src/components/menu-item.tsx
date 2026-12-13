@@ -3,15 +3,18 @@
 import {
   createContext,
   useContext,
+  useId,
   useRef,
   useEffect,
+  useLayoutEffect,
   forwardRef,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
 } from "react";
 import type { IconComponent } from "#system/icon-context";
-import { motion, AnimatePresence } from "motion/react";
+import { useComposedRefs } from "#system/compose-refs";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { cn } from "#system/utils";
 import { spring } from "#system/springs";
 
@@ -44,6 +47,8 @@ export interface DropdownContextValue {
   registerItem: (index: number, element: HTMLElement | null) => void;
   activeIndex: number | null;
   checkedIndex?: number;
+  autoIndices?: ReadonlyMap<string, number>;
+  tabStopIndex?: number | null;
   /** True when items render inside a Menu popup (DropdownContent), where the
    *  primitive's Item / RadioItem own roles, roving highlight, typeahead,
    *  and activation. MenuItem switches its rendering accordingly. */
@@ -67,7 +72,7 @@ export function useDropdownMaybe() {
   return useContext(DropdownContext);
 }
 
-interface MenuItemProps extends HTMLAttributes<HTMLDivElement> {
+export interface MenuItemProps extends HTMLAttributes<HTMLDivElement> {
   /** Optional leading icon. When omitted, the row renders text-only with no
    *  reserved icon column. */
   icon?: IconComponent;
@@ -77,7 +82,8 @@ interface MenuItemProps extends HTMLAttributes<HTMLDivElement> {
   /** Optional trailing content, such as a disclosure indicator. */
   trailing?: ReactNode;
   label: string;
-  index: number;
+  /** Defaults to the next unreserved index in DOM order. */
+  index?: number;
   /** When a boolean, the item is a radio-style option (role="menuitemradio"
    *  with aria-checked). When undefined, it is a plain action item
    *  (role="menuitem", no checked state announced). */
@@ -96,51 +102,67 @@ const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(
       leading,
       trailing,
       label,
-      index,
+      index: explicitIndex,
       checked,
       onSelect,
       disabled,
       closeOnClick,
       className,
       onClick,
+      onKeyDown,
+      hidden,
       ...props
     },
     ref
   ) => {
     const internalRef = useRef<HTMLDivElement>(null);
     const hasMounted = useRef(false);
-    const { registerItem, activeIndex, checkedIndex, renderMenuItem } =
-      useDropdown();
+    const { registerItem, activeIndex, checkedIndex, renderMenuItem, autoIndices, tabStopIndex } = useDropdown();
+    const autoId = useId();
+    const index = explicitIndex ?? autoIndices?.get(autoId);
+    const reduceMotion = useReducedMotion();
+    const mergeRef = useComposedRefs(ref, internalRef);
+    const unavailable = disabled || !!hidden;
 
-    useEffect(() => {
+    useLayoutEffect(() => {
+      if (index == null || hidden) return;
       registerItem(index, internalRef.current);
       return () => registerItem(index, null);
-    }, [index, registerItem]);
+    }, [index, registerItem, hidden]);
 
     useEffect(() => {
       hasMounted.current = true;
     }, []);
 
-    const isActive = activeIndex === index;
-    const skipAnimation = !hasMounted.current;
+    const isActive = !unavailable && activeIndex === index;
+    const skipAnimation = !hasMounted.current || reduceMotion;
 
-    const mergeRef = (node: HTMLDivElement | null) => {
-      (internalRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
+    const handlePopupKeyDown = (event: React.KeyboardEvent<HTMLDivElement> & { preventBaseUIHandler?: () => void }) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) {
+        event.preventBaseUIHandler?.();
+      }
     };
 
-    const handleActivate = disabled
+    const handleActivate = unavailable
       ? undefined
-      : (e: React.MouseEvent<HTMLDivElement>) => {
-          onClick?.(e);
+      : (event: React.MouseEvent<HTMLDivElement>) => {
+          // Base UI passes Enter/Space through onClick after preventing the
+          // key's browser default. Only treat new prevention as cancellation.
+          const alreadyPrevented = event.defaultPrevented;
+          onClick?.(event);
+          if (!alreadyPrevented && event.defaultPrevented) {
+            // A cancelled action must not close the primitive's menu either.
+            (event as React.MouseEvent & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+            return;
+          }
           onSelect?.();
         };
 
     const itemClassName = cn(
       // Keep rows at 32px and prevent max-height popup columns from
       // compressing a long list instead of scrolling it.
-      `relative z-content flex h-control-md shrink-0 items-center gap-2 rounded-lg px-2 cursor-pointer outline-none`,
+      `relative z-content flex h-control-md shrink-0 items-center gap-2 rounded-concentric px-2 cursor-pointer outline-none`,
       disabled && "opacity-50 pointer-events-none",
       className
     );
@@ -149,6 +171,7 @@ const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(
       <>
         {leading ?? (Icon && (
           <Icon
+            aria-hidden
             size={16}
             strokeWidth={isActive || checked ? 2 : 1.5}
             className={cn(
@@ -173,11 +196,12 @@ const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(
             {label}
           </span>
         </span>
-        {trailing}
+        {trailing != null && <>{" "}{trailing}</>}
         <AnimatePresence>
           {checked && (
             <motion.svg
               key="check"
+              aria-hidden="true"
               width={16}
               height={16}
               viewBox="0 0 24 24"
@@ -196,11 +220,11 @@ const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(
                 initial={{ pathLength: skipAnimation ? 1 : 0 }}
                 animate={{
                   pathLength: 1,
-                  transition: { duration: spring.fast.duration, ease: "easeOut" },
+                  transition: { duration: reduceMotion ? 0 : spring.fast.duration, ease: "easeOut" },
                 }}
                 exit={{
                   pathLength: 0,
-                  transition: { duration: 0.04, ease: "easeIn" },
+                  transition: { duration: reduceMotion ? 0 : spring.fast.exit.duration, ease: "easeIn" },
                 }}
               />
             </motion.svg>
@@ -209,54 +233,47 @@ const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(
       </>
     );
 
-    if (renderMenuItem) {
-      // Inside DropdownContent, the menu-item primitive (supplied by the
-      // surrounding DropdownContent through context) owns the role,
-      // aria-checked, tabIndex, roving highlight, typeahead, and Enter/Space/
-      // click activation (activation synthesizes a click, so handleActivate
-      // also fires for keyboard). The styled div carries the Fluid
-      // Functionalism visuals and the proximity-hover registration; MenuItem
-      // itself imports no primitive.
+    const rowProps = {
+      ...props,
+      ref: mergeRef,
+      hidden,
+      "data-menu-auto": explicitIndex == null ? autoId : undefined,
+      "data-proximity-index": index,
+      className: itemClassName,
+    };
+
+    // Keep the same DOM node when a pending action disables and re-enables
+    // its row. An empty search label excludes disabled rows from typeahead.
+    if (renderMenuItem && !hidden) {
       return renderMenuItem({
         radio: typeof checked === "boolean",
-        value: index,
+        value: index ?? -1,
         disabled,
-        label,
+        label: disabled ? "" : label,
         closeOnClick: closeOnClick ?? true,
         onClick: handleActivate,
-        element: (
-          <div
-            ref={mergeRef}
-            data-proximity-index={index}
-            aria-label={label}
-            className={itemClassName}
-            {...props}
-          />
-        ),
+        element: <div {...rowProps} onKeyDown={handlePopupKeyDown} />,
         children: content,
       });
     }
 
+    const tabStop = tabStopIndex === undefined ? checkedIndex ?? 0 : tabStopIndex;
     return (
       <div
-        ref={mergeRef}
-        data-proximity-index={index}
-        // Disabled items are never the roving tab stop.
-        tabIndex={!disabled && index === (checkedIndex ?? 0) ? 0 : -1}
+        {...rowProps}
+        tabIndex={unavailable ? -1 : props.tabIndex ?? (index === tabStop ? 0 : -1)}
         role={typeof checked === "boolean" ? "menuitemradio" : "menuitem"}
-        aria-checked={typeof checked === "boolean" ? checked : undefined}
+        aria-checked={checked}
         aria-disabled={disabled || undefined}
-        aria-label={label}
         onClick={handleActivate}
-        onKeyDown={(e) => {
-          if (disabled) return;
-          if (e.key === " " || e.key === "Enter") {
-            e.preventDefault();
-            onSelect?.();
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (unavailable || event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return;
+          if (event.key === " " || event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.click();
           }
         }}
-        className={itemClassName}
-        {...props}
       >
         {content}
       </div>

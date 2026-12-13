@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Calendar } from "../packages/ui/src/components/calendar";
 
 afterEach(cleanup);
 
 describe("Calendar rendering", () => {
+  it("uses the full navigation button variant without losing month navigation", () => {
+    const onMonthChange = vi.fn();
+    render(<Calendar defaultMonth={new Date(2026, 2, 1)} buttonVariant="primary" onMonthChange={onMonthChange} />);
+    const next = screen.getByRole("button", { name: /next month/i });
+    expect(next.querySelector('[data-slot="button-background"]')?.className).toContain("bg-primary-action");
+    fireEvent.click(next);
+    expect(onMonthChange).toHaveBeenCalledExactlyOnceWith(new Date(2026, 3, 1));
+  });
+
   it("preserves the calendar DOM and focused day across parent updates", () => {
     const month = new Date(2026, 2, 1);
     const onSelect = vi.fn();

@@ -37,11 +37,21 @@ export function ContextWindow({ data, title, live = false, tab, defaultTab = "do
   const activeTab = tab ?? localTab;
   const usage = useMemo(() => getContextWindowUsage(data), [data]);
   const cells = useMemo(() => usage ? allocateContextWindowCells(usage.totals, data.capacity) : [], [usage, data.capacity]);
-  const { integer, percent, money } = useMemo(() => ({
-    integer: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
-    percent: new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }),
-    money: new Intl.NumberFormat(locale, { style: "currency", currency }),
-  }), [locale, currency]);
+  const { integer, percent, money } = useMemo(() => {
+    let resolvedLocale: string;
+    try {
+      resolvedLocale = Intl.getCanonicalLocales(locale)[0] ?? "en-US";
+    } catch {
+      resolvedLocale = "en-US";
+    }
+    return {
+      integer: new Intl.NumberFormat(resolvedLocale, { maximumFractionDigits: 0 }),
+      percent: new Intl.NumberFormat(resolvedLocale, { style: "percent", maximumFractionDigits: 0 }),
+      money: /^[a-z]{3}$/i.test(currency)
+        ? new Intl.NumberFormat(resolvedLocale, { style: "currency", currency })
+        : null,
+    };
+  }, [locale, currency]);
   const cache = data.cache;
   const hitRate = cache?.hitRate;
   const validHitRate = validNumber(hitRate) && hitRate <= 1 ? hitRate : null;
@@ -93,7 +103,7 @@ export function ContextWindow({ data, title, live = false, tab, defaultTab = "do
                 <span>{labels.hit(hitRateText)}</span>
               </div>
               <p className="flex items-baseline gap-2">
-                <span className="text-heading font-medium text-fg-default tabular-nums">{validNumber(cache.saved) ? money.format(cache.saved) : "—"}</span>
+                <span className="text-heading font-medium text-fg-default tabular-nums">{money && validNumber(cache.saved) ? money.format(cache.saved) : "—"}</span>
                 <span className="text-label text-fg-subtle">{labels.saved}</span>
               </p>
               <div

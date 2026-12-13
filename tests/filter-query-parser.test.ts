@@ -30,6 +30,18 @@ function context(previousFilters: readonly FilterClause[] = []) {
 }
 
 describe("defaultFilterQueryCodec", () => {
+  it.each(["2026-03-01..2026-03-10", "2026-03-01..", "..2026-03-10"])("round trips date intervals: %s", (range) => {
+    const query = `date:${range}`;
+    const parsed = defaultFilterQueryCodec.parse(query, context());
+    expect(parsed.complete).toBe(true);
+    expect(parsed.clauses[0]?.operator).toBe("isBetween");
+    expect(defaultFilterQueryCodec.serialize(parsed.clauses, context())).toMatchObject({ query, unsupportedClauses: [] });
+  });
+
+  it.each(["2026-02-29", "..", "2026-03-20..2026-03-01", "2026-03-01..2026-03-02..2026-03-03"])("rejects invalid dates: %s", (value) => {
+    expect(defaultFilterQueryCodec.parse(`date:${value}`, context()).complete).toBe(false);
+  });
+
   it("parses free text, aliases, multi-values, ranges, and boolean operators", () => {
     const result = defaultFilterQueryCodec.parse("slow request code:500,503 latency:-10-30 enabled:true", context());
 

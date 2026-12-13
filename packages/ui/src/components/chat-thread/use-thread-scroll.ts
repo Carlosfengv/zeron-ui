@@ -24,13 +24,12 @@ export function useThreadScroll(
   }, []);
   const spacerRef = useRef<HTMLDivElement>(null);
   const entriesRef = useRef(entries);
-  entriesRef.current = entries;
+  const lastTop = useRef(0);
   const mode = useRef<"bottom" | "turn" | "paused">("bottom");
   const pinnedId = useRef<string | null>(null);
   const pinnedSeen = useRef(false);
   const anchor = useRef<{ id: string; offset: number } | null>(null);
   const loadingRef = useRef(loadingOlder);
-  loadingRef.current = loadingOlder;
   const [away, setAway] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -65,10 +64,32 @@ export function useThreadScroll(
       const viewport = viewportRef.current;
       if (!viewport) return;
       viewport.scrollTop = Math.max(0, top);
+      // Read back the clamped position. Native scroll events arrive later,
+      // possibly after another token has already increased scrollHeight.
+      lastTop.current = viewport.scrollTop;
       updateActive();
     },
     [updateActive],
   );
+
+  const onScroll = useCallback(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const top = viewport.scrollTop;
+    const previous = lastTop.current;
+    if (previous === top) return;
+    lastTop.current = top;
+    const distance = viewport.scrollHeight - viewport.clientHeight - top;
+    // A deliberate upward step pauses immediately. The shared threshold
+    // applies when scrolling back down, including fractional scroll offsets.
+    const atLatest = distance < 1 ||
+      (top > previous && distance < CHAT_SCROLL_FOLLOW_THRESHOLD);
+    if (!atLatest) mode.current = "paused";
+    else if (mode.current === "paused") mode.current = "bottom";
+    setAway(!atLatest);
+    if (anchor.current && mode.current === "paused") captureAnchor();
+    updateActive();
+  }, [captureAnchor, updateActive]);
 
   const follow = useCallback(() => {
     const viewport = viewportRef.current;
@@ -82,9 +103,12 @@ export function useThreadScroll(
       anchor.current
     )
       return;
-    const target = entriesRef.current.find(
-      (entry) => entry.id === pinnedId.current,
-    );
+    // A layout effect or ResizeObserver can run before the scroll event.
+    if (viewport.scrollTop < lastTop.current) onScroll();
+    if (mode.current === "paused") return;
+    const target = mode.current === "turn"
+      ? entriesRef.current.find((entry) => entry.id === pinnedId.current)
+      : undefined;
     if (mode.current === "turn" && target) {
       const naturalHeight = content.scrollHeight - spacer.offsetHeight;
       const trailing = Math.max(
@@ -102,7 +126,7 @@ export function useThreadScroll(
     } else if (mode.current === "bottom") {
       writeTop(viewport.scrollHeight);
     }
-  }, [writeTop]);
+  }, [onScroll, writeTop]);
 
   const pin = useCallback(
     (id: string) => {
@@ -135,32 +159,18 @@ export function useThreadScroll(
     [writeTop],
   );
 
-  const onScroll = useCallback(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const atBottom =
-      viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <
-      CHAT_SCROLL_FOLLOW_THRESHOLD;
-    if (!atBottom) mode.current = "paused";
-    else if (mode.current === "paused") mode.current = "bottom";
-    setAway(!atBottom);
-    if (anchor.current && mode.current === "paused") captureAnchor();
-    updateActive();
-  }, [captureAnchor, updateActive]);
-
-  const onUserIntent = useCallback(() => {
-    const viewport = viewportRef.current;
-    if (
-      viewport &&
-      viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >=
-        CHAT_SCROLL_FOLLOW_THRESHOLD
-    ) {
-      mode.current = "paused";
-      setAway(true);
-    }
-  }, []);
-
   useLayoutEffect(() => {
+    const previous = entriesRef.current;
+    entriesRef.current = entries;
+    loadingRef.current = loadingOlder;
+    if (previous !== entries && mode.current === "paused" && !loadingOlder && !anchor.current) {
+      const previousIds = new Set(previous.map(entry => entry.id));
+      if (!entries.some(entry => previousIds.has(entry.id))) {
+        mode.current = "bottom";
+        lastTop.current = 0;
+        setAway(false);
+      }
+    }
     if (
       pinnedId.current &&
       entries.some((entry) => entry.id === pinnedId.current)
@@ -174,6 +184,8 @@ export function useThreadScroll(
       pinnedId.current = null;
       pinnedSeen.current = false;
       mode.current = "bottom";
+      lastTop.current = 0;
+      setAway(false);
       if (spacerRef.current) spacerRef.current.style.height = "0px";
     }
     if (anchor.current && !loadingOlder) {
@@ -208,7 +220,9 @@ export function useThreadScroll(
     away,
     activeId,
     onScroll,
-    onUserIntent,
+    // Keep the exported hook's capture handler. Only movement of this
+    // viewport can change following, not clicks or nested scroll gestures.
+    onUserIntent: onScroll,
     pin,
     jump,
     latest,

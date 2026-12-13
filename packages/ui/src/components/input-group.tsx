@@ -57,8 +57,8 @@ const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(
             "group/input-group relative flex w-full min-w-0 items-center border border-input bg-surface-floating shadow-control outline-none hover:border-input-hover",
             controlSizeClasses[size],
             "transition-[background-color,border-color,box-shadow,color] duration-fast",
-            "has-[[data-slot=input-group-control]:focus-visible]:border-focus-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-focus-ring/25",
-            "has-aria-invalid:border-danger-border has-aria-invalid:hover:border-danger-border has-aria-invalid:has-[[data-slot=input-group-control]:focus-visible]:border-danger-border has-aria-invalid:has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-aria-invalid:has-[[data-slot=input-group-control]:focus-visible]:ring-danger-border/25",
+            "has-[[data-input-group-control]:focus-visible]:border-focus-ring has-[[data-input-group-control]:focus-visible]:ring-2 has-[[data-input-group-control]:focus-visible]:ring-focus-ring/25",
+            "has-aria-invalid:border-danger-border has-aria-invalid:hover:border-danger-border has-aria-invalid:has-[[data-input-group-control]:focus-visible]:border-danger-border has-aria-invalid:has-[[data-input-group-control]:focus-visible]:ring-2 has-aria-invalid:has-[[data-input-group-control]:focus-visible]:ring-danger-border/25",
             "has-[textarea]:h-auto has-data-[align=block-start]:h-auto has-data-[align=block-start]:flex-col has-data-[align=block-start]:items-stretch",
             "has-data-[align=block-end]:h-auto has-data-[align=block-end]:flex-col has-data-[align=block-end]:items-stretch",
             size === "xs" || size === "sm" ? "rounded-md" : "rounded-lg",
@@ -206,11 +206,12 @@ const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps>(
           // The composite group owns the visible frame. Keep aria-invalid on the
           // actual input for Field/assistive-technology semantics, but prevent the
           // Input primitive from drawing a second, square validation boundary.
-          "aria-invalid:border-0 aria-invalid:hover:border-0 aria-invalid:ring-0 aria-invalid:focus-visible:outline-0",
+          "aria-invalid:border-0 aria-invalid:hover:border-0 aria-invalid:ring-0 aria-invalid:focus-visible:ring-0 aria-invalid:focus-visible:outline-0",
           "group-has-data-[align=inline-start]/input-group:pl-0",
           "group-has-data-[align=inline-end]/input-group:pr-0",
           className
         )}
+        data-input-group-control=""
         data-slot="input-group-control"
         size={size}
         {...props}
@@ -234,6 +235,7 @@ const InputGroupTextarea = forwardRef<
       "placeholder:text-fg-muted disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
+    data-input-group-control=""
     data-slot="input-group-control"
     {...props}
   />

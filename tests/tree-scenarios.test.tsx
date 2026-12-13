@@ -11,6 +11,31 @@ afterEach(() => {
 });
 
 describe("Tree scenario adapters", () => {
+  it("handles CSV media types and localizes blocked files inside folders", () => {
+    const items: FileNode[] = [{ key: "root", type: "folder", label: "Files", children: [
+      { key: "sheet", type: "file", label: "Sheet.xlsx" },
+      { key: "csv", type: "file", label: "Export", mimeType: "Text/CSV; charset=utf-8" },
+    ] }];
+    const view = render(<FileTree aria-label="Files" items={items} selectionMode="single" defaultExpandedKeys={["root"]}
+      allowedExtensions={["xlsx"]} messages={{ fileTypeNotAllowed: "Unsupported format" }} />);
+    const rows = view.container.querySelectorAll('[role="treeitem"]');
+    const csv = rows[2].querySelector("svg");
+    expect(csv).toBeTruthy();
+    expect.soft(csv?.innerHTML).toEqual(rows[1].querySelector("svg")?.innerHTML);
+    expect(screen.getByText("Unsupported format").id).toBeTruthy();
+  });
+
+  it("reuses normalized nodes when the same inputs use the default selectable types", () => {
+    const selectable = vi.fn(() => true);
+    const files: FileNode[] = [{ key: "doc", type: "file", label: "Name", get selectable() { return selectable(); } }];
+    const members: OrganizationNode[] = [{ key: "a", type: "member", memberId: "a", label: "Name", get selectable() { return selectable(); } }];
+    const trees = () => <><FileTree aria-label="Files" items={files} /><MemberTree aria-label="Team" items={members} /></>;
+    const view = render(trees());
+    expect(selectable).toHaveBeenCalled();
+    selectable.mockClear();
+    view.rerender(trees());
+    expect(selectable).not.toHaveBeenCalled();
+  });
   it("selects only member entities when a department toggles member cascade", () => {
     const onSelectionChange = vi.fn();
     const items: readonly OrganizationNode[] = [{

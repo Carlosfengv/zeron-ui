@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Tree } from "../packages/ui/src/components/tree";
 import type { TreeNode } from "../packages/ui/src/components/tree";
 
@@ -23,6 +23,63 @@ const items: readonly TreeNode[] = [
 ];
 
 describe("Tree interaction", () => {
+  it("owns nested groups and handles input on the originating row exactly once", () => {
+    const onClick = vi.fn();
+    const onDoubleClick = vi.fn();
+    const onKeyDown = vi.fn();
+    const onNodeAction = vi.fn();
+    const nodes = [
+      { key: "first", label: "First" },
+      { key: "teams", label: "Teams", children: items },
+    ];
+    const tree = (expandedKeys: string[]) => (
+      <Tree aria-label="Hierarchy" items={nodes} expandedKeys={expandedKeys} selectionMode="none"
+        onClick={onClick} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown} onNodeAction={onNodeAction} />
+    );
+    const { rerender } = render(tree(["teams", "product"]));
+    const parent = screen.getByRole("treeitem", { name: "Teams" });
+    const child = screen.getByRole("treeitem", { name: "Product" });
+    const leaf = screen.getByRole("treeitem", { name: "Lin" });
+    expect(leaf.closest('[role="group"]')?.parentElement).toBe(child);
+    expect(child.closest('[role="group"]')?.parentElement).toBe(parent);
+    expect(leaf.hasAttribute("aria-selected")).toBe(false);
+    act(() => leaf.focus());
+    expect(leaf.tabIndex).toBe(0);
+    fireEvent.click(leaf);
+    fireEvent.doubleClick(leaf);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onDoubleClick).toHaveBeenCalledTimes(1);
+    expect(onNodeAction).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(leaf, { key: "ArrowLeft" });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(child);
+    fireEvent.keyDown(child, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(leaf);
+    rerender(tree(["teams"]));
+    expect(document.activeElement).toBe(child);
+    expect(leaf.isConnected && !leaf.closest("[inert]")).toBe(false);
+  });
+
+  it("leaves composition keys and focused row actions alone across a controlled update", () => {
+    const onSelectionChange = vi.fn();
+    const view = () => (
+      <Tree aria-label="Teams" items={items} expandedKeys={["product"]} selectionMode="single"
+        onSelectionChange={onSelectionChange}
+        renderActions={({ node }) => <button type="button">{node.label} options</button>} />
+    );
+    const { rerender } = render(view());
+    const leaf = screen.getByRole("treeitem", { name: "Lin" });
+    act(() => leaf.focus());
+    expect(fireEvent.keyDown(leaf, { key: "Enter", isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(leaf, { key: "ArrowDown", keyCode: 229 })).toBe(true);
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(leaf);
+    const action = screen.getByRole("button", { name: "Lin options" });
+    act(() => action.focus());
+    rerender(view());
+    expect(document.activeElement).toBe(action);
+  });
+
   it("uses the shared Button for the expansion affordance", () => {
     const onSelectionChange = vi.fn();
     const onNodeAction = vi.fn();
@@ -72,6 +129,39 @@ describe("Tree interaction", () => {
     );
     expect(screen.getByRole("treeitem", { name: "Lin" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("treeitem", { name: "Product" }).getAttribute("aria-checked")).toBe("true");
+    const parent = screen.getByRole("treeitem", { name: "Product" });
+    const background = parent.querySelector(':scope > [data-slot="tree-row"]')!;
+    expect(background.getAttribute("data-selected")).toBe("true");
+
+    fireEvent.click(screen.getByRole("treeitem", { name: "Zhou" }));
+    expect(parent.getAttribute("aria-checked")).toBe("mixed");
+    expect(background.hasAttribute("data-selected")).toBe(false);
+    expect(onSelectionChange).toHaveBeenLastCalledWith(["lin"], expect.anything());
+  });
+
+  it("joins only visible adjacent highlights across collapsed branches and search results", () => {
+    const nodes = [
+      { key: "a", label: "Match A", children: [{ key: "child", label: "Other" }] },
+      { key: "b", label: "Match B" },
+    ];
+    const view = (expanded: boolean, query = "") => (
+      <Tree aria-label="Highlights" items={nodes} selectionMode="multiple"
+        selectedKeys={["a", "b"]} expandedKeys={expanded ? ["a"] : []} query={query} />
+    );
+    const { rerender } = render(view(true));
+    const row = (name: string) => screen.getByRole("treeitem", { name })
+      .querySelector(':scope > [data-slot="tree-row"]')!;
+    const joined = () => [
+      row("Match A").classList.contains("rounded-b-none"),
+      row("Match B").classList.contains("rounded-t-none"),
+    ];
+    expect(joined()).toEqual([false, false]);
+    rerender(view(false));
+    expect(joined()).toEqual([true, true]);
+    rerender(view(true));
+    expect(joined()).toEqual([false, false]);
+    rerender(view(true, "Match"));
+    expect(joined()).toEqual([true, true]);
   });
 
   it("uses arrows for navigation and keeps selection unchanged", () => {

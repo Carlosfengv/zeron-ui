@@ -7,21 +7,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "#components/popover";
 import { useTouchPrimary } from "#hooks/use-touch-primary";
 import { useIcon } from "#system/icon-context";
 import { cn } from "#system/utils";
+import { useComposedRefs } from "#system/compose-refs";
 import type { ControlSize } from "#tokens/control-size";
 import type { TemporalPickerPresentation } from "./temporal-types";
 
-function useComposedRefs<T>(...refs: Array<React.Ref<T> | undefined>): React.RefCallback<T> {
-  return React.useCallback((node) => {
-    for (const ref of refs) {
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
-    }
-  }, refs);
-}
-
 interface TemporalPickerShellProps {
   ariaDescribedBy?: string;
-  ariaLabel: string;
+  ariaLabel?: string;
+  defaultLabel: string;
   ariaLabelledBy?: string;
   children: React.ReactNode;
   className?: string;
@@ -69,6 +62,7 @@ export const TemporalPickerShell = React.forwardRef<HTMLButtonElement, TemporalP
   ariaDescribedBy,
   ariaLabel,
   ariaLabelledBy,
+  defaultLabel,
   children,
   className,
   triggerContentClassName,
@@ -92,6 +86,9 @@ export const TemporalPickerShell = React.forwardRef<HTMLButtonElement, TemporalP
   const ChevronDown = useIcon("chevron-down");
   const Icon = icon === "clock" ? Clock : Calendar;
   const resolvedPresentation = useResolvedPresentation(presentation, isOpen);
+  const label = ariaLabel ?? (typeof summary === "string" || typeof summary === "number"
+    ? `${defaultLabel}: ${summary}`
+    : undefined);
   const trigger = readOnly ? (
     <span className={cn("inline-flex min-w-0 items-center gap-2 px-2.5 text-body text-fg-muted", className)}>{summary}</span>
   ) : (
@@ -102,7 +99,7 @@ export const TemporalPickerShell = React.forwardRef<HTMLButtonElement, TemporalP
       aria-describedby={ariaDescribedBy}
       aria-expanded={isOpen}
       aria-haspopup="dialog"
-      aria-label={ariaLabel}
+      aria-label={label}
       aria-labelledby={ariaLabelledBy}
       className={cn("min-w-0 max-w-full justify-between", className)}
       contentClassName={triggerContentClassName}
@@ -110,12 +107,13 @@ export const TemporalPickerShell = React.forwardRef<HTMLButtonElement, TemporalP
       disabled={disabled}
       id={triggerId}
       leadingIcon={Icon}
-      onClick={onRequestOpen}
+      onClick={resolvedPresentation === "drawer" ? onRequestOpen : undefined}
       size={size}
       trailingIcon={ChevronDown}
       type="button"
       variant="tertiary"
     >
+      {!label && !ariaLabelledBy && <span className="sr-only">{defaultLabel}: </span>}
       <span data-slot="temporal-picker-value" className="min-w-0 truncate">{summary}</span>
     </Button>
   );
@@ -134,7 +132,7 @@ export const TemporalPickerShell = React.forwardRef<HTMLButtonElement, TemporalP
       <>
         {trigger}
         <MobileDrawer
-          ariaLabel={ariaLabel}
+          ariaLabel={label ?? defaultLabel}
           onClose={onRequestClose}
           open={isOpen}
           panelClassName="!w-[min(100vw,31rem)] p-0"

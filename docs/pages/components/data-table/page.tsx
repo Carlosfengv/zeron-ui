@@ -382,7 +382,7 @@ const dataTableProps = (t: ReturnType<typeof useTranslations>): PropDef[] => [
 
 const hookProps = (t: ReturnType<typeof useTranslations>): PropDef[] => [
   { name: "data", type: "TData[]", description: t("data") },
-  { name: "columns", type: "ColumnDef<TData, unknown>[]", description: t("columns") },
+  { name: "columns", type: 'TableOptions<TData>["columns"]', description: t("columns") },
   { name: "initialState", type: "TableOptions<TData>[\"initialState\"]", description: t("initialState") },
   { name: "getSubRows / getExpandedRowModel", type: "TableOptions<TData>", description: t("hierarchy") },
   { name: "getGroupedRowModel / state.grouping", type: "TableOptions<TData>", description: t("groupingModel") },
@@ -392,7 +392,7 @@ const hookProps = (t: ReturnType<typeof useTranslations>): PropDef[] => [
 const metaProps = (t: ReturnType<typeof useTranslations>): PropDef[] => [
   { name: "label", type: "string", description: t("label") },
   { name: "filterIcon", type: "IconComponent", description: "Optional semantic icon for a faceted-filter button." },
-  { name: "variant", type: '"text" | "number" | "select" | "multiSelect"', description: t("variant") },
+  { name: "variant", type: '"text" | "number" | "select" | "multiSelect"', description: t("filterVariant") },
   { name: "options", type: "DataTableFilterOption[]", description: t("filterOptions") },
   { name: "placeholder", type: "string", description: t("placeholder") },
   { name: "unit", type: "string", description: t("unit") },

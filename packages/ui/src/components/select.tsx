@@ -711,8 +711,7 @@ const selectItemIconSizes: Record<SelectItemDensity, number> = {
   comfortable: 18,
 };
 
-// Shared by BadgeOverflow's option-style popup. It intentionally uses the
-// Select regular density unless the consumer explicitly supplies another one.
+// Preserve the regular-density class list for consumers styling custom options.
 const selectItemClassName = selectItemVariants();
 
 interface SelectItemProps extends HTMLAttributes<HTMLDivElement> {

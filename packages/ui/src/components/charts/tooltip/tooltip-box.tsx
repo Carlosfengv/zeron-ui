@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
 import { cn } from "#system/utils";
 import { type SpringConfig, useChartConfig } from "../chart-config-context";
 import { tooltipPosition } from "../chart-data";
-import { chartCssVars } from "../chart-context";
+import { useSurface, resolveSurface } from "#system/surface-context";
+import { surfaceClasses } from "#system/surface-classes";
 
 export interface TooltipBoxProps {
   /** X position in pixels (relative to container) */
@@ -44,7 +45,7 @@ export interface TooltipBoxProps {
   panelStyle?: React.CSSProperties;
   /**
    * Tooltip panel background color (CSS variable or color value).
-   * Default: `var(--surface-floating)`.
+   * Defaults to the popup surface above the surrounding content.
    */
   backgroundColor?: string;
 }
@@ -83,7 +84,7 @@ function TooltipBoxInner({
   animate = true,
   entrance = true,
   panelStyle,
-  backgroundColor = chartCssVars.tooltipBackground,
+  backgroundColor,
   container,
 }: Omit<TooltipBoxProps, "visible" | "containerRef"> & {
   container: HTMLElement;
@@ -129,21 +130,19 @@ function TooltipBoxInner({
   const transformOrigin = isFlipped ? "right top" : "left top";
   const flipKey = String(isFlipped);
 
+  const surface = resolveSurface(useSurface(), "floating");
+  const panelBackground = panelStyle?.backgroundColor ?? backgroundColor;
   const panelClassName = cn(
-    "min-w-0 break-words overflow-hidden rounded-lg text-fg-default shadow-lg",
-    panelStyle?.backgroundColor === undefined &&
-      backgroundColor === chartCssVars.tooltipBackground &&
-      "bg-surface-popup",
+    "min-w-0 break-words overflow-hidden rounded-lg text-fg-default shadow-floating",
+    panelBackground === undefined && surfaceClasses(surface),
     panelStyle?.backdropFilter === undefined && "backdrop-blur-md"
   );
   const panelStyleResolved = {
     transformOrigin,
     minWidth: Math.min(140, containerWidth),
     maxWidth: Math.max(0, containerWidth),
-    ...(panelStyle?.backgroundColor === undefined && {
-      backgroundColor,
-    }),
     ...panelStyle,
+    backgroundColor: panelBackground,
   };
 
   if (!entrance || reducedMotion) {

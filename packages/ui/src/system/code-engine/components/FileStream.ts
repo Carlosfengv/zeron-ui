@@ -62,7 +62,7 @@ export class FileStream {
 
   cleanUp(): void {
     this.disposed = true;
-    this.queuedSetupArgs = undefined;
+    this.cancelPendingSource();
     this.queuedTokens.length = 0;
     dequeueRender(this.render);
     this.abortController?.abort();
@@ -97,12 +97,22 @@ export class FileStream {
   }
 
   private queuedSetupArgs: [ReadableStream<string>, HTMLElement] | undefined;
+  private cancelPendingSource(): void {
+    const pending = this.queuedSetupArgs;
+    this.queuedSetupArgs = undefined;
+    // Before pipeTo starts there is no AbortController to cancel the producer.
+    if (pending && !pending[0].locked) void pending[0].cancel().catch(() => {});
+  }
+
   async setup(
     _source: ReadableStream<string>,
     _wrapper: HTMLElement
   ): Promise<void> {
     if (this.disposed) return;
     const isSettingUp = this.queuedSetupArgs != null;
+    if (isSettingUp && this.queuedSetupArgs?.[0] !== _source) {
+      this.cancelPendingSource();
+    }
     this.queuedSetupArgs = [_source, _wrapper];
     if (isSettingUp) {
       // TODO(amadeus): Make it so that this function can be properly
@@ -112,7 +122,7 @@ export class FileStream {
     try {
       this.highlighter ??= await this.initializeHighlighter();
     } catch (error) {
-      this.queuedSetupArgs = undefined;
+      this.cancelPendingSource();
       throw error;
     }
 

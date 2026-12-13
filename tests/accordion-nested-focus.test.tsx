@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import {
+  Accordion,
   AccordionContent,
   AccordionGroup,
   AccordionItem,
@@ -57,6 +58,42 @@ function mockKeyboardFocus(element: HTMLElement) {
   vi.spyOn(element, "matches").mockImplementation((selector) =>
     selector === ":focus-visible" ? document.activeElement === element : nativeMatches(selector)
   );
+}
+
+for (const Root of [Accordion, AccordionGroup]) {
+  describe(Root.displayName ?? "Accordion", () => {
+    const rows = <>
+      <AccordionItem index={0} value="a"><AccordionTrigger>First</AccordionTrigger><AccordionContent>A</AccordionContent></AccordionItem>
+      <AccordionItem index={1} value="b"><AccordionTrigger>Second</AccordionTrigger><AccordionContent>B</AccordionContent></AccordionItem>
+    </>;
+
+    it("updates a non-collapsible single selection while notifying observers", () => {
+      const changed = vi.fn();
+      render(<Root type="single" defaultValue="a" onValueChange={changed} collapsible={false}>{rows}</Root>);
+      const second = screen.getByRole("button", { name: "Second" });
+      fireEvent.click(second);
+      expect(second.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.click(second);
+      expect(second.getAttribute("aria-expanded")).toBe("true");
+      expect(changed).toHaveBeenCalledExactlyOnceWith("b");
+    });
+
+    it("keeps both panels open in multiple mode with an observer", () => {
+      const changed = vi.fn();
+      render(<Root type="multiple" defaultValue={["a"]} onValueChange={changed}>{rows}</Root>);
+      fireEvent.click(screen.getByRole("button", { name: "Second" }));
+      expect(screen.getAllByRole("button", { expanded: true })).toHaveLength(2);
+      expect(changed).toHaveBeenCalledExactlyOnceWith(["a", "b"]);
+    });
+
+    it("respects a parent declining a change", () => {
+      const changed = vi.fn();
+      render(<Root type="single" value="a" onValueChange={changed}>{rows}</Root>);
+      fireEvent.click(screen.getByRole("button", { name: "Second" }));
+      expect(screen.getByRole("button", { expanded: true }).textContent).toContain("First");
+      expect(changed).toHaveBeenCalledExactlyOnceWith("b");
+    });
+  });
 }
 
 describe("AccordionGroup nested focus", () => {

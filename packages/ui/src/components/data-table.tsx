@@ -2,7 +2,6 @@
 
 import {
   type Column,
-  type ColumnDef,
   type ColumnFiltersState,
   type ColumnOrderState,
   type ColumnPinningState,
@@ -135,7 +134,6 @@ export type UseDataTableProps<TData> = Omit<
   | "onSortingChange"
   | "state"
 > & {
-  columns: ColumnDef<TData, unknown>[];
   initialState?: TableOptions<TData>["initialState"];
   /** Optionally controls one or more table-state slices from the caller. */
   state?: Partial<TableState>;
@@ -470,6 +468,7 @@ function DataTable<TData>({
     table.getState().columnFilters.length > 0 &&
     table.getPreFilteredRowModel().rows.length > 0;
   const visibleColumns = table.getVisibleLeafColumns();
+  const primarySort = table.getState().sorting[0];
   const bodyEntries = getDataTableBodyEntries(table, grouping);
   const hasActionBar = Boolean(
     !isLoading && actionBar && table.getFilteredSelectedRowModel().rows.length > 0
@@ -552,6 +551,11 @@ function DataTable<TData>({
                 <TableRow key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
                     <TableHead
+                      aria-sort={
+                        !header.isPlaceholder && primarySort?.id === header.column.id
+                          ? primarySort.desc ? "descending" : "ascending"
+                          : undefined
+                      }
                       className="h-control-md align-middle whitespace-nowrap [&>[data-slot=checkbox]]:block"
                       colSpan={header.colSpan}
                       key={header.id}
@@ -627,6 +631,7 @@ function DataTable<TData>({
                     }
                     const { row } = entry;
                     const isActive = row.id === activeRowId;
+                    const isSelected = row.getIsSelected() || isActive;
                     const activateRow = () => onRowActivate?.(row);
                     const previousEntry = bodyEntries[rowIndex - 1];
                     const header = renderRowHeader?.({ row, table, previousRow: previousEntry?.kind === "row" ? previousEntry.row : undefined });
@@ -643,17 +648,13 @@ function DataTable<TData>({
                         )}
                         <TableRow
                           aria-expanded={renderExpandedRow && row.getCanExpand() ? row.getIsExpanded() : undefined}
-                          aria-selected={isActive || undefined}
+                          aria-selected={isSelected || undefined}
                           className={cn(
                             "data-[state=selected]:bg-selection",
                             onRowActivate &&
                               "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-focus-ring"
                           )}
-                          data-state={
-                            row.getIsSelected() || isActive
-                              ? "selected"
-                              : undefined
-                          }
+                          data-state={isSelected ? "selected" : undefined}
                           index={rowIndex}
                           data-row-id={row.id}
                           onClick={(event) => {
@@ -767,6 +768,10 @@ function DataTable<TData>({
 }
 
 export type DataTableControlLabels = {
+    reset?: string;
+    resetFilters?: string;
+    clearFilters?: string;
+    pinned?: string;
     ascending?: string;
     descending?: string;
     resetSorting?: string;
@@ -876,6 +881,8 @@ function DataTableColumnHeader<TData, TValue>({
 }
 
 export type DataTableToolbarProps<TData> = React.ComponentProps<"div"> & {
+  /** Overrides reset, facet and view-option labels. */
+  labels?: DataTableControlLabels;
   /** Whether to render the column-visibility control beside toolbar actions. */
   showViewOptions?: boolean;
   table: TanstackTable<TData>;
@@ -884,20 +891,16 @@ export type DataTableToolbarProps<TData> = React.ComponentProps<"div"> & {
 function DataTableToolbar<TData>({
   children,
   className,
+  labels,
   showViewOptions = true,
   table,
   ...props
 }: DataTableToolbarProps<TData>) {
   const CircleX = useIcon("circle-x");
   const isFiltered = table.getState().columnFilters.length > 0;
-  const columns = React.useMemo(
-    () =>
-      table
-        .getAllColumns()
-        .filter(
-          (column) => column.getCanFilter() && column.columnDef.meta?.variant
-        ),
-    [table]
+  // The table instance survives column replacements and option changes.
+  const columns = table.getAllLeafColumns().filter(
+    (column) => column.getCanFilter() && column.columnDef.meta?.variant
   );
 
   return (
@@ -912,24 +915,24 @@ function DataTableToolbar<TData>({
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         {columns.map((column) => (
-          <DataTableToolbarFilter column={column} key={column.id} />
+          <DataTableToolbarFilter column={column} key={column.id} labels={labels} />
         ))}
         {isFiltered && (
           <Button
-            aria-label="Reset filters"
+            aria-label={labels?.resetFilters ?? labels?.reset ?? "Reset filters"}
             className="border-dashed"
             leadingIcon={CircleX}
             onClick={() => table.resetColumnFilters()}
             size="md"
             variant="tertiary"
           >
-            Reset
+            {labels?.reset ?? "Reset"}
           </Button>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {children}
-        {showViewOptions && <DataTableViewOptions table={table} />}
+        {showViewOptions && <DataTableViewOptions table={table} labels={labels} />}
       </div>
     </div>
   );
@@ -937,10 +940,12 @@ function DataTableToolbar<TData>({
 
 type DataTableToolbarFilterProps<TData> = {
   column: Column<TData>;
+  labels?: DataTableControlLabels;
 };
 
 function DataTableToolbarFilter<TData>({
   column,
+  labels,
 }: DataTableToolbarFilterProps<TData>) {
   const meta = column.columnDef.meta;
   const variant = meta?.variant;
@@ -952,6 +957,7 @@ function DataTableToolbarFilter<TData>({
       <DataTableFacetedFilter
         column={column}
         icon={meta?.filterIcon}
+        labels={labels}
         multiple={variant === "multiSelect"}
         options={meta?.options ?? []}
         title={meta?.label ?? column.id}
@@ -1098,7 +1104,7 @@ function DataTableFacetedFilter<TData, TValue>({
         <div className="px-2 py-1.5 text-label text-fg-muted">
           {title}
         </div>
-        <div className="-mx-1 my-1 h-px" />
+        <div className="-mx-1 my-1 h-px bg-border" />
         <CheckboxGroup
           aria-label={title}
           checkedIndices={checkedIndices}
@@ -1294,7 +1300,7 @@ function DataTableViewOptions<TData>({
   const columnItems: SortableCollectionItem[] = columns.map((column) => ({
     id: column.id,
     title: column.columnDef.meta?.label ?? column.id,
-    description: column.getIsPinned() ? "Pinned" : undefined,
+    description: column.getIsPinned() ? labels?.pinned ?? "Pinned" : undefined,
     draggable: !column.getIsPinned(),
     removable: false,
   }));

@@ -19,9 +19,9 @@ const document: ArtifactDocument = { id: "page", title: "Pricing page", filename
   { id: "v1", content: "<h1>First</h1>" }, { id: "v2", content: "<h1>Second</h1>" },
 ] };
 
-async function selectVersion(version: number) {
+async function selectVersion(name: string) {
   fireEvent.click(screen.getByRole("button", { name: /Version \d of/ }));
-  fireEvent.click(await screen.findByRole("menuitemradio", { name: `v${version}` }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name }));
 }
 
 it("isolates generated HTML from the host and reloads the selected revision", () => {
@@ -81,7 +81,7 @@ it("selects the appended revision after a successful uncontrolled restoration", 
     }} />;
   }
   const { container } = render(<Host />);
-  await selectVersion(1);
+  await selectVersion("v1");
   fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
   await screen.findByRole("button", { name: "Version 3 of 3" });
   expect(screen.queryByRole("button", { name: "Restore this version" })).toBeNull();
@@ -111,16 +111,16 @@ it("does not override a different version chosen while restoration is pending", 
     })} />;
   }
   render(<Host />);
-  await selectVersion(1);
+  await selectVersion("v1");
   fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
-  await selectVersion(2);
+  await selectVersion("v2 Latest");
   await act(async () => complete());
   expect(screen.getByRole("button", { name: "Version 2 of 3" })).toBeDefined();
 });
 
 it("keeps the selected historical revision when uncontrolled restoration fails", async () => {
   render(<ArtifactPreviewPanel artifact={document} onRestore={() => Promise.reject(new Error("Not saved"))} />);
-  await selectVersion(1);
+  await selectVersion("v1");
   fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
   await screen.findByText("Could not restore this version. Try again.");
   expect(screen.getByRole("button", { name: "Version 1 of 2" })).toBeDefined();
@@ -130,10 +130,10 @@ it("does not change another document's selection when an earlier restoration com
   let complete!: () => void;
   const restore = () => new Promise<void>((resolve) => { complete = resolve; });
   const { rerender } = render(<ArtifactPreviewPanel artifact={document} onRestore={restore} />);
-  await selectVersion(1);
+  await selectVersion("v1");
   fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
   rerender(<ArtifactPreviewPanel artifact={{ ...document, id: "another" }} onRestore={restore} />);
-  await selectVersion(1);
+  await selectVersion("v1");
   await act(async () => complete());
   expect(screen.getByRole("button", { name: "Version 1 of 2" })).toBeDefined();
 });
@@ -142,7 +142,7 @@ it("browses history and compares the selected version against its predecessor", 
   const { container } = render(<ArtifactPreviewPanel artifact={document} onRestore={() => {}} />);
   fireEvent.click(screen.getByRole("tab", { name: "Changes" }));
   await screen.findByText("<h1>First</h1> → <h1>Second</h1>");
-  await selectVersion(1);
+  await selectVersion("v1");
   expect(container.querySelector("iframe")?.getAttribute("srcdoc")).toBe(document.revisions[0].content);
   expect(screen.queryByRole("tab", { name: "Changes" })).toBeNull();
   expect(screen.getByRole("button", { name: "Restore this version" })).toBeDefined();
@@ -151,7 +151,7 @@ it("browses history and compares the selected version against its predecessor", 
 it("requests controlled version changes without committing them", async () => {
   const change = vi.fn();
   const { container } = render(<ArtifactPreviewPanel artifact={document} revisionId="v2" onRevisionChange={change} />);
-  await selectVersion(1);
+  await selectVersion("v1");
   expect(change).toHaveBeenCalledWith("v1");
   expect(container.querySelector("iframe")?.getAttribute("srcdoc")).toBe(document.revisions[1].content);
 });
@@ -190,7 +190,7 @@ it("locks restoration and keeps rejected requests attached to their originating 
 
 it("resets internal selection across documents and tolerates missing revision IDs", async () => {
   const { container, rerender } = render(<ArtifactPreviewPanel artifact={document} />);
-  await selectVersion(1);
+  await selectVersion("v1");
   rerender(<ArtifactPreviewPanel artifact={{ ...document, id: "other" }} />);
   expect(container.querySelector("iframe")?.getAttribute("srcdoc")).toBe(document.revisions[1].content);
   rerender(<ArtifactPreviewPanel artifact={document} />);

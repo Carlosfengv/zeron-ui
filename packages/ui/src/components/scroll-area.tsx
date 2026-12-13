@@ -20,9 +20,8 @@ import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
 import { cn } from "#system/utils";
 import { useTouchPrimary } from "#hooks/use-touch-primary";
 
-// On touch-primary devices the Base UI machinery is skipped entirely in
-// favour of native overflow scrolling (better physics, momentum,
-// rubber-banding); the context lets the exported ScrollBar no-op there.
+// Keep the viewport and content mounted across pointer changes. Touch uses
+// native scrolling without the custom scrollbar overlays.
 const ScrollAreaContext = createContext<boolean>(false);
 
 type Orientation = "vertical" | "horizontal" | "both";
@@ -62,55 +61,33 @@ const ScrollArea = forwardRef<
 
     return (
       <ScrollAreaContext.Provider value={isTouch}>
-        {isTouch ? (
-          <div
-            ref={ref}
-            role="group"
-            data-slot="scroll-area"
-            aria-roledescription="scroll area"
-            className={cn("relative overflow-hidden", className)}
-            {...props}
+        <ScrollAreaPrimitive.Root
+          ref={ref}
+          data-slot="scroll-area"
+          className={cn("relative overflow-hidden", className)}
+          {...props}
+        >
+          <ScrollAreaPrimitive.Viewport
+            ref={viewportRef}
+            data-slot="scroll-area-viewport"
+            className={cn("size-full rounded-[inherit]", viewportClassName)}
+            {...viewportProps}
+            style={isTouch ? {
+              overflowX: orientation === "vertical" ? "hidden" : "auto",
+              overflowY: orientation === "horizontal" ? "hidden" : "auto",
+              ...viewportProps?.style,
+            } : viewportProps?.style}
           >
-            <div
-              ref={viewportRef}
-              data-slot="scroll-area-viewport"
-              className={cn(
-                "size-full rounded-[inherit]",
-                orientation === "vertical" && "overflow-y-auto",
-                orientation === "horizontal" && "overflow-x-auto",
-                orientation === "both" && "overflow-auto",
-                viewportClassName
-              )}
-              tabIndex={0}
-              {...viewportProps}
-            >
-              {contentClassName || contentProps ? <div className={contentClassName} role="presentation" {...contentProps}>{children}</div> : children}
-            </div>
-          </div>
-        ) : (
-          <ScrollAreaPrimitive.Root
-            ref={ref}
-            data-slot="scroll-area"
-            className={cn("relative overflow-hidden", className)}
-            {...props}
-          >
-            <ScrollAreaPrimitive.Viewport
-              ref={viewportRef}
-              data-slot="scroll-area-viewport"
-              className={cn("size-full rounded-[inherit]", viewportClassName)}
-              {...viewportProps}
-            >
-              {/* Content gives Base UI an intrinsic size to measure
-                  horizontal overflow against. */}
-              <ScrollAreaPrimitive.Content className={contentClassName} {...contentProps}>
-                {children}
-              </ScrollAreaPrimitive.Content>
-            </ScrollAreaPrimitive.Viewport>
-            {orientation !== "horizontal" && <ScrollBar orientation="vertical" />}
-            {orientation !== "vertical" && <ScrollBar orientation="horizontal" />}
-            {orientation === "both" && <ScrollAreaPrimitive.Corner />}
-          </ScrollAreaPrimitive.Root>
-        )}
+            {/* Content gives Base UI an intrinsic size to measure
+                horizontal overflow against. */}
+            <ScrollAreaPrimitive.Content className={contentClassName} {...contentProps}>
+              {children}
+            </ScrollAreaPrimitive.Content>
+          </ScrollAreaPrimitive.Viewport>
+          {orientation !== "horizontal" && <ScrollBar orientation="vertical" />}
+          {orientation !== "vertical" && <ScrollBar orientation="horizontal" />}
+          {!isTouch && orientation === "both" && <ScrollAreaPrimitive.Corner />}
+        </ScrollAreaPrimitive.Root>
       </ScrollAreaContext.Provider>
     );
   }
@@ -144,7 +121,7 @@ const ScrollBar = forwardRef<
         // Show immediately; on hide, wait out the 150ms thumb shrink before
         // fading so the thumb visibly narrows back first instead of the fade
         // masking it.
-        "opacity-0 transition-opacity duration-moderate-exit ease-out delay-160",
+        "opacity-0 transition-opacity duration-moderate-exit ease-out delay-160 motion-reduce:transition-none",
         "data-[hovering]:duration-moderate data-[scrolling]:duration-moderate",
         "data-[hovering]:opacity-100 data-[scrolling]:opacity-100",
         "data-[hovering]:delay-0 data-[scrolling]:delay-0",
@@ -157,7 +134,7 @@ const ScrollBar = forwardRef<
       <ScrollAreaPrimitive.Thumb
         data-slot="scroll-area-thumb"
         className={cn(
-          "relative bg-scrollbar-thumb transition-[background-color,width,height] duration-moderate ease-in-out",
+          "relative bg-scrollbar-thumb transition-[background-color,width,height] duration-moderate ease-in-out motion-reduce:transition-none",
           "group-hover/scrollbar:bg-scrollbar-thumb-hover active:!bg-scrollbar-thumb-active",
           "rounded-lg",
           // -translate nudges the thumb 2px off the container edge; the track

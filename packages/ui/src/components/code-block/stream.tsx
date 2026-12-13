@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import {
   FileStream,
@@ -32,11 +32,8 @@ export function CodeStream({
   onError,
 }: CodeStreamProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
-  const optionsRef = useRef(options);
-  if (!areOptionsEqual(optionsRef.current, options)) {
-    optionsRef.current = options;
-  }
-  const stableOptions = optionsRef.current;
+  const [stableOptions, setStableOptions] = useState(options);
+  if (!areOptionsEqual(stableOptions, options)) setStableOptions(options);
   const emitError = useStableCallback((error: unknown) => onError?.(error));
   const resolvedOptions = useMemo<FileStreamOptions>(
     () => ({
@@ -45,27 +42,42 @@ export function CodeStream({
         stableOptions?.containerClassName,
         appearance === 'zeron' && 'zeron-code-block'
       ),
-      onStreamError(error) {
-        stableOptions?.onStreamError?.(error);
-        emitError(error);
-      },
     }),
-    [appearance, emitError, stableOptions]
+    [appearance, stableOptions]
   );
 
   useEffect(() => {
     const container = containerRef.current;
     if (container == null) return;
 
-    const instance = new FileStream(resolvedOptions);
-    try {
-      const resolvedSource = typeof source === 'function' ? source() : source;
-      void instance.setup(resolvedSource, container).catch(emitError);
-    } catch (error) {
-      emitError(error);
-    }
+    let active = true;
+    let instance: FileStream | undefined;
+    const reportSetupError = (error: unknown) => {
+      if (active) emitError(error);
+    };
+
+    // A StrictMode setup immediately followed by cleanup must never take
+    // ownership of a single-use source or start a second producer.
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const stream = typeof source === 'function' ? source() : source;
+        instance = new FileStream({
+          ...resolvedOptions,
+          onStreamError(error) {
+            if (!active) return;
+            resolvedOptions.onStreamError?.(error);
+            emitError(error);
+          },
+        });
+        void instance.setup(stream, container).catch(reportSetupError);
+      } catch (error) {
+        reportSetupError(error);
+      }
+    });
     return () => {
-      instance.cleanUp();
+      active = false;
+      instance?.cleanUp();
       container.replaceChildren();
     };
   }, [emitError, resolvedOptions, source]);

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import type * as React from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "#system/utils";
 import { chartCssVars } from "../chart-context";
@@ -26,7 +26,7 @@ export interface ChartMarker {
   color?: string;
   /** Click handler */
   onClick?: () => void;
-  /** URL to navigate to when clicked */
+  /** Relative, HTTP(S), mailto or tel URL. An onClick handler takes precedence. */
   href?: string;
   /** Open href in new tab. Default: false */
   target?: "_blank" | "_self";
@@ -121,6 +121,17 @@ const markerEntranceVariants = {
   },
 };
 
+export function getMarkerHref(href?: string) {
+  if (!href?.trim()) return undefined;
+  try {
+    const { protocol } = new URL(href, "https://example.invalid");
+    if (["http:", "https:", "mailto:", "tel:"].includes(protocol)) return href;
+  } catch {
+    // Malformed URLs are displayed as non-interactive markers.
+  }
+  return undefined;
+}
+
 export function MarkerGroup({
   x,
   y,
@@ -143,10 +154,35 @@ export function MarkerGroup({
   isMuted = false,
 }: MarkerGroupProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const shouldFan = (isHovered || forceOpen) && markers.length > 1;
+  const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+  const [focusFan, setFocusFan] = useState(false);
+  const triggerRef = useRef<SVGGElement>(null);
+  const fanRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setPortal(containerRef?.current ?? null);
+  }, [containerRef]);
   const hasMultiple = markers.length > 1;
   const fannedMarkers =
     maxFanned === undefined ? markers : markers.slice(0, maxFanned);
+  const canFan = hasMultiple && !!portal && fannedMarkers.length > 0;
+  const shouldFan = canFan && (isHovered || forceOpen || focusFan);
+  const single = hasMultiple ? undefined : markers[0];
+  const href = single?.onClick ? undefined : getMarkerHref(single?.href);
+  const activate = canFan ? () => setFocusFan(true) : single?.onClick;
+  const label = fannedMarkers.map(marker => marker.title).join(", ");
+
+  useEffect(() => {
+    if (!focusFan) return;
+    if (!shouldFan) {
+      setFocusFan(false);
+      return;
+    }
+    const fan = fanRef.current;
+    if (fan && !fan.contains(document.activeElement)) {
+      (fan.querySelector<HTMLElement>("button, a") ?? fan).focus();
+    }
+  }, [focusFan, shouldFan]);
+
   let currentVariant: "fanned" | "muted" | "visible" = "visible";
   if (shouldFan) {
     currentVariant = "fanned";
@@ -184,6 +220,68 @@ export function MarkerGroup({
 
   const portalX = x + marginLeft;
   const portalY = y + marginTop;
+  const graphic = (
+    <motion.g
+      animate={currentVariant}
+      initial={animate ? "hidden" : currentVariant}
+      transition={{
+        type: "spring",
+        stiffness: 300,
+        damping: 25,
+        delay: animationDelay,
+      }}
+      variants={markerEntranceVariants}
+    >
+      {/* Hit area - covers marker circle with padding for count badge above */}
+      <rect
+        fill="transparent"
+        height={size * 1.5}
+        width={size * 1.5}
+        x={-size * 0.75}
+        y={-size}
+      />
+
+      {/* Main marker */}
+      <MarkerCircle
+        borderColor={borderColor}
+        borderWidth={borderWidth}
+        color={markers[0]?.color}
+        icon={markers[0]?.icon}
+        iconFill={iconFill}
+        size={size}
+      />
+
+      {/* Count badge */}
+      <AnimatePresence>
+        {hasMultiple && !shouldFan && (
+          <motion.g
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0, opacity: 0 }}
+            initial={{ scale: 0, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 400, damping: 20 }}
+          >
+            <circle
+              cx={size / 2 + 2}
+              cy={-size / 2 - 2}
+              r={9}
+              style={{ fill: chartCssVars.badgeBackground }}
+            />
+            <text
+              dominantBaseline="central"
+              fontSize={11}
+              fontWeight={600}
+              style={{ fill: chartCssVars.badgeForeground }}
+              textAnchor="middle"
+              x={size / 2 + 2}
+              y={-size / 2 - 2}
+            >
+              {markers.length}
+            </text>
+          </motion.g>
+        )}
+      </AnimatePresence>
+    </motion.g>
+  );
 
   return (
     <>
@@ -223,76 +321,63 @@ export function MarkerGroup({
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           onMouseMove={handleMouseMove}
-          style={{ cursor: "pointer" }}
+          ref={triggerRef}
+          role={activate ? "button" : undefined}
+          aria-label={activate ? label : undefined}
+          aria-expanded={canFan ? shouldFan : undefined}
+          tabIndex={activate ? 0 : undefined}
+          className="focus-visible:outline-2 focus-visible:outline-focus-ring"
+          style={{ cursor: activate || href ? "pointer" : undefined }}
+          onClick={activate && (event => {
+            event.stopPropagation();
+            activate();
+          })}
+          onKeyDown={activate && (event => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) activate();
+          })}
         >
-          <motion.g
-            animate={currentVariant}
-            initial={animate ? "hidden" : currentVariant}
-            transition={{
-              type: "spring",
-              stiffness: 300,
-              damping: 25,
-              delay: animationDelay,
-            }}
-            variants={markerEntranceVariants}
-          >
-            {/* Hit area - covers marker circle with padding for count badge above */}
-            <rect
-              fill="transparent"
-              height={size * 1.5}
-              width={size * 1.5}
-              x={-size * 0.75}
-              y={-size}
-            />
-
-            {/* Main marker */}
-            <MarkerCircle
-              borderColor={borderColor}
-              borderWidth={borderWidth}
-              color={markers[0]?.color}
-              icon={markers[0]?.icon}
-              iconFill={iconFill}
-              size={size}
-            />
-
-            {/* Count badge */}
-            <AnimatePresence>
-              {hasMultiple && !shouldFan && (
-                <motion.g
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0, opacity: 0 }}
-                  initial={{ scale: 0, opacity: 0 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                >
-                  <circle
-                    cx={size / 2 + 2}
-                    cy={-size / 2 - 2}
-                    r={9}
-                    style={{ fill: chartCssVars.badgeBackground }}
-                  />
-                  <text
-                    dominantBaseline="central"
-                    fontSize={11}
-                    fontWeight={600}
-                    style={{ fill: chartCssVars.badgeForeground }}
-                    textAnchor="middle"
-                    x={size / 2 + 2}
-                    y={-size / 2 - 2}
-                  >
-                    {markers.length}
-                  </text>
-                </motion.g>
-              )}
-            </AnimatePresence>
-          </motion.g>
+          {href ? (
+            <a
+              href={href}
+              role="link"
+              aria-label={single?.title}
+              target={single?.target}
+              rel={single?.target === "_blank" ? "noopener noreferrer" : undefined}
+              className="focus-visible:outline-2 focus-visible:outline-focus-ring"
+              onClick={event => event.stopPropagation()}
+            >
+              {graphic}
+            </a>
+          ) : graphic}
         </g>
       </g>
 
       {/* Portal for fanned circles */}
-      {containerRef?.current &&
+      {canFan && portal &&
         createPortal(
-                              <div
-            className="absolute"
+          <div
+            ref={fanRef}
+            role="group"
+            aria-label={label}
+            tabIndex={-1}
+            inert={!shouldFan}
+            className="absolute focus-visible:outline-2 focus-visible:outline-focus-ring"
+            onFocus={() => setFocusFan(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setFocusFan(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              event.preventDefault();
+              event.stopPropagation();
+              setFocusFan(false);
+              setIsHovered(false);
+              onHover?.(null);
+              triggerRef.current?.focus();
+            }}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
             onMouseMove={handleMouseMove}
@@ -333,7 +418,7 @@ export function MarkerGroup({
                         className="absolute"
                         exit={{ x: 0, y: 0, scale: 0, opacity: 0 }}
                         initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
-                        key={`fan-${marker.title}`}
+                        key={`fan-${marker.title}-${index}`}
                         style={{
                           width: size,
                           height: size,
@@ -351,10 +436,10 @@ export function MarkerGroup({
                           borderColor={borderColor}
                           borderWidth={borderWidth}
                           color={marker.color}
-                          href={marker.href}
+                          href={getMarkerHref(marker.href)}
                           icon={marker.icon}
                           iconFill={iconFill}
-                          isClickable={!!(marker.onClick || marker.href)}
+                          title={marker.title}
                           onClick={marker.onClick}
                           size={size}
                           target={marker.target}
@@ -388,7 +473,7 @@ export function MarkerGroup({
               </AnimatePresence>
             </div>
           </div>,
-          containerRef.current
+          portal
         )}
     </>
   );
@@ -401,7 +486,6 @@ interface MarkerCircleProps {
   onClick?: () => void;
   href?: string;
   target?: "_blank" | "_self";
-  isClickable?: boolean;
   /** Edge-to-edge icon (no 4px inset). */
   iconFill?: boolean;
   /** Override circle stroke color. */
@@ -463,53 +547,53 @@ function MarkerCircleHTML({
   onClick,
   href,
   target = "_self",
-  isClickable = false,
+  title,
   iconFill = false,
   borderColor,
   borderWidth = 1.5,
-}: MarkerCircleProps) {
-  const hasAction = isClickable || onClick || href;
-  const inset = iconFill ? 0 : 4;
-
-  const handleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (onClick) {
-      onClick();
-    } else if (href) {
-      if (target === "_blank") {
-        window.open(href, "_blank", "noopener,noreferrer");
-      } else {
-        window.location.href = href;
-      }
-    }
+}: MarkerCircleProps & { title: string }) {
+  const className = "relative flex size-full items-center justify-center rounded-full shadow-floating";
+  const style: React.CSSProperties = {
+    backgroundColor: color || chartCssVars.markerBackground,
+    border: `${borderWidth}px solid ${borderColor ?? chartCssVars.markerBorder}`,
+    fontSize: size * 0.5,
+    color: chartCssVars.markerForeground,
+    padding: iconFill ? 0 : 4,
+    overflow: "hidden",
   };
-
-  // Note: color and CSS vars must remain inline styles as they're dynamic
+  const actionProps = {
+    "aria-label": title,
+    className: cn(className, "cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring"),
+    style,
+    transition: { type: "spring" as const, stiffness: 400, damping: 17 },
+    whileHover: { scale: 1.15 },
+    whileTap: { scale: 0.95 },
+  };
+  if (onClick) {
+    return (
+      <motion.button
+        {...actionProps}
+        type="button"
+        onClick={event => {
+          event.stopPropagation();
+          onClick();
+        }}
+      >
+        {icon}
+      </motion.button>
+    );
+  }
+  if (!href) return <span className={className} style={style}>{icon}</span>;
   return (
-    <motion.div
-      className={cn(
-        "relative flex h-full w-full items-center justify-center rounded-full shadow-lg",
-        hasAction && "cursor-pointer"
-      )}
-      onClick={hasAction ? handleClick : undefined}
-      style={{
-        backgroundColor: color || chartCssVars.markerBackground,
-        border: `${borderWidth}px solid ${borderColor ?? chartCssVars.markerBorder}`,
-        fontSize: size * 0.5,
-        color: chartCssVars.markerForeground,
-        padding: inset,
-        overflow: "hidden",
-      }}
-      transition={{ type: "spring", stiffness: 400, damping: 17 }}
-      whileHover={
-        hasAction
-          ? { scale: 1.15, boxShadow: "0 4px 20px color-mix(in oklch, var(--fg-default) 25%, transparent)" }
-          : undefined
-      }
-      whileTap={hasAction ? { scale: 0.95 } : undefined}
+    <motion.a
+      {...actionProps}
+      href={href}
+      target={target}
+      rel={target === "_blank" ? "noopener noreferrer" : undefined}
+      onClick={event => event.stopPropagation()}
     >
       {icon}
-    </motion.div>
+    </motion.a>
   );
 }
 

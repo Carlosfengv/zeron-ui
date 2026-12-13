@@ -3,8 +3,8 @@
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,6 +12,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from "react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Button } from "../button";
@@ -37,6 +38,10 @@ const densityClasses = {
 
 function orderedUnique(keys: readonly TreeKey[]) {
   return [...new Set(keys)];
+}
+
+function isOwnRow(event: SyntheticEvent<HTMLDivElement>) {
+  return (event.target as Element).closest('[role="treeitem"]') === event.currentTarget;
 }
 
 function configurationError(
@@ -71,6 +76,7 @@ function TreeBranch({ children, reduceMotion }: { children: ReactNode; reduceMot
     <motion.div
       role="group"
       aria-hidden={isPresent ? undefined : true}
+      inert={!isPresent || undefined}
       data-slot="tree-group"
       className="overflow-hidden"
       initial={reduceMotion ? false : { height: 0, opacity: 0 }}
@@ -140,10 +146,14 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
   const wasFocusedInside = useRef(false);
   const isExpandedControlled = expandedKeys !== undefined;
   const isSelectedControlled = selectionMode !== "none" && selectedKeys !== undefined;
-  const currentExpanded = isExpandedControlled ? orderedUnique(expandedKeys ?? []) : internalExpanded;
-  const currentSelected = selectionMode === "none"
-    ? []
-    : isSelectedControlled ? orderedUnique(selectedKeys ?? []) : internalSelected;
+  const currentExpanded = useMemo(
+    () => expandedKeys === undefined ? internalExpanded : orderedUnique(expandedKeys),
+    [expandedKeys, internalExpanded],
+  );
+  const currentSelected = useMemo(() => {
+    if (selectionMode === "none") return [];
+    return selectedKeys === undefined ? internalSelected : orderedUnique(selectedKeys);
+  }, [internalSelected, selectedKeys, selectionMode]);
 
   const modelResult = useMemo(() => {
     try {
@@ -182,7 +192,7 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
     () => visibleRows(model, expanded, includedKeys, forcedExpanded),
     [expanded, forcedExpanded, includedKeys, model],
   );
-  const visibleKeys = useMemo(() => new Set(visible.map((row) => row.key)), [visible]);
+  const visibleIndex = useMemo(() => new Map(visible.map((row, index) => [row.key, index])), [visible]);
   const selected = useMemo(() => new Set(currentSelected), [currentSelected]);
   const derivedCheckStates = useMemo(
     () => checkStates(model, selected, selectionScope, checkStrategy),
@@ -190,35 +200,37 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
   );
   const childrenByParent = useMemo(() => {
     const byParent = new Map<TreeKey | null, TreeRow<T>[]>();
-    for (const row of model.rows) {
+    for (const row of visible) {
       const children = byParent.get(row.parentKey) ?? [];
       children.push(row);
       byParent.set(row.parentKey, children);
     }
     return byParent;
-  }, [model.rows]);
+  }, [visible]);
   const initialFocus = visible.find((row) => selected.has(row.key))?.key ?? visible[0]?.key ?? null;
-  const focusKey = focusedKey && visibleKeys.has(focusedKey) ? focusedKey : initialFocus;
+  let visibleFocus = focusedKey;
+  while (visibleFocus !== null && !visibleIndex.has(visibleFocus)) {
+    visibleFocus = model.parents.get(visibleFocus) ?? null;
+  }
+  const focusKey = visibleFocus ?? initialFocus;
 
   const focusRow = useCallback((key: TreeKey) => {
     setFocusedKey(key);
     const row = rowRefs.current.get(key);
     const focus = (target: HTMLDivElement | undefined) => {
       if (!target) return;
-      target.focus();
-      const container = rootRef.current;
-      if (!container) return;
-      const targetRect = target.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      if (targetRect.top < containerRect.top || targetRect.bottom > containerRect.bottom) target.scrollIntoView({ block: "nearest" });
+      // The treeitem now includes its descendants. Only reveal the row itself.
+      target.focus({ preventScroll: true });
+      target.firstElementChild?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     };
     if (row) focus(row);
     else requestAnimationFrame(() => focus(rowRefs.current.get(key)));
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!wasFocusedInside.current || !focusKey) return;
-    if (document.activeElement !== rowRefs.current.get(focusKey)) focusRow(focusKey);
+    const activeRow = document.activeElement?.closest('[role="treeitem"]');
+    if (activeRow !== rowRefs.current.get(focusKey)) focusRow(focusKey);
   }, [focusKey, focusRow, visible]);
 
   const changeExpanded = useCallback((key: TreeKey, reason: "pointer" | "keyboard") => {
@@ -256,9 +268,11 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
   }, [changeExpanded, changeSelection, disabled, model.rowsByKey, propError, selectionMode]);
 
   const handleKey = useCallback((event: KeyboardEvent<HTMLDivElement>, row: TreeRow<T>) => {
+    if (!isOwnRow(event)) return;
     onKeyDown?.(event);
-    if (event.defaultPrevented) return;
-    const index = visible.findIndex((candidate) => candidate.key === row.key);
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    const index = visibleIndex.get(row.key);
+    if (index === undefined) return;
     const next = visible[index + 1];
     const previous = visible[index - 1];
     const isBranch = Boolean(row.node.children?.length);
@@ -298,7 +312,7 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
       activate(row.key, "keyboard");
       return;
     }
-    if (event.nativeEvent.isComposing || event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     window.clearTimeout(typeahead.current.timeout);
     typeahead.current.value += event.key.toLocaleLowerCase();
@@ -307,7 +321,7 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
     const candidates = [...visible.slice(index + 1), ...visible.slice(0, index + 1)];
     const match = candidates.find((candidate) => candidate.node.label.toLocaleLowerCase().startsWith(search));
     if (match) focusRow(match.key);
-  }, [activate, changeExpanded, disabled, error, expanded, focusRow, forcedExpanded, loading, onKeyDown, onNodeAction, propError, readOnly, visible]);
+  }, [activate, changeExpanded, disabled, error, expanded, focusRow, forcedExpanded, loading, onKeyDown, onNodeAction, propError, readOnly, visible, visibleIndex]);
 
   const ChevronRight = useIcon("chevron-right");
   const Check = useIcon("check");
@@ -318,14 +332,21 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
   const hasTreeData = visible.length > 0;
   const statusMessage = propError ?? modelError?.message ?? error;
 
+  // Cascade can check a parent without adding its key to the selection.
+  // Visual neighbors follow the flattened visible order across branch boundaries.
+  const isHighlighted = (row: TreeRow<T> | undefined) =>
+    row !== undefined && derivedCheckStates.get(row.key) === true;
+
   const renderRows = (parentKey: TreeKey | null): ReactNode => {
-    const rows = (childrenByParent.get(parentKey) ?? []).filter((row) => visibleKeys.has(row.key));
-    if (!rows.length) return null;
+    const rows = childrenByParent.get(parentKey);
+    if (!rows) return null;
     return rows.map((row, rowIndex) => {
       const isBranch = Boolean(row.node.children?.length);
       const isOpen = isBranch && (expanded.has(row.key) || forcedExpanded.has(row.key));
       const isSelected = selected.has(row.key);
       const state = derivedCheckStates.get(row.key) ?? false;
+      const highlighted = state === true;
+      const index = visibleIndex.get(row.key)!;
       const selectable = row.node.selectable !== false && (selectionScope === "all" || !isBranch);
       const checkable = selectionMode === "multiple" && selectionIndicator === "checkbox"
         && (checkStrategy === "cascade" ? state !== false || (model.children.get(row.key)?.length ?? 0) > 0 || selectable : selectable);
@@ -347,51 +368,65 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
       const actions = renderActions?.(context);
       const Icon = row.node.icon ?? (isBranch ? Folder : null);
       const onRowClick = (event: MouseEvent<HTMLDivElement>) => {
+        if (!isOwnRow(event)) return;
         onClick?.(event);
-        if (event.defaultPrevented || event.currentTarget !== (event.target as HTMLElement).closest('[role="treeitem"]')) return;
+        if (event.defaultPrevented) return;
         if ((event.target as HTMLElement).closest("[data-tree-toggle]")) changeExpanded(row.key, "pointer");
         else if (event.detail <= 1) activate(row.key, "pointer");
       };
       return (
-        <div key={row.key} role="none" data-slot="tree-item-wrapper">
+        <div
+          key={row.key}
+          ref={(element) => {
+            if (element) rowRefs.current.set(row.key, element);
+            else rowRefs.current.delete(row.key);
+          }}
+          role="treeitem"
+          tabIndex={!disabled && focusKey === row.key ? 0 : -1}
+          aria-level={row.level}
+          aria-posinset={rowIndex + 1}
+          aria-setsize={rows.length}
+          aria-expanded={isBranch ? isOpen : undefined}
+          aria-labelledby={nodeLabelId}
+          aria-disabled={row.disabled || disabled || undefined}
+          aria-selected={selectionMode !== "none" && selectedState === "selected" && selectable ? isSelected : undefined}
+          aria-checked={selectedState === "checked" && checkable ? state : undefined}
+          aria-describedby={[
+            row.node.description ? nodeDescriptionId : undefined,
+            row.node.disabledReason ? nodeReasonId : undefined,
+            readOnly ? readOnlyDescriptionId : undefined,
+            query.trim() && forcedExpanded.has(row.key) ? searchDescriptionId : undefined,
+          ].filter(Boolean).join(" ") || undefined}
+          data-slot="tree-item"
+          data-selected={isSelected || undefined}
+          data-check-state={selectedState === "checked" ? state : undefined}
+          data-disabled={row.disabled || disabled || undefined}
+          onFocus={(event) => {
+            if (!isOwnRow(event)) return;
+            wasFocusedInside.current = true;
+            setFocusedKey(row.key);
+          }}
+          onBlur={(event) => { if (!rootRef.current?.contains(event.relatedTarget as Node)) wasFocusedInside.current = false; }}
+          onClick={onRowClick}
+          onDoubleClick={(event) => {
+            if (!isOwnRow(event)) return;
+            onDoubleClick?.(event);
+            if ((event.target as HTMLElement).closest("[data-tree-toggle]")) return;
+            if (!event.defaultPrevented && !row.disabled && !disabled && !loading && !error && !readOnly && !propError) onNodeAction?.(row.node);
+          }}
+          onKeyDown={(event) => handleKey(event, row)}
+          className="outline-none [&:focus-visible>[data-slot=tree-row]]:ring-2 [&:focus-visible>[data-slot=tree-row]]:ring-focus-ring [&:focus-visible>[data-slot=tree-row]]:ring-inset"
+        >
           <div
-            ref={(element) => {
-              if (element) rowRefs.current.set(row.key, element);
-              else rowRefs.current.delete(row.key);
-            }}
-            role="treeitem"
-            tabIndex={!disabled && focusKey === row.key ? 0 : -1}
-            aria-level={row.level}
-            aria-posinset={rowIndex + 1}
-            aria-setsize={rows.length}
-            aria-expanded={isBranch ? isOpen : undefined}
-            aria-labelledby={nodeLabelId}
-            aria-disabled={row.disabled || disabled || undefined}
-            aria-selected={selectedState === "selected" && selectable ? isSelected : undefined}
-            aria-checked={selectedState === "checked" && checkable ? state : undefined}
-            aria-describedby={[
-              row.node.description ? nodeDescriptionId : undefined,
-              row.node.disabledReason ? nodeReasonId : undefined,
-              readOnly ? readOnlyDescriptionId : undefined,
-              query.trim() && forcedExpanded.has(row.key) ? searchDescriptionId : undefined,
-            ].filter(Boolean).join(" ") || undefined}
-            data-slot="tree-item"
-            data-selected={isSelected || undefined}
-            data-check-state={selectedState === "checked" ? state : undefined}
+            data-slot="tree-row"
+            data-selected={highlighted || undefined}
             data-disabled={row.disabled || disabled || undefined}
-            onFocus={() => { wasFocusedInside.current = true; setFocusedKey(row.key); }}
-            onBlur={(event) => { if (!rootRef.current?.contains(event.relatedTarget as Node)) wasFocusedInside.current = false; }}
-            onClick={onRowClick}
-            onDoubleClick={(event) => {
-              onDoubleClick?.(event);
-              if ((event.target as HTMLElement).closest("[data-tree-toggle]")) return;
-              if (!event.defaultPrevented && event.currentTarget === (event.target as HTMLElement).closest('[role="treeitem"]') && !row.disabled && !disabled && !loading && !error && !readOnly && !propError) onNodeAction?.(row.node);
-            }}
-            onKeyDown={(event) => handleKey(event, row)}
             className={cn(
               "group/tree-item relative flex w-full cursor-pointer select-none items-center gap-2 rounded-lg pe-2 ps-1.5 text-left outline-none transition-colors",
               densityClasses[density],
-              "hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
+              highlighted && isHighlighted(visible[index - 1]) && "rounded-t-none",
+              highlighted && isHighlighted(visible[index + 1]) && "rounded-b-none",
+              "hover:bg-hover",
               "data-[selected=true]:bg-selection data-[selected=true]:text-fg-default",
               "data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50",
             )}
@@ -424,7 +459,7 @@ function TreeInner<T>(props: TreeProps<T>, forwardedRef: ForwardedRef<HTMLDivEle
             ) : null}
             {renderIcon ? renderIcon(context) : Icon ? <span aria-hidden data-slot="tree-icon" className="grid size-4 shrink-0 place-items-center text-fg-muted"><Icon size={16} /></span> : null}
             <span className="flex min-w-0 flex-1 items-center gap-1.5" data-slot="tree-content">
-              <span id={nodeLabelId} data-slot="tree-label" data-label={row.node.label} className="inline-grid min-w-0 max-w-full after:invisible after:col-start-1 after:row-start-1 after:font-semibold after:content-[attr(data-label)]">
+              <span id={nodeLabelId} data-slot="tree-label" data-label={row.node.label} className="inline-grid min-w-0 max-w-full after:invisible after:col-start-1 after:row-start-1 after:truncate after:font-semibold after:content-[attr(data-label)]">
                 <span className="col-start-1 row-start-1 truncate transition-[color,font-weight] duration-fast group-data-[selected=true]/tree-item:font-semibold">{renderLabel ? renderLabel(context) : row.node.label}</span>
               </span>
               {row.node.description ? <span id={nodeDescriptionId} data-slot="tree-description" className="min-w-0 truncate text-label text-fg-muted">{row.node.description}</span> : null}

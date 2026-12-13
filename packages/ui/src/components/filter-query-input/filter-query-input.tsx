@@ -314,10 +314,6 @@ export function FilterQueryInput({
         label={messages.filters}
         loop={loopNavigation}
         onKeyDown={(event) => {
-          if (query.isComposing || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
-            event.preventDefault();
-            return;
-          }
           if (event.key === "Escape") {
             event.preventDefault();
             close(false);
@@ -357,8 +353,22 @@ export function FilterQueryInput({
                 slotProps?.input?.onBlur?.(event);
                 selectingTextRef.current = false;
               }}
-              onCompositionEnd={(_event: React.CompositionEvent<HTMLInputElement>) => query.setComposing(false)}
-              onCompositionStart={(_event: React.CompositionEvent<HTMLInputElement>) => query.setComposing(true)}
+              onCompositionEnd={(event: React.CompositionEvent<HTMLInputElement>) => {
+                slotProps?.input?.onCompositionEnd?.(event);
+                query.setComposing(false);
+              }}
+              onCompositionStart={(event: React.CompositionEvent<HTMLInputElement>) => {
+                slotProps?.input?.onCompositionStart?.(event);
+                query.setComposing(true);
+              }}
+              onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+                slotProps?.input?.onKeyDown?.(event);
+                // Keep cmdk and the popover out of candidate selection without
+                // cancelling the platform IME's default key behavior.
+                if (query.isComposing || event.nativeEvent.isComposing || event.keyCode === 229) {
+                  event.stopPropagation();
+                }
+              }}
               onFocus={(event: React.FocusEvent<HTMLInputElement>) => {
                 slotProps?.input?.onFocus?.(event);
                 if (!event.defaultPrevented && interactive) query.setOpen(true);

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -11,14 +13,13 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import DragDropHorizontalIcon from "@hugeicons/core-free-icons/DragDropHorizontalIcon";
-import PencilEdit01Icon from "@hugeicons/core-free-icons/PencilEdit01Icon";
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button } from "#components/button";
 import { Input } from "#components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "#components/popover";
+import { useIcon } from "#system/icon-context";
+import { spring } from "#system/springs";
 import { cn } from "#system/utils";
 
 export interface SortableCollectionItem {
@@ -44,6 +45,7 @@ export interface SortableCollectionAddOption {
 
 export interface SortableCollectionEditContext { close: () => void }
 interface DragPreviewState {
+  pointerId: number;
   id: string;
   width: number;
   x: number;
@@ -73,6 +75,22 @@ export interface SortableCollectionProps<T extends SortableCollectionItem>
   dragHandlePosition?: "start" | "end";
   /** Localizes the accessible name of each reorder handle. */
   reorderLabel?: (title: string) => string;
+  labels?: {
+    item?: string;
+    items?: string;
+    search?: string;
+    searchPlaceholder?: string;
+    added?: string;
+    noMatches?: string;
+    edit?: (title: string) => string;
+    finishEditing?: (title: string) => string;
+    remove?: (title: string) => string;
+    removed?: (title: string) => string;
+    moving?: (title: string, mode: "pointer" | "keyboard") => string;
+    moved?: (title: string, position: number) => string;
+    placed?: (title: string, position: number) => string;
+    cancelled?: string;
+  };
   /** Renders a control before the item label, such as a visibility checkbox. */
   renderLeading?: (item: T, context: SortableCollectionActionContext) => ReactNode;
   /** Replaces the default title and description presentation with product content. */
@@ -110,6 +128,7 @@ function SortableCollection<T extends SortableCollectionItem>({
   renderEditingContent,
   dragHandlePosition = "start",
   reorderLabel,
+  labels,
   renderLeading,
   renderContent,
   showEditAction = false,
@@ -119,9 +138,16 @@ function SortableCollection<T extends SortableCollectionItem>({
   className,
   ...props
 }: SortableCollectionProps<T>) {
-  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const searchId = useId();
+  const Search = useIcon("search");
+  const Pencil = useIcon("pencil");
+  const Remove = useIcon("x");
+  const listRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; placement: "before" | "after" } | null>(null);
   const [dragPreview, setDragPreview] = useState<DragPreviewState | null>(null);
+  const draggedId = dragPreview?.id;
+  const draggedItem = useMemo(() => draggedId ? items.find((item) => item.id === draggedId) : undefined, [items, draggedId]);
   const [keyboardDraggedId, setKeyboardDraggedId] = useState<string | null>(null);
   const keyboardOrderRef = useRef<string[] | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -138,52 +164,58 @@ function SortableCollection<T extends SortableCollectionItem>({
       !queryText || [option.title, option.description, option.group].filter(Boolean).join(" ").toLocaleLowerCase().includes(queryText)
     );
     return visible.reduce<Map<string, SortableCollectionAddOption[]>>((groups, option) => {
-      const group = option.group ?? "Items";
+      const group = option.group ?? labels?.items ?? "Items";
       groups.set(group, [...(groups.get(group) ?? []), option]);
       return groups;
     }, new Map());
-  }, [addOptions, query]);
+  }, [addOptions, query, labels?.items]);
 
-  const announceTitle = (item: T) => typeof item.title === "string" ? item.title : "item";
-  const commitOrder = (next: T[], message?: string) => {
+  const announceTitle = (item: T) => typeof item.title === "string" ? item.title : labels?.item ?? "item";
+  const commitOrder = useCallback((next: T[], message?: string) => {
     if (next === items) return;
     onItemsChange(next);
     onReorder?.(next);
     if (message) setAnnouncement(message);
-  };
+  }, [items, onItemsChange, onReorder]);
   const reorder = (activeId: string, overId: string, placement: "before" | "after" = "before") => {
     const next = reorderCollectionItems(items, activeId, overId, placement);
     const active = items.find((item) => item.id === activeId);
     const position = next.findIndex((item) => item.id === activeId) + 1;
-    commitOrder(next, active ? `${announceTitle(active)} moved to position ${position}.` : undefined);
+    commitOrder(next, active ? labels?.moved?.(announceTitle(active), position) ?? `${announceTitle(active)} moved to position ${position}.` : undefined);
   };
-  const completeDrag = () => { setDraggedId(null); setDropTarget(null); setDragPreview(null); };
+  const completeDrag = useCallback(() => {
+    setDropTarget(null);
+    setDragPreview(null);
+  }, []);
+  const cancelPointerDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragPreview && event.pointerId === dragPreview.pointerId) completeDrag();
+  };
   const remove = (item: T) => {
     if (item.removable === false) return;
     onItemsChange(items.filter((entry) => entry.id !== item.id));
     onRemove?.(item);
     setEditingId((current) => current === item.id ? null : current);
-    setAnnouncement(`${announceTitle(item)} removed.`);
+    setAnnouncement(labels?.removed?.(announceTitle(item)) ?? `${announceTitle(item)} removed.`);
   };
 
   const resolveDropTarget = (clientX: number, clientY: number, activeId: string) => {
     const target = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-sortable-item-id]");
     const id = target?.dataset.sortableItemId;
-    if (!target || !id) return null;
+    if (!target || !id || target.parentElement !== listRef.current) return null;
     if (id === activeId) return { id, placement: "before" as const };
     const { top, height } = target.getBoundingClientRect();
     return { id, placement: clientY < top + height / 2 ? "before" as const : "after" as const };
   };
   const startPointerDrag = (event: ReactPointerEvent<HTMLButtonElement>, item: T) => {
-    if (keyboardDraggedId || sortingDisabled || item.draggable === false || event.button !== 0) return;
+    if (dragPreview || keyboardDraggedId || sortingDisabled || item.draggable === false || event.button !== 0) return;
     event.preventDefault();
     const row = event.currentTarget.closest<HTMLElement>("[data-slot='sortable-collection-item']");
     if (!row) return;
     const rect = row.getBoundingClientRect();
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDraggedId(item.id);
     setDropTarget({ id: item.id, placement: "before" });
     setDragPreview({
+      pointerId: event.pointerId,
       id: item.id,
       width: rect.width,
       x: event.clientX,
@@ -191,21 +223,25 @@ function SortableCollection<T extends SortableCollectionItem>({
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
     });
-    setAnnouncement(`Moving ${announceTitle(item)}. Choose a new position.`);
+    setAnnouncement(labels?.moving?.(announceTitle(item), "pointer") ?? `Moving ${announceTitle(item)}. Choose a new position.`);
   };
   const movePointerDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!draggedId) return;
+    if (!dragPreview || dragPreview.pointerId !== event.pointerId) return;
     event.preventDefault();
-    setDragPreview((current) => current ? { ...current, x: event.clientX, y: event.clientY } : current);
-    setDropTarget(resolveDropTarget(event.clientX, event.clientY, draggedId));
+    // Moving the preview within a single target should not render every row again.
+    if (previewRef.current) {
+      previewRef.current.style.transform = `translate3d(${event.clientX - dragPreview.offsetX}px, ${event.clientY - dragPreview.offsetY}px, 0)`;
+    }
+    const target = resolveDropTarget(event.clientX, event.clientY, dragPreview.id);
+    if (target?.id !== dropTarget?.id || target?.placement !== dropTarget?.placement) setDropTarget(target);
   };
   const finishPointerDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!draggedId) return;
-    const target = resolveDropTarget(event.clientX, event.clientY, draggedId);
-    if (target) reorder(draggedId, target.id, target.placement);
+    if (!dragPreview || dragPreview.pointerId !== event.pointerId) return;
+    const target = resolveDropTarget(event.clientX, event.clientY, dragPreview.id);
+    if (target) reorder(dragPreview.id, target.id, target.placement);
     completeDrag();
   };
-  const cancelKeyboardDrag = () => {
+  const cancelKeyboardDrag = useCallback(() => {
     const originalOrder = keyboardOrderRef.current;
     keyboardOrderRef.current = null;
     setKeyboardDraggedId(null);
@@ -219,8 +255,8 @@ function SortableCollection<T extends SortableCollectionItem>({
       restored.push(...currentItems.values());
       if (restored.some((item, index) => item.id !== items[index]?.id)) commitOrder(restored);
     }
-    setAnnouncement("Move cancelled.");
-  };
+    setAnnouncement(labels?.cancelled ?? "Move cancelled.");
+  }, [items, commitOrder, labels?.cancelled]);
   // A removed or newly disabled handle may never emit blur. End its session
   // explicitly so an interrupted keyboard move cannot lock pointer sorting.
   useEffect(() => {
@@ -228,14 +264,11 @@ function SortableCollection<T extends SortableCollectionItem>({
       const active = items.find((item) => item.id === keyboardDraggedId);
       if (!active || active.draggable === false || sortingDisabled) cancelKeyboardDrag();
     }
-    if (draggedId) {
-      const active = items.find((item) => item.id === draggedId);
-      if (!active || active.draggable === false || sortingDisabled) completeDrag();
-    }
+    if (draggedId && (!draggedItem || draggedItem.draggable === false || sortingDisabled)) completeDrag();
     if (editingId && !items.some((item) => item.id === editingId)) setEditingId(null);
-  });
+  }, [keyboardDraggedId, items, sortingDisabled, cancelKeyboardDrag, draggedId, draggedItem, completeDrag, editingId]);
   const handleKeyboardReorder = (event: KeyboardEvent<HTMLButtonElement>, item: T) => {
-    if (sortingDisabled || item.draggable === false) return;
+    if (dragPreview || sortingDisabled || item.draggable === false) return;
     const activeId = keyboardDraggedId ?? item.id;
     const index = items.findIndex((entry) => entry.id === activeId);
     if (event.key === " " || event.key === "Enter") {
@@ -243,11 +276,11 @@ function SortableCollection<T extends SortableCollectionItem>({
       if (keyboardDraggedId === item.id) {
         keyboardOrderRef.current = null;
         setKeyboardDraggedId(null);
-        setAnnouncement(`${announceTitle(item)} placed at position ${index + 1}.`);
+        setAnnouncement(labels?.placed?.(announceTitle(item), index + 1) ?? `${announceTitle(item)} placed at position ${index + 1}.`);
       } else {
         keyboardOrderRef.current = items.map((entry) => entry.id);
         setKeyboardDraggedId(item.id);
-        setAnnouncement(`Moving ${announceTitle(item)}. Use up or down arrow keys to reorder.`);
+        setAnnouncement(labels?.moving?.(announceTitle(item), "keyboard") ?? `Moving ${announceTitle(item)}. Use up or down arrow keys to reorder.`);
       }
       return;
     }
@@ -264,6 +297,78 @@ function SortableCollection<T extends SortableCollectionItem>({
     }
   };
 
+  const renderContents = (item: T, preview = false) => {
+    const editing = editingId === item.id;
+    const hidden = !preview && draggedId === item.id;
+    const canDrag = !sortingDisabled && item.draggable !== false;
+    const canEdit = item.editable !== false && !!renderEditingContent;
+    const actionContext = {
+      editing,
+      edit: () => canEdit && setEditingId(item.id),
+      remove: () => remove(item),
+    } satisfies SortableCollectionActionContext;
+    const dragHandle = (
+      <button
+        aria-label={reorderLabel?.(announceTitle(item)) ?? `Reorder ${announceTitle(item)}`}
+        aria-pressed={keyboardDraggedId === item.id || undefined}
+        className={cn(
+          "grid size-6 shrink-0 place-items-center rounded-md text-fg-subtle outline-none transition-colors duration-fast focus-visible:ring-1 focus-visible:ring-focus-ring",
+          canDrag ? "touch-none cursor-grab hover:bg-hover hover:text-fg-default active:cursor-grabbing" : "cursor-not-allowed opacity-35",
+          hidden && "invisible"
+        )}
+        disabled={!canDrag}
+        onBlur={() => { if (keyboardDraggedId === item.id) cancelKeyboardDrag(); }}
+        onKeyDown={(event) => handleKeyboardReorder(event, item)}
+        onLostPointerCapture={cancelPointerDrag}
+        onPointerCancel={cancelPointerDrag}
+        onPointerDown={(event) => startPointerDrag(event, item)}
+        onPointerMove={movePointerDrag}
+        onPointerUp={finishPointerDrag}
+        type="button"
+      >
+        <HugeiconsIcon aria-hidden icon={DragDropHorizontalIcon} size={16} strokeWidth={1.5} />
+      </button>
+    );
+    return (
+      <>
+        {dragHandlePosition === "start" && dragHandle}
+        {renderLeading && (
+          <div className={cn("flex shrink-0 items-center", hidden && "invisible")} data-slot="sortable-collection-leading-actions">
+            {renderLeading(item, actionContext)}
+          </div>
+        )}
+        {item.leadingIcon && <span className={cn("grid size-4 shrink-0 place-items-center text-fg-muted", hidden && "invisible")} data-slot="sortable-collection-icon">{item.leadingIcon}</span>}
+        <div className={cn("min-w-0 flex-1", hidden && "invisible")} data-slot="sortable-collection-content">
+          <AnimatePresence initial={false} mode="wait">
+            {editing && renderEditingContent ? (
+              <motion.div key="editing" initial={reduceMotion ? false : { opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: 2 }} transition={reduceMotion ? { duration: 0 } : spring.moderate.exit}>
+                {renderEditingContent(item, { close: () => setEditingId(null) })}
+              </motion.div>
+            ) : (
+              <motion.div key="display" initial={reduceMotion ? false : { opacity: 0, y: 2 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -2 }} transition={reduceMotion ? { duration: 0 } : spring.moderate.exit} className="min-w-0">
+                {renderContent ? renderContent(item, actionContext) : (
+                  <div className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="min-w-0 truncate font-medium text-fg-default">{item.title}</span>
+                    {item.description && <span className="min-w-0 truncate text-label text-fg-subtle">{item.description}</span>}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        {(item.meta || (showEditAction && canEdit) || item.removable !== false || renderActions) && (
+          <div className={cn("flex shrink-0 items-center gap-1.5", hidden && "invisible")} data-slot="sortable-collection-actions">
+            {item.meta && <div className="hidden items-center gap-1 @sm:flex">{item.meta}</div>}
+            {renderActions?.(item, actionContext)}
+            {showEditAction && canEdit && <Button aria-label={editing ? labels?.finishEditing?.(announceTitle(item)) ?? `Finish editing ${announceTitle(item)}` : labels?.edit?.(announceTitle(item)) ?? `Edit ${announceTitle(item)}`} iconOnly onClick={() => setEditingId((current) => current === item.id ? null : item.id)} size="xs" type="button" variant="ghost"><Pencil aria-hidden size={16} strokeWidth={1.5} /></Button>}
+            {item.removable !== false && <Button aria-label={labels?.remove?.(announceTitle(item)) ?? `Remove ${announceTitle(item)}`} className="hover:text-fg-danger" iconOnly onClick={() => remove(item)} size="xs" type="button" variant="ghost"><Remove aria-hidden size={16} strokeWidth={1.5} /></Button>}
+          </div>
+        )}
+        {dragHandlePosition === "end" && dragHandle}
+      </>
+    );
+  };
+
   return (
     <div
       {...props}
@@ -271,47 +376,18 @@ function SortableCollection<T extends SortableCollectionItem>({
       data-slot="sortable-collection"
     >
       <span aria-live="polite" className="sr-only">{announcement}</span>
-      <div className="flex min-w-0 flex-col gap-1.5" role="list">
+      <div ref={listRef} className="flex min-w-0 flex-col gap-1.5" role="list">
         {items.map((item) => {
           const editing = editingId === item.id;
           const pointerDragging = draggedId === item.id;
           const dragging = pointerDragging || keyboardDraggedId === item.id;
           const originalPositionTarget = dragging && dropTarget?.id === item.id;
           const dropTargetPlacement = dropTarget?.id === item.id && draggedId !== item.id ? dropTarget.placement : null;
-          const canDrag = !sortingDisabled && item.draggable !== false;
-          const canEdit = item.editable !== false && !!renderEditingContent;
-          const actionContext = {
-            editing,
-            edit: () => canEdit && setEditingId(item.id),
-            remove: () => remove(item),
-          } satisfies SortableCollectionActionContext;
-          const dragHandle = (
-            <button
-              aria-label={reorderLabel?.(announceTitle(item)) ?? `Reorder ${announceTitle(item)}`}
-              aria-pressed={keyboardDraggedId === item.id || undefined}
-              className={cn(
-                "grid size-6 shrink-0 place-items-center rounded-md text-fg-subtle outline-none transition-colors duration-fast focus-visible:ring-1 focus-visible:ring-focus-ring",
-                canDrag ? "touch-none cursor-grab hover:bg-hover hover:text-fg-default active:cursor-grabbing" : "cursor-not-allowed opacity-35",
-                pointerDragging && "invisible"
-              )}
-              disabled={!canDrag}
-              onBlur={() => { if (keyboardDraggedId === item.id) cancelKeyboardDrag(); }}
-              onKeyDown={(event) => handleKeyboardReorder(event, item)}
-              onPointerCancel={completeDrag}
-              onPointerDown={(event) => startPointerDrag(event, item)}
-              onPointerMove={movePointerDrag}
-              onPointerUp={finishPointerDrag}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden icon={DragDropHorizontalIcon} size={16} strokeWidth={1.5} />
-            </button>
-          );
-
           return (
             <motion.div
               key={item.id}
               layout={!reduceMotion}
-              transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.2, 0.8, 0.2, 1] }}
+              transition={reduceMotion ? { duration: 0 } : spring.moderate}
               role="listitem"
               data-slot="sortable-collection-item"
               data-sortable-item-id={item.id}
@@ -328,48 +404,15 @@ function SortableCollection<T extends SortableCollectionItem>({
                 <motion.span
                   aria-hidden
                   className={cn(
-                    "pointer-events-none absolute left-1.5 right-1.5 z-content h-0.5 rounded-full bg-brand shadow-[0_0_0_2px_var(--muted)]",
+                    "pointer-events-none absolute left-1.5 right-1.5 z-content h-0.5 rounded-full bg-brand ring-2 ring-muted",
                     dropTargetPlacement === "before" ? "-top-1" : "-bottom-1"
                   )}
                   initial={reduceMotion ? false : { opacity: 0, scaleX: 0.7 }}
                   animate={{ opacity: 1, scaleX: 1 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.08 }}
+                  transition={reduceMotion ? { duration: 0 } : spring.fast}
                 />
               )}
-              {dragHandlePosition === "start" && dragHandle}
-              {renderLeading && (
-                <div className={cn("flex shrink-0 items-center", pointerDragging && "invisible")} data-slot="sortable-collection-leading-actions">
-                  {renderLeading(item, actionContext)}
-                </div>
-              )}
-              {item.leadingIcon && <span className={cn("grid size-4 shrink-0 place-items-center text-fg-muted", pointerDragging && "invisible")} data-slot="sortable-collection-icon">{item.leadingIcon}</span>}
-              <div className={cn("min-w-0 flex-1", pointerDragging && "invisible")} data-slot="sortable-collection-content">
-                <AnimatePresence initial={false} mode="wait">
-                  {editing && renderEditingContent ? (
-                    <motion.div key="editing" initial={reduceMotion ? false : { opacity: 0, y: -2 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: 2 }} transition={{ duration: reduceMotion ? 0 : 0.12 }}>
-                      {renderEditingContent(item, { close: () => setEditingId(null) })}
-                    </motion.div>
-                  ) : (
-                    <motion.div key="display" initial={reduceMotion ? false : { opacity: 0, y: 2 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -2 }} transition={{ duration: reduceMotion ? 0 : 0.12 }} className="min-w-0">
-                      {renderContent ? renderContent(item, actionContext) : (
-                        <div className="flex min-w-0 items-baseline gap-1.5">
-                          <span className="min-w-0 truncate font-medium text-fg-default">{item.title}</span>
-                          {item.description && <span className="min-w-0 truncate text-label text-fg-subtle">{item.description}</span>}
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-              {(item.meta || (showEditAction && canEdit) || item.removable !== false || renderActions) && (
-                <div className={cn("flex shrink-0 items-center gap-1.5", pointerDragging && "invisible")} data-slot="sortable-collection-actions">
-                  {item.meta && <div className="hidden items-center gap-1 @sm:flex">{item.meta}</div>}
-                  {renderActions?.(item, actionContext)}
-                  {showEditAction && canEdit && <Button aria-label={editing ? `Finish editing ${announceTitle(item)}` : `Edit ${announceTitle(item)}`} iconOnly onClick={() => setEditingId((current) => current === item.id ? null : item.id)} size="xs" type="button" variant="ghost"><HugeiconsIcon aria-hidden icon={PencilEdit01Icon} size={16} strokeWidth={1.5} /></Button>}
-                  {item.removable !== false && <Button aria-label={`Remove ${announceTitle(item)}`} className="hover:text-fg-danger" iconOnly onClick={() => remove(item)} size="xs" type="button" variant="ghost"><HugeiconsIcon aria-hidden icon={Cancel01Icon} size={16} strokeWidth={1.5} /></Button>}
-                </div>
-              )}
-              {dragHandlePosition === "end" && dragHandle}
+              {renderContents(item)}
             </motion.div>
           );
         })}
@@ -380,10 +423,10 @@ function SortableCollection<T extends SortableCollectionItem>({
         <Popover open={addOpen} onOpenChange={setAddOpen}>
           <PopoverTrigger render={<Button active={addOpen} className="mt-1 w-full" disabled={atLimit} size="md" type="button" variant="tertiary">{addLabel}</Button>} />
           <PopoverContent align="start" className="w-[min(92vw,28rem)] p-2" side="top" sideOffset={8}>
-            <label className="sr-only" htmlFor="sortable-collection-search">Search items to add</label>
+            <label className="sr-only" htmlFor={searchId}>{labels?.search ?? "Search items to add"}</label>
             <div className="relative mb-2">
-              <HugeiconsIcon aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" icon={Search01Icon} size={16} strokeWidth={1.5} />
-              <Input autoFocus className="pl-8" id="sortable-collection-search" onChange={(event) => setQuery(event.target.value)} placeholder="Search items" size="sm" type="search" value={query} variant="secondary" />
+              <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" size={16} strokeWidth={1.5} />
+              <Input autoFocus className="pl-8" id={searchId} onChange={(event) => setQuery(event.target.value)} placeholder={labels?.searchPlaceholder ?? "Search items"} size="sm" type="search" value={query} variant="secondary" />
             </div>
             <div className="max-h-64 overflow-y-auto">
               {Array.from(optionGroups.entries()).map(([group, options]) => (
@@ -397,40 +440,33 @@ function SortableCollection<T extends SortableCollectionItem>({
                         {option.leadingIcon && <span className="grid size-4 shrink-0 place-items-center text-fg-muted">{option.leadingIcon}</span>}
                         <span className="min-w-0 flex-1"><span className="block truncate text-body font-medium text-fg-default">{option.title}</span>{option.description && <span className="block truncate text-label text-fg-subtle">{option.description}</span>}</span>
                         {option.meta && <span className="shrink-0 text-label text-fg-muted">{option.meta}</span>}
-                        {selected && <span className="shrink-0 text-label text-fg-subtle">Added</span>}
+                        {selected && <span className="shrink-0 text-label text-fg-subtle">{labels?.added ?? "Added"}</span>}
                       </button>;
                     })}
                   </div>
                 </section>
               ))}
-              {!optionGroups.size && <p className="px-2 py-6 text-center text-body text-fg-muted">No matching items</p>}
+              {!optionGroups.size && <p className="px-2 py-6 text-center text-body text-fg-muted">{labels?.noMatches ?? "No matching items"}</p>}
             </div>
           </PopoverContent>
         </Popover>
       )}
-      {dragPreview && typeof document !== "undefined" && (() => {
-        const item = items.find((entry) => entry.id === dragPreview.id);
-        if (!item) return null;
-        return createPortal(
+      {dragPreview && draggedItem && typeof document !== "undefined" && createPortal(
           <div
             aria-hidden
-            className="pointer-events-none fixed left-0 top-0 z-overlay flex min-w-0 items-center gap-1.5 rounded-lg bg-surface-floating px-2 py-2 text-body text-fg-default opacity-60 shadow-overlay will-change-transform"
+            inert
+            ref={previewRef}
+            className="@container pointer-events-none fixed left-0 top-0 z-overlay flex min-w-0 items-center gap-1.5 rounded-lg bg-surface-floating px-2 py-2 text-body text-fg-default opacity-60 shadow-overlay will-change-transform"
             data-slot="sortable-collection-drag-preview"
             style={{
               width: dragPreview.width,
               transform: `translate3d(${dragPreview.x - dragPreview.offsetX}px, ${dragPreview.y - dragPreview.offsetY}px, 0)`,
             }}
           >
-            {dragHandlePosition === "start" && <span className="grid size-6 shrink-0 place-items-center rounded-md text-fg-subtle"><HugeiconsIcon icon={DragDropHorizontalIcon} size={16} strokeWidth={1.5} /></span>}
-            {item.leadingIcon && <span className="grid size-4 shrink-0 place-items-center text-fg-muted">{item.leadingIcon}</span>}
-            <span className="flex min-w-0 flex-1 items-baseline gap-1.5"><span className="min-w-0 truncate font-medium">{item.title}</span>{item.description && <span className="min-w-0 truncate text-label text-fg-subtle">{item.description}</span>}</span>
-            {item.meta && <span className="flex shrink-0 items-center gap-1">{item.meta}</span>}
-            {item.removable !== false && <HugeiconsIcon className="shrink-0 text-fg-subtle" icon={Cancel01Icon} size={16} strokeWidth={1.5} />}
-            {dragHandlePosition === "end" && <span className="grid size-6 shrink-0 place-items-center rounded-md text-fg-subtle"><HugeiconsIcon icon={DragDropHorizontalIcon} size={16} strokeWidth={1.5} /></span>}
+            {renderContents(draggedItem, true)}
           </div>,
           document.body
-        );
-      })()}
+        )}
     </div>
   );
 }

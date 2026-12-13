@@ -8,6 +8,9 @@
     "dragBehavior": "Reorder behavior and accessibility",
     "dragBehaviorBody": "Drag from the horizontal handle. The active row follows the pointer at 60% opacity, its original location becomes an empty gray placeholder, and a brand-colored line identifies another insertion point. Returning to the original location highlights that placeholder border.",
     "keyboardBody": "For keyboard use, focus the drag handle and press Space or Enter to begin. Use Arrow Up and Arrow Down to move the item, press Space or Enter to place it, or Escape to cancel. Changes are announced through a live region.",
-    "apiReference": "API Reference"
+    "apiReference": "API Reference",
+    "previewBody": "The drag preview includes custom leading controls, content and actions. It is inert. Dropping outside the original list leaves its order unchanged.",
+    "reorderLabel": "Builds the accessible name of the drag handle from the item title.",
+    "labels": "Localizes search, edit, removal and move announcements. The second argument of moving is pointer or keyboard."
   }
 }

@@ -423,6 +423,49 @@ function iconConsumerExample(component, framework) {
 function compoundConsumerExample(component, framework) {
   const prefix = framework === "next" ? "@/" : "@/src/";
   const examples = {
+    dropdown: [
+      `import { Dropdown, DropdownMenu, DropdownTrigger, DropdownContent } from "${prefix}components/ui/dropdown";`,
+      `import { MenuItem, type MenuItemProps } from "${prefix}components/ui/menu-item";`,
+      'function Page() { const item: MenuItemProps = { label: "Save" }; return <><Dropdown checkedIndex={1}><MenuItem label="Locked" disabled /><MenuItem {...item} /></Dropdown><DropdownMenu><DropdownTrigger>Open</DropdownTrigger><DropdownContent><MenuItem {...item} /></DropdownContent></DropdownMenu></>; }',
+    ],
+    tooltip: [
+      `import { Tooltip, type TooltipProps } from "${prefix}components/ui/tooltip";`,
+      'function Page() { const props: Partial<TooltipProps> = { defaultOpen: true, onOpenChange: () => {} }; return <><Tooltip content="Help" {...props}><button>Help</button></Tooltip><Tooltip content="Tip" open={false}><button>More</button></Tooltip></>; }',
+    ],
+    popover: [
+      `import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger, type PopoverHeaderProps } from "${prefix}components/ui/popover";`,
+      'function Page() { const header: PopoverHeaderProps = { ref: () => {} }; return <Popover liquid><PopoverTrigger>Open</PopoverTrigger><PopoverContent><PopoverHeader {...header}><PopoverTitle>Settings</PopoverTitle></PopoverHeader></PopoverContent></Popover>; }',
+    ],
+    command: [
+      `import { Command, CommandInput, CommandList, CommandEmpty, type CommandEmptyProps } from "${prefix}components/ui/command";`,
+      'function Page() { const empty: CommandEmptyProps = { className: "py-2" }; return <Command><CommandInput /><CommandList><CommandEmpty {...empty}>Empty</CommandEmpty></CommandList></Command>; }',
+    ],
+    "sidebar-account-menu": [
+      `import { SidebarAccountMenu } from "${prefix}components/ui/sidebar-account-menu";`,
+      'function Page() { return <SidebarAccountMenu primary="User" description="Account" sections={[{ items: [{ id: "theme", label: "Theme", submenu: { value: "day", options: [{ label: "Day", value: "day" }], onValueChange: () => {} } }] }]} />; }',
+    ],
+    "file-thumbnail": [
+      'import { useState } from "react";',
+      `import { FileThumbnail } from "${prefix}components/ui/file-thumbnail";`,
+      'function Page() { const [file, setFile] = useState<File>(); return <><input type="file" onChange={event => setFile(event.target.files?.[0])} />{file && <FileThumbnail file={file} size={96} />}</>; }',
+    ],
+    "badge-overflow": [
+      `import { BadgeOverflow } from "${prefix}components/ui/badge-overflow";`,
+      'function Page() { return <BadgeOverflow items={["A", "B"]} measurementKey="compact" labels={{ list: "All" }} renderBadge={item => <span>{item}</span>} />; }',
+    ],
+    "sortable-collection": [
+      `import { SortableCollection } from "${prefix}components/ui/sortable-collection";`,
+      'function Page() { return <SortableCollection items={[{ id: "a", title: "A" }]} onItemsChange={() => {}} renderContent={item => item.title} labels={{ search: "Find" }} />; }',
+    ],
+    "color-picker": [
+      `import { ColorPicker, ColorSwatch } from "${prefix}components/ui/color-picker";`,
+      'function Page() { return <><ColorPicker defaultValue="#114488" /><ColorSwatch color="#114488" selected /></>; }',
+    ],
+    stepper: [
+      `import { Stepper, StepperList, StepperItem, StepperTrigger, StepperDescription, type StepperItemProps } from "${prefix}components/ui/stepper";`,
+      'const step: StepperItemProps = { value: "a" };',
+      'function Page() { return <Stepper defaultValue="a"><StepperList><StepperItem {...step}><StepperTrigger>A</StepperTrigger><StepperDescription>First</StepperDescription></StepperItem></StepperList></Stepper>; }',
+    ],
     tabs: [
       `import { Tabs, TabsList, TabItem } from "${prefix}components/ui/tabs";`,
       'function WrappedTab() { return <div><TabItem value="a" label="First" /></div>; }',
@@ -1128,11 +1171,13 @@ async function installViteComponent({ consumer, component, tarball, manager = "n
       'import { createRoot } from "react-dom/client";',
       'import { CodeBlock } from "@/src/components/ui/code-block";',
       'import { CodeEditProvider } from "@/src/components/ui/code-block/edit";',
+      'import { CodeStream } from "@/src/components/ui/code-block/stream";',
       'import { CodeWorkerProvider } from "@/src/components/ui/code-block/worker";',
       'import "./index.css";',
       '',
       'const file = { name: "verified.ts", contents: "export const verified = true;", lang: "typescript" as const };',
-      'createRoot(document.getElementById("root")!).render(<CodeWorkerProvider poolSize={1}><CodeEditProvider><CodeBlock file={file} /></CodeEditProvider></CodeWorkerProvider>);',
+      'const source = () => new ReadableStream<string>({ start(controller) { controller.enqueue(file.contents); controller.close(); } });',
+      'createRoot(document.getElementById("root")!).render(<CodeWorkerProvider poolSize={1}><CodeEditProvider><CodeBlock file={file} /><CodeStream source={source} /></CodeEditProvider></CodeWorkerProvider>);',
       '',
     ].join("\n"),
     tree: [

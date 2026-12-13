@@ -204,7 +204,7 @@ interface LabelProps {
 
 function SegmentLabel({ stage, percentage, displayValue, horizontal, showValues, showPercentage, showLabels, index, staggerDelay, reducedMotion, layout, orientation, align }: LabelProps) {
   const value = showValues && <span data-slot="funnel-value" title={displayValue} className="min-w-0 max-w-full truncate whitespace-nowrap text-body font-semibold text-fg-default">{displayValue}</span>;
-  const pct = showPercentage && <span data-slot="funnel-percentage" title={percentage} className="min-w-0 max-w-full truncate rounded-full bg-inverse-background px-3 py-1 text-label font-bold text-fg-on-inverse shadow-sm">{percentage}</span>;
+  const pct = showPercentage && <span data-slot="funnel-percentage" title={percentage} className="min-w-0 max-w-full truncate rounded-full bg-inverse-background px-3 py-1 text-label font-bold text-fg-on-inverse shadow-raised">{percentage}</span>;
   const label = showLabels && <span data-slot="funnel-label" title={stage.label} className="min-w-0 max-w-full truncate whitespace-nowrap text-label font-medium text-fg-muted">{stage.label}</span>;
   const transition: Transition = reducedMotion ? { duration: 0 } : { delay: index * staggerDelay + 0.25, duration: 0.35, ease: "easeOut" };
   if (layout === "spread") {
@@ -273,13 +273,21 @@ export function FunnelChart({
       keyboardFocus.current = false;
       return;
     }
+    const updateSize = (measured: { width: number; height: number }) => {
+      const width = Number.isFinite(measured.width) ? Math.max(0, measured.width) : 0;
+      const height = Number.isFinite(measured.height) ? Math.max(0, measured.height) : 0;
+      setSize((previous) => previous.width === width && previous.height === height ? previous : { width, height });
+    };
+    if (typeof ResizeObserver === "undefined") {
+      const measure = () => updateSize(root.getBoundingClientRect());
+      measure();
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
     // ResizeObserver reports layout pixels, unaffected by a parent's transform.
     const observer = new ResizeObserver((entries) => {
       const entry = entries.find((entry) => entry.target === root);
-      if (!entry) return;
-      const width = Number.isFinite(entry.contentRect.width) ? Math.max(0, entry.contentRect.width) : 0;
-      const height = Number.isFinite(entry.contentRect.height) ? Math.max(0, entry.contentRect.height) : 0;
-      setSize((previous) => previous.width === width && previous.height === height ? previous : { width, height });
+      if (entry) updateSize(entry.contentRect);
     });
     observer.observe(root);
     return () => observer.disconnect();

@@ -6,7 +6,6 @@ import {
   useContext,
   useId,
   type ComponentProps,
-  type HTMLAttributes,
   type ReactNode,
 } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
@@ -107,13 +106,12 @@ const PopoverTrigger = forwardRef<HTMLButtonElement, PopoverTriggerProps>(
 );
 PopoverTrigger.displayName = "PopoverTrigger";
 
-function PopoverPortalContainer({
-  children,
-  value,
-}: {
+export interface PopoverPortalContainerProps {
   children: ReactNode;
   value: HTMLElement | null;
-}) {
+}
+
+function PopoverPortalContainer({ children, value }: PopoverPortalContainerProps) {
   return (
     <PopoverPortalContainerContext.Provider value={value}>
       {children}
@@ -259,10 +257,10 @@ const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
                     className
                   )}
                   data-slot="popover-content"
-                  initial={{ opacity: 0, scale: 0.96, ...offset }}
+                  initial={reduceMotion ? false : { opacity: 0, scale: 0.96, ...offset }}
                   animate={
                     exiting
-                      ? { opacity: 0, scale: 0.97, ...offset }
+                      ? reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, ...offset }
                       : { opacity: 1, scale: 1, x: 0, y: 0 }
                   }
                   style={{
@@ -338,9 +336,9 @@ const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
                         }
                         className={cn(
                           "absolute rounded-full",
-                          surfaceClasses(surface, "floating")
+                          surfaceClasses(surface)
                         )}
-                        initial={{ opacity: 0, scaleX: 0.35, scaleY: 0.35 }}
+                        initial={reduceMotion ? false : { opacity: 0, scaleX: 0.35, scaleY: 0.35 }}
                         style={{
                           ...bridgePosition(
                             state.side as PopoverSide,
@@ -372,6 +370,12 @@ const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
 );
 PopoverContent.displayName = "PopoverContent";
 
+export type PopoverTitleProps = PopoverPrimitive.Title.Props;
+export type PopoverDescriptionProps = PopoverPrimitive.Description.Props;
+export type PopoverHeaderProps = ComponentProps<"div">;
+export type PopoverFooterProps = ComponentProps<"div">;
+export type PopoverCloseProps = ComponentProps<typeof PopoverPrimitive.Close>;
+
 const PopoverTitle = forwardRef<
   HTMLHeadingElement,
   PopoverPrimitive.Title.Props
@@ -396,11 +400,11 @@ const PopoverDescription = forwardRef<
 ));
 PopoverDescription.displayName = "PopoverDescription";
 
-function PopoverHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+function PopoverHeader({ className, ...props }: PopoverHeaderProps) {
   return <div className={cn("flex flex-col gap-1", className)} {...props} />;
 }
 
-function PopoverFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+function PopoverFooter({ className, ...props }: PopoverFooterProps) {
   return (
     <div
       className={cn("mt-4 flex items-center justify-end gap-2", className)}

@@ -14,6 +14,18 @@ import { getContextWindowUsage as legacyUsage } from "../packages/blocks/src/app
 afterEach(cleanup);
 
 describe("shared ContextWindow component", () => {
+  it("falls back for malformed locales and never labels an invalid currency as USD", () => {
+    const demo = detailedBlock.createContextWindowDemoData();
+    const data = { ...demo, cache: { ...demo.cache!, saved: 12.34 } };
+    const { getByText, queryByText, rerender } = render(<ContextWindow data={data} locale="bad_locale" />);
+    expect(getByText("$12.34")).toBeTruthy();
+    rerender(<ContextWindow data={data} currency="???" />);
+    expect(queryByText("$12.34")).toBeNull();
+    expect(getByText("142.7k")).toBeTruthy();
+    rerender(<ContextWindow data={data} currency="EUR" />);
+    expect(getByText("€12.34")).toBeTruthy();
+  });
+
   it("preserves the two block contracts, label objects, data factories and calculation identity", () => {
     expect(detailedBlock.ContextWindow).toBe(ContextWindow);
     expect(compactBlock.ContextWindowUsage).toBe(ContextWindowUsage);

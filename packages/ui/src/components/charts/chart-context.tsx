@@ -48,7 +48,7 @@ export const chartCssVars = {
   segmentBackground: "var(--selection)",
   segmentLine: "var(--focus-ring)",
   brushBorder: "var(--focus-ring)",
-  tooltipBackground: "var(--surface-floating)",
+  tooltipBackground: "var(--surface-popup)",
 };
 
 /** Default scatter series colors from the chart palette (`--chart-1` … `--chart-5`). */
@@ -283,6 +283,7 @@ export function ChartProvider({
       orientation: value.orientation,
       stacked: value.stacked,
       stackOffsets: value.stackOffsets,
+      squareSnap: value.squareSnap,
       composedBarDataKeys: value.composedBarDataKeys,
       composedBarSize: value.composedBarSize,
       composedMaxBarSize: value.composedMaxBarSize,
@@ -328,6 +329,7 @@ export function ChartProvider({
       value.orientation,
       value.stacked,
       value.stackOffsets,
+      value.squareSnap,
       value.composedBarDataKeys,
       value.composedBarSize,
       value.composedMaxBarSize,

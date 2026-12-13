@@ -516,9 +516,8 @@ export function useFilterQueryInput(props: FilterQueryCoreProps): FilterQueryInp
       const replacement = `${config.key ?? suggestion.field.id}:${replacementValue}`;
       const next = codec.replaceToken(draftText, activeToken, replacement);
       setDraftText(next.text, next.caret);
-      if (commitMode === "immediate") window.queueMicrotask(() => commit("selection"));
     }
-  }, [activeToken, codec, codecContext, commit, commitMode, configByField, draftText, externalSuggestions, filters, history, historyEnabled, historyLimit, isAddingCondition, mergeMode, multiple, parseResult.clauses.length, props, providerContext, setDraftText, setFilters, setHistory, suggestions]);
+  }, [activeToken, codec, codecContext, commit, configByField, draftText, externalSuggestions, filters, history, historyEnabled, historyLimit, isAddingCondition, mergeMode, multiple, parseResult.clauses.length, props, providerContext, setDraftText, setFilters, setHistory, suggestions]);
 
   const revert = React.useCallback(() => {
     const next = codec.serialize(filters, codecContext).query;

@@ -109,13 +109,46 @@ test("desktop: Tree keeps a roving focus stop and restores its branch ancestor",
   await expect(designSystem).toBeHidden();
 });
 
+test("Tree joins checked parents and leaves into one visible selection", async ({ page }) => {
+  await page.goto("/zh-CN/docs/components/tree");
+  const tree = page.getByRole("tree", { name: "可配置工作区树" });
+  await tree.getByText("Engineering", { exact: true }).click();
+  await tree.getByText("Archive", { exact: true }).click();
+  await page.mouse.move(0, 0);
+  // Use the isolated selection as the theme's source of color and radius.
+  const single = tree.getByRole("treeitem", { name: "Design system", exact: true });
+  const radius = await single.locator('[data-slot="tree-row"]').evaluate(row => getComputedStyle(row).borderTopLeftRadius);
+  expect(parseFloat(radius)).toBeGreaterThan(0);
+  const full = [radius, radius, radius, radius];
+  const top = [radius, radius, "0px", "0px"];
+  const middle = ["0px", "0px", "0px", "0px"];
+  const bottom = ["0px", "0px", radius, radius];
+
+  const rows = tree.locator('[data-slot="tree-row"]');
+  await expect.poll(() => rows.evaluateAll(elements => {
+    const reference = elements.find(row => row.querySelector('[data-label="Design system"]'))!;
+    const selectedColor = getComputedStyle(reference).backgroundColor;
+    return elements.map(row => {
+      const css = getComputedStyle(row);
+      const corners = [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius];
+      const label = row.querySelector("[data-label]")?.getAttribute("data-label");
+      return [label, css.backgroundColor === selectedColor, corners];
+    });
+  })).toEqual([
+    ["Acme workspace", false, full], ["Teams", false, full], ["Product", false, full],
+    ["Design system", true, full], ["Analytics", false, full],
+    ["Engineering", true, top], ["Platform", true, middle], ["Public API", true, middle],
+    ["Infrastructure", true, middle], ["Archive", true, bottom],
+  ]);
+});
+
 test("desktop: Tree row action opens a menu without selecting the node", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium-desktop", "Desktop-only tree action check");
 
   await page.goto("/en/docs/components/tree");
   const tree = page.getByRole("tree", { name: "Workspace hierarchy" });
-  const action = tree.getByRole("button", { name: "Node options: Public API" });
-  const row = action.locator('xpath=ancestor::*[@role="treeitem"]');
+  const row = tree.getByRole("treeitem", { name: "Public API", exact: true });
+  const action = row.getByRole("button", { name: "Node options: Public API" });
 
   await action.click();
   await expect(row).toHaveAttribute("aria-selected", "false");

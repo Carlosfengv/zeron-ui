@@ -141,10 +141,10 @@ const separatorProps: PropDef[] = [
 const menuItemProps: PropDef[] = [
   { name: "icon", type: "IconComponent", description: "Icon displayed in the menu item." },
   { name: "label", type: "string", description: "Text label for the menu item." },
-  { name: "index", type: "number", description: "Position index within the dropdown." },
+  { name: "index", type: "number", description: "Optional unique index for checkedIndex. When omitted, the panel assigns the next unused index from zero in DOM order." },
   { name: "checked", type: "boolean", default: "false", description: "Whether this item is checked. When set (even false), the item is a radio-style option; when undefined it is a plain action item." },
   { name: "onSelect", type: "() => void", description: "Called when this item is selected." },
-  { name: "disabled", type: "boolean", default: "false", description: "Disables the item." },
+  { name: "disabled", type: "boolean", default: "false", description: "Prevents activation and skips this item during keyboard navigation." },
   { name: "closeOnClick", type: "boolean", default: "true", description: "Popup-only: whether selecting the item closes the menu. Ignored in the inline panel." },
 ];
 

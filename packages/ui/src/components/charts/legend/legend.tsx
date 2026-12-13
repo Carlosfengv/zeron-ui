@@ -54,11 +54,8 @@ export function Legend({
     ? controlledHoveredIndex
     : internalHoveredIndex;
   const setHoveredIndex = (index: number | null) => {
-    if (isControlled) {
-      onHoverChange?.(index);
-    } else {
-      setInternalHoveredIndex(index);
-    }
+    if (!isControlled) setInternalHoveredIndex(index);
+    onHoverChange?.(index);
   };
 
   const contextValue = {

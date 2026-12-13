@@ -85,6 +85,8 @@ function MemberAvatar({ avatarUrl, label, User }: { avatarUrl?: string; label: s
     : <span aria-hidden className="grid size-5 shrink-0 place-items-center text-fg-muted"><User size={16} /></span>;
 }
 
+const defaultSelectableTypes = ["member"] as const;
+
 function normalizeNodes(
   items: readonly OrganizationNode[],
   selectableTypes: readonly OrganizationNode["type"][],
@@ -116,7 +118,7 @@ function normalizeNodes(
 }
 
 function MemberTreeInner(
-  { items, selectableTypes = ["member"], selectionMode, selectionIndicator, checkStrategy, ...props }: MemberTreeProps,
+  { items, selectableTypes = defaultSelectableTypes, selectionMode, selectionIndicator, checkStrategy, ...props }: MemberTreeProps,
   ref: ForwardedRef<HTMLDivElement>,
 ) {
   const User = useIcon("user");

@@ -84,6 +84,22 @@ const tooltipProps = (t: ReturnType<typeof useTranslations>): PropDef[] => [
     description: t("delayDuration"),
   },
   {
+    name: "open",
+    type: "boolean",
+    description: t("open"),
+  },
+  {
+    name: "defaultOpen",
+    type: "boolean",
+    default: "false",
+    description: t("defaultOpen"),
+  },
+  {
+    name: "onOpenChange",
+    type: "(open: boolean) => void",
+    description: t("onOpenChange"),
+  },
+  {
     name: "forceOpen",
     type: "boolean",
     description: t("forceOpen"),

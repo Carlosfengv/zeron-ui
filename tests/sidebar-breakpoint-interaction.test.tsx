@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
 import { SidebarProvider, useSidebar } from "../packages/ui/src/components/sidebar";
 
 function SidebarState() {
@@ -15,6 +16,25 @@ afterEach(() => {
 });
 
 describe("SidebarProvider compact collapse", () => {
+  it("loads a preference before writing, including StrictMode replays and key changes", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    const preferences = new Map([["first", "closed"], ["second", "open"]]);
+    const setItem = vi.fn((key: string, value: string) => preferences.set(key, value));
+    vi.stubGlobal("localStorage", { getItem: (key: string) => preferences.get(key), setItem });
+    const view = (key: string) => (
+      <StrictMode><SidebarProvider persistenceKey={key}><SidebarState /></SidebarProvider></StrictMode>
+    );
+    const { rerender } = render(view("first"));
+    expect(setItem).not.toHaveBeenCalledWith("first", "open");
+    expect(screen.getByRole("button", { name: "Expand navigation" })).toBeTruthy();
+    rerender(view("second"));
+    expect(setItem).not.toHaveBeenCalledWith("second", "closed");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse navigation" }));
+    expect(preferences.get("second")).toBe("closed");
+  });
+
   it("uses the same collapsed state at the breakpoint and lets the user expand temporarily", () => {
     let compact = false;
     const listeners = new Set<() => void>();

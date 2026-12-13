@@ -5,7 +5,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { FilterBuilder } from "../packages/ui/src/components/filter-builder/filter-builder";
 import type { FilterClause, FilterField } from "../packages/ui/src/components/filter-builder/filter-types";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const customField: FilterField = {
   id: "rating",
@@ -32,6 +35,18 @@ const customClause: FilterClause = {
 };
 
 describe("FilterBuilder host extensions", () => {
+  it("opens a range editor for the date field's between operator", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+    const onFiltersChange = vi.fn();
+    render(<FilterBuilder fields={[{ id: "due", label: "Due", type: "date" }]}
+      filters={[{ id: "when", field: "due", operator: "isBetween", value: "2026-03-12" }]}
+      onFiltersChange={onFiltersChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /Select date/i }));
+    await waitFor(() => expect(document.querySelector('[data-slot="date-range-picker-panel"]')).toBeTruthy());
+    expect(onFiltersChange).not.toHaveBeenCalled();
+  });
+
   it("does not offer unsupported logic modes", () => {
     render(<FilterBuilder fields={[]} supportedLogic={["and"]} />);
 

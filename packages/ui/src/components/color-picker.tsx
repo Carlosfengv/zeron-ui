@@ -686,10 +686,11 @@ function FormatItem({
   const ref = useRef<HTMLDivElement>(null);
   const menuCtx = useContext(FormatMenuContext);
 
+  const registerItem = menuCtx?.registerItem;
   useEffect(() => {
-    menuCtx?.registerItem(index, ref.current);
-    return () => menuCtx?.registerItem(index, null);
-  }, [index, menuCtx]);
+    registerItem?.(index, ref.current);
+    return () => registerItem?.(index, null);
+  }, [index, registerItem]);
 
   const isActive = menuCtx?.activeIndex === index;
 
@@ -809,7 +810,7 @@ function FormatDropdown({
       <Menu.Trigger
         className={cn(
           "flex items-center justify-between gap-2 h-control-md px-3 text-body bg-transparent hover:bg-hover hover:text-fg-default transition-colors duration-fast outline-none focus-visible:ring-1 focus-visible:ring-focus-ring cursor-pointer",
-          open ? "bg-active text-fg-default" : "text-fg-muted active:bg-active",
+          open ? "bg-selection text-fg-default" : "text-fg-muted active:bg-active",
           "rounded-lg",
           "font-medium"
         )}
@@ -895,7 +896,7 @@ function FormatDropdown({
                 <AnimatePresence>
                   {checkedRect && (
                     <motion.div
-                      className={`absolute rounded-lg bg-active pointer-events-none`}
+                      className="absolute rounded-lg bg-selection pointer-events-none"
                       initial={false}
                       animate={{
                         top: checkedRect.top,
@@ -1437,12 +1438,11 @@ function ColorTile({ color, size = 24, className, style }: ColorTileProps) {
         width: size,
         height: size,
         ...CHECKER_BG,
-        boxShadow: "inset 0 0 0 1px rgba(127,127,127,0.25)",
         ...style,
       }}
     >
       <span
-        className="absolute inset-0"
+        className="absolute inset-0 rounded-[inherit] border border-border/50"
         style={{ backgroundColor: color }}
       />
     </span>
@@ -1454,35 +1454,31 @@ function ColorTile({ color, size = 24, className, style }: ColorTileProps) {
 // ---------------------------------------------------------------------------
 
 const ColorSwatch = forwardRef<HTMLButtonElement, ColorSwatchProps>(
-  ({ color, size = 28, selected, className, onMouseEnter, onMouseLeave, ...props }, ref) => {
-    const [hovered, setHovered] = useState(false);
-    const ring = selected
-      ? "inset 0 0 0 1px rgba(127,127,127,0.25), 0 0 0 2px var(--surface-base), 0 0 0 4px var(--focus-ring)"
-      : hovered
-        ? "inset 0 0 0 1px rgba(127,127,127,0.25), 0 0 0 2px var(--surface-base), 0 0 0 4px rgba(127,127,127,0.4)"
-        : "inset 0 0 0 1px rgba(127,127,127,0.25)";
+  ({ color, size = 28, selected, className, style, ...props }, ref) => {
     return (
       <button
         ref={ref}
         type="button"
         aria-label={`Select color ${color}`}
+        aria-pressed={selected}
         className={cn(
-          "relative shrink-0 overflow-hidden cursor-pointer outline-none transition-shadow duration-fast",
-          "rounded-lg",
+          "relative shrink-0 overflow-hidden cursor-pointer rounded-lg transition-shadow duration-fast",
+          "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring",
+          selected
+            ? "ring-2 ring-fg-default ring-offset-2 ring-offset-surface-base"
+            : "hover:ring-2 hover:ring-border hover:ring-offset-2 hover:ring-offset-surface-base",
           className
         )}
         style={{
           width: size,
           height: size,
           ...CHECKER_BG,
-          boxShadow: ring,
+          ...style,
         }}
-        onMouseEnter={(e) => { setHovered(true); onMouseEnter?.(e); }}
-        onMouseLeave={(e) => { setHovered(false); onMouseLeave?.(e); }}
         {...props}
       >
         <span
-          className="absolute inset-0"
+          className="absolute inset-0 rounded-[inherit] border border-border/50"
           style={{ backgroundColor: color }}
         />
       </button>

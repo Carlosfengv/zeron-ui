@@ -17,6 +17,100 @@ function setViewportSize(viewport: HTMLElement, height = 1000) {
 }
 
 describe("shared latest-content navigation", () => {
+  function transcript(text: string) {
+    return <ChatThread composer={<textarea />}>
+      <ChatUserMessage id="q" text="Question" />
+      <ChatAssistantMessage id="a" text={text} />
+    </ChatThread>;
+  }
+
+  it("pauses on a small upward step, then resumes on moving back toward latest", () => {
+    const { rerender } = render(transcript("First"));
+    const viewport = screen.getByRole("region", { name: "Conversation" });
+    setViewportSize(viewport);
+    viewport.scrollTop = 600;
+    fireEvent.scroll(viewport);
+    fireEvent.wheel(viewport, { deltaY: -6 });
+    viewport.scrollTop -= 6;
+    fireEvent.scroll(viewport);
+    fireEvent.scroll(viewport);
+    rerender(transcript("Second"));
+    expect(viewport.scrollTop).toBe(594);
+    expect(screen.getByRole("button", { name: "Scroll to latest" })).toBeTruthy();
+    viewport.scrollTop += 2;
+    fireEvent.scroll(viewport);
+    setViewportSize(viewport, 1200);
+    rerender(transcript("Third"));
+    expect(viewport.scrollTop).toBe(1200);
+  });
+
+  it("honors a scroll that already moved before the browser dispatched its event", () => {
+    const { rerender } = render(transcript("First"));
+    const viewport = screen.getByRole("region", { name: "Conversation" });
+    setViewportSize(viewport);
+    viewport.scrollTop = 600;
+    fireEvent.scroll(viewport);
+    viewport.scrollTop = 591;
+    setViewportSize(viewport, 1060);
+    rerender(transcript("Second"));
+    fireEvent.scroll(viewport);
+    expect(viewport.scrollTop).toBe(591);
+  });
+
+  it.each(["scroll", "pointer", "wheel", "touch", "keyboard"])("ignores %s without movement while new content is waiting for layout", input => {
+    const { rerender } = render(transcript("First"));
+    const viewport = screen.getByRole("region", { name: "Conversation" });
+    setViewportSize(viewport);
+    viewport.scrollTop = 600;
+    fireEvent.scroll(viewport);
+    setViewportSize(viewport, 1200);
+    if (input === "scroll") fireEvent.scroll(viewport);
+    if (input === "pointer") fireEvent.pointerDown(viewport);
+    if (input === "wheel") fireEvent.wheel(viewport, { deltaX: 20, deltaY: 0 });
+    if (input === "touch") fireEvent.touchStart(viewport);
+    if (input === "keyboard") fireEvent.keyDown(viewport, { key: "ArrowDown" });
+    rerender(transcript("Second"));
+    expect(viewport.scrollTop).toBe(1200);
+    expect(screen.queryByRole("button", { name: "Scroll to latest" })).toBeNull();
+  });
+
+  it("starts at latest after replacing a paused transcript", () => {
+    const { rerender } = render(transcript("First"));
+    const viewport = screen.getByRole("region", { name: "Conversation" });
+    setViewportSize(viewport);
+    viewport.scrollTop = 300;
+    fireEvent.scroll(viewport);
+    rerender(<ChatThread composer={<textarea />}><ChatUserMessage id="other" text="New conversation" /></ChatThread>);
+    expect(viewport.scrollTop).toBe(1000);
+    expect(screen.queryByRole("button", { name: "Scroll to latest" })).toBeNull();
+  });
+
+  it("keeps the visible entry at the same offset after prepending history", async () => {
+    let complete!: () => void;
+    const load = vi.fn(() => new Promise<void>(resolve => { complete = resolve; }));
+    const view = (older: boolean) => <ChatThread composer={null} hasOlder onLoadOlder={load}>
+      {older && <ChatUserMessage key="older" id="older" text="Older" />}
+      <ChatUserMessage key="q" id="q" text="Question" />
+      <ChatAssistantMessage key="a" id="a" text="Answer" />
+    </ChatThread>;
+    const { container, rerender } = render(view(false));
+    const viewport = screen.getByRole("region", { name: "Conversation" });
+    setViewportSize(viewport);
+    const entry = container.querySelector('[data-thread-message="q"]')!;
+    let top = 250;
+    Object.defineProperties(entry, { offsetTop: { get: () => top }, offsetHeight: { value: 100 } });
+    viewport.scrollTop = 300;
+    fireEvent.scroll(viewport);
+    fireEvent.click(screen.getByRole("button", { name: "Load earlier messages" }));
+    top += 260;
+    setViewportSize(viewport, 1260);
+    rerender(view(true));
+    await act(async () => complete());
+    expect(viewport.scrollTop).toBe(560);
+    rerender(view(true));
+    expect(viewport.scrollTop).toBe(560);
+  });
+
   it.each(["pointer", "touch", "keyboard"])("keeps following after a %s interaction that does not scroll the transcript", async (input) => {
     const view = (text: string) => <ChatThread composer={<textarea />}>
       <ChatUserMessage id="q" text="Question" />

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Calendar } from "#components/calendar";
+import { Checkbox } from "#components/checkbox";
 import { Button } from "#components/button";
 import type { DateRange } from "react-day-picker";
 import { TimeField } from "./time-field";
@@ -261,7 +262,7 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(f
       />
     </div>
   );
-  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"] ?? `${core.messages.selectDate}: ${String(summary)}`} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} isOpen={core.isOpen} onRequestClose={core.cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
+  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"]} defaultLabel={core.messages.selectDate} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} isOpen={core.isOpen} onRequestClose={core.cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
 });
 
 type DateRangeDraft = Partial<DateRangeValue>;
@@ -344,7 +345,7 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, DateRangePick
       />
     </div>
   );
-  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"] ?? `${core.messages.selectDate}: ${String(summary)}`} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} isOpen={core.isOpen} onRequestClose={cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
+  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"]} defaultLabel={core.messages.selectDate} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} isOpen={core.isOpen} onRequestClose={cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
 });
 
 function timeValid(value: ISOTimeString | undefined, minValue?: ISOTimeString, maxValue?: ISOTimeString) {
@@ -379,7 +380,7 @@ export const TimePicker = React.forwardRef<HTMLButtonElement, TimePickerProps>(f
       <TemporalPickerActions disabled={props.disabled} applyDisabled={!valid(core.draft) || temporalValueEquals(core.draft, core.committedValue)} clearable={props.clearable !== false && Boolean(core.committedValue || core.draft)} messages={core.messages} onApply={() => valid(core.draft) && core.submit(core.draft, { source: "apply", presetId: activePresetId })} onCancel={core.cancel} onClear={() => { clearActivePreset(); core.submit(undefined, { source: "clear" }); }} showApply={core.commitMode === "apply"} />
     </div>
   );
-  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"] ?? `${core.messages.selectTime}: ${String(summary)}`} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} icon="clock" isOpen={core.isOpen} onRequestClose={core.cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
+  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"]} defaultLabel={core.messages.selectTime} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} icon="clock" isOpen={core.isOpen} onRequestClose={core.cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
 });
 
 type TimeRangeDraft = Partial<TimeRangeValue>;
@@ -426,12 +427,22 @@ export const TimeRangePicker = React.forwardRef<HTMLButtonElement, TimeRangePick
       <PickerHeader>{core.messages.selectTime}</PickerHeader>
       <PresetList disabled={props.disabled} activePresetId={activePresetId} onSelect={selectPreset} presets={props.presets} title={core.messages.presets} />
       <div className="grid sm:grid-cols-2 sm:divide-x sm:divide-border-subtle">
-        <label className="grid min-w-0 gap-1 text-label text-fg-muted"><span className="bg-surface-base px-2 py-1">{core.messages.start}</span><TimeField disabled={props.disabled} aria-label={core.messages.start} className="w-full [&_[data-slot=time-field-column]]:min-w-0" granularity={props.granularity} hourCycle={props.hourCycle} maxValue={startMaxValue} minValue={props.minValue} minuteStep={props.minuteStep} onValueChange={(from) => update({ ...draft, from })} secondStep={props.secondStep} size={props.size} value={draft.from} /></label>
-        <label className="grid min-w-0 gap-1 text-label text-fg-muted"><span className="bg-surface-base px-2 py-1">{core.messages.end}</span><TimeField disabled={props.disabled} aria-label={core.messages.end} className="w-full [&_[data-slot=time-field-column]]:min-w-0" granularity={props.granularity} hourCycle={props.hourCycle} maxValue={props.maxValue} minValue={endMinValue} minuteStep={props.minuteStep} onValueChange={(to) => update({ ...draft, to })} secondStep={props.secondStep} size={props.size} value={draft.to} /></label>
+        <div className="grid min-w-0 gap-1 text-label text-fg-muted"><span className="bg-surface-base px-2 py-1">{core.messages.start}</span><TimeField disabled={props.disabled} aria-label={core.messages.start} className="w-full [&_[data-slot=time-field-column]]:min-w-0" granularity={props.granularity} hourCycle={props.hourCycle} maxValue={startMaxValue} minValue={props.minValue} minuteStep={props.minuteStep} onValueChange={(from) => update({ ...draft, from })} secondStep={props.secondStep} size={props.size} value={draft.from} /></div>
+        <div className="grid min-w-0 gap-1 text-label text-fg-muted"><span className="bg-surface-base px-2 py-1">{core.messages.end}</span><TimeField disabled={props.disabled} aria-label={core.messages.end} className="w-full [&_[data-slot=time-field-column]]:min-w-0" granularity={props.granularity} hourCycle={props.hourCycle} maxValue={props.maxValue} minValue={endMinValue} minuteStep={props.minuteStep} onValueChange={(to) => update({ ...draft, to })} secondStep={props.secondStep} size={props.size} value={draft.to} /></div>
       </div>
-      {props.allowOvernight && <label className="flex items-center gap-2 px-3 pb-3 text-label text-fg-muted"><input disabled={props.disabled} checked={Boolean(draft.overnight)} onChange={(event) => update({ ...draft, overnight: event.target.checked || undefined })} type="checkbox" /><span>{core.messages.nextDay}</span></label>}
+      {props.allowOvernight && (
+        <label className="flex items-center gap-2 px-3 pb-3 text-label text-fg-muted">
+          <Checkbox
+            aria-label={core.messages.nextDay}
+            disabled={props.disabled}
+            checked={Boolean(draft.overnight)}
+            onCheckedChange={(checked) => update({ ...draft, overnight: checked || undefined })}
+          />
+          <span>{core.messages.nextDay}</span>
+        </label>
+      )}
       <TemporalPickerActions disabled={props.disabled} applyDisabled={!valid(draft) || temporalValueEquals(draft as TimeRangeValue | undefined, core.committedValue)} clearable={props.clearable !== false && Boolean(core.committedValue || draft.from || draft.to)} messages={core.messages} onApply={() => valid(draft) && core.submit(draft, { source: "apply", presetId: activePresetId })} onCancel={cancel} onClear={() => { clearActivePreset(); setDraft({}); core.submit(undefined, { source: "clear" }); }} showApply={core.commitMode === "apply"} />
     </div>
   );
-  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"] ?? `${core.messages.selectTime}: ${String(summary)}`} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} icon="clock" isOpen={core.isOpen} onRequestClose={cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
+  return <TemporalPickerShell ariaDescribedBy={props["aria-describedby"]} ariaLabel={props["aria-label"]} defaultLabel={core.messages.selectTime} ariaLabelledBy={props["aria-labelledby"]} className={props.className} disabled={props.disabled} icon="clock" isOpen={core.isOpen} onRequestClose={cancel} onRequestOpen={core.open} presentation={props.presentation} readOnly={props.readOnly} ref={ref} size={props.size} summary={summary} triggerContentClassName={props.triggerContentClassName} triggerLabelClassName={props.triggerLabelClassName} triggerId={props.id}>{panel}</TemporalPickerShell>;
 });

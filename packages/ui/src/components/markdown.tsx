@@ -6,10 +6,42 @@ import { CodeBlock, type CodeBlockProps } from "#components/code-block";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "#components/table";
 import { cn } from "#system/utils";
 import ReactMarkdown, { type Components } from "react-markdown";
+import type { Element, Root, RootContent } from "hast";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 
 const TaskLabel = createContext("");
+const CodeMessages = createContext<CodeBlockProps["messages"]>(undefined);
+const remarkPlugins = [remarkGfm, remarkBreaks];
+
+// Add a visual caret after parsing so unfinished fences, links and emphasis
+// are left intact. Keep the live status separate from the copyable content.
+function streamingCursor() {
+  return (root: Root) => {
+    const cursor: Element = {
+      type: "element",
+      tagName: "span",
+      properties: {
+        ariaHidden: "true",
+        dataSlot: "markdown-cursor",
+        className: ["ml-0.5", "inline-block", "h-[1.1em]", "w-0.5", "translate-y-0.5", "bg-fg-muted"],
+      },
+      children: [],
+    };
+    let parent: Root | Element = root;
+    while (true) {
+      const last: RootContent | undefined = parent.children.findLast(
+        node => node.type === "element" && !("dataFootnotes" in node.properties),
+      );
+      if (last?.type !== "element" || !["blockquote", "ol", "ul", "li", "p"].includes(last.tagName)) break;
+      parent = last;
+      if (parent.tagName === "p") break;
+    }
+    parent.children.push(cursor);
+  };
+}
+
+const streamingPlugins = [streamingCursor];
 
 function taskText(children: ReactNode): string {
   return Children.toArray(children).map((child) => {
@@ -24,12 +56,12 @@ function MarkdownTaskCheckbox({ checked }: { checked?: boolean }) {
 }
 
 function MarkdownPre({ children }: { children?: ReactNode }) {
-  return <pre className="my-4 w-full min-w-0 max-w-full overflow-x-auto whitespace-pre rounded-md bg-surface-raised px-4 py-3 font-mono text-label [&>code]:bg-transparent [&>code]:p-0">{children}</pre>;
+  return <pre className="my-4 w-full min-w-0 max-w-full overflow-x-auto whitespace-pre rounded-md bg-surface-raised px-4 py-3 font-mono text-code [&>code]:bg-transparent [&>code]:p-0">{children}</pre>;
 }
 
 const markdownComponents: Components = {
   h1: ({ children, id }) => <h1 id={id} className="mt-8 mb-3 text-heading font-semibold first:mt-0">{children}</h1>,
-  h3: ({ children }) => <h3 className="mt-5 mb-2 text-body font-semibold first:mt-0">{children}</h3>,
+  h3: ({ children }) => <h3 className="mt-5 mb-2 text-subtitle font-semibold first:mt-0">{children}</h3>,
   h4: ({ children }) => <h4 className="mt-4 mb-2 text-body font-medium first:mt-0">{children}</h4>,
   h5: ({ children }) => <h5 className="mt-4 mb-2 text-label font-semibold first:mt-0">{children}</h5>,
   h6: ({ children }) => <h6 className="mt-4 mb-2 text-label font-medium text-fg-muted first:mt-0">{children}</h6>,
@@ -53,13 +85,14 @@ const markdownComponents: Components = {
   th: ({ children, style }) => <TableHead style={style}>{children}</TableHead>,
   td: ({ children, style }) => <TableCell style={style}>{children}</TableCell>,
   pre: MarkdownPre,
-  code: ({ children, className }) => <code className={cn("rounded bg-surface-raised px-1 py-0.5 font-mono text-label text-fg-default", className)}>{children}</code>,
+  code: ({ children, className }) => <code className={cn("rounded bg-surface-raised px-1 py-0.5 font-mono text-code text-fg-default", className)}>{children}</code>,
   // Images stay in the message column, including intrinsic-width remote images.
   // eslint-disable-next-line @next/next/no-img-element
   img: ({ node: _node, alt, ...props }) => <img {...props} alt={alt ?? ""} loading="lazy" className="my-4 inline-block h-auto max-w-full rounded-md" />,
 };
 
-function MarkdownCodeBlock({ children, messages }: { children?: ReactNode; messages?: CodeBlockProps["messages"] }) {
+function MarkdownCodeBlock({ children }: { children?: ReactNode }) {
+    const messages = useContext(CodeMessages);
     const code = Children.toArray(children).find(isValidElement);
     if (!isValidElement<{ children?: ReactNode; className?: string; node?: { data?: { meta?: string } } }>(code))
       return <MarkdownPre>{children}</MarkdownPre>;
@@ -112,24 +145,30 @@ export function Markdown({
 }: MarkdownProps) {
   const id = useId();
   const prefix = `markdown-${id.replace(/[^a-zA-Z0-9_-]/g, "")}-`;
-  const renderers = useMemo<Components>(() => ({
-    ...markdownComponents,
+  const references = useMemo<Components>(() => ({
     h2: ({ children, id }) => <h2 id={id === "footnote-label" ? `${prefix}footnote-label` : id} className="mt-6 mb-3 text-title font-semibold first:mt-0">{children}</h2>,
     a: ({ children, node: _node, ...props }) => <a {...props} aria-describedby={props["aria-describedby"] === "footnote-label" ? `${prefix}footnote-label` : props["aria-describedby"]} className="rounded-sm font-medium text-fg-default underline decoration-current/35 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">{children}</a>,
-    ...(codeVariant === "block" ? { pre: ({ children }) => <MarkdownCodeBlock messages={codeMessages}>{children}</MarkdownCodeBlock> } : {}),
+  }), [prefix]);
+  const renderers = useMemo<Components>(() => ({
+    ...markdownComponents,
+    ...references,
+    pre: codeVariant === "block" ? MarkdownCodeBlock : MarkdownPre,
     ...components,
-  }), [codeVariant, codeMessages, components, prefix]);
+  }), [codeVariant, components, references]);
   return (
     <div data-slot="markdown" className={cn("w-full min-w-0 max-w-full whitespace-normal break-words text-body text-fg-default", className)} {...props}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkBreaks]}
-        remarkRehypeOptions={{ clobberPrefix: prefix, footnoteLabel, footnoteBackLabel }}
-        components={renderers}
-      >
-        {text}
-      </ReactMarkdown>
+      <CodeMessages.Provider value={codeMessages}>
+        <ReactMarkdown
+          remarkPlugins={remarkPlugins}
+          rehypePlugins={streaming ? streamingPlugins : undefined}
+          remarkRehypeOptions={{ clobberPrefix: prefix, footnoteLabel, footnoteBackLabel }}
+          components={renderers}
+        >
+          {text}
+        </ReactMarkdown>
+      </CodeMessages.Provider>
       {streaming && (
-        <span role="status" aria-label={streamingLabel} className="ml-0.5 inline-block h-[1.1em] w-0.5 translate-y-0.5 animate-pulse bg-fg-muted motion-reduce:animate-none" />
+        <span role="status" aria-label={streamingLabel} className="sr-only" />
       )}
     </div>
   );

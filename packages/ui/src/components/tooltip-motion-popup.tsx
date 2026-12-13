@@ -1,31 +1,40 @@
 "use client";
 
 import type { ComponentPropsWithRef } from "react";
-import { motion } from "motion/react";
-import { spring } from "#system/springs";
+import type { Tooltip } from "@base-ui/react/tooltip";
+import { cn } from "#system/utils";
+
+// This popup also ships with read-only CodeBlock. CSS keeps its first render
+// synchronous without pulling the Motion runtime into that entry.
+function slideFrom(side: Tooltip.Popup.State["side"]) {
+  switch (side) {
+    case "top": return "motion-safe:translate-y-1";
+    case "bottom": return "motion-safe:-translate-y-1";
+    case "left": return "motion-safe:translate-x-1";
+    case "right": return "motion-safe:-translate-x-1";
+  }
+}
 
 export default function TooltipMotionPopup({
-  slideOffset,
+  resolvedSide,
   starting,
   exiting,
-  // Let Motion own the drag and animation callbacks on the popup.
-  onDrag: _onDrag,
-  onDragStart: _onDragStart,
-  onDragEnd: _onDragEnd,
-  onAnimationStart: _onAnimationStart,
-  onAnimationEnd: _onAnimationEnd,
-  onAnimationIteration: _onAnimationIteration,
+  className,
   ...props
 }: ComponentPropsWithRef<"div"> & {
-  slideOffset: { x?: number; y?: number };
+  resolvedSide: Tooltip.Popup.State["side"];
   starting: boolean;
   exiting: boolean;
 }) {
-  const closed = { opacity: 0, ...slideOffset };
-  return <motion.div
-    {...props}
-    initial={starting ? closed : false}
-    animate={exiting ? closed : { opacity: 1, x: 0, y: 0 }}
-    transition={exiting ? spring.fast.exit : spring.fast}
-  />;
+  return (
+    <div
+      {...props}
+      className={cn(
+        "motion-safe:transition-[opacity,translate] motion-safe:ease-out",
+        exiting ? "motion-safe:duration-fast-exit" : "motion-safe:duration-fast",
+        (starting || exiting) && ["motion-safe:opacity-0", slideFrom(resolvedSide)],
+        className,
+      )}
+    />
+  );
 }

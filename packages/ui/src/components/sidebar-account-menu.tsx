@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { Menu } from "@base-ui/react/menu";
+import { usePortalContainer } from "#system/portal-container-context";
 import { Button } from "#components/button";
 import {
   DropdownContent,
@@ -74,6 +75,7 @@ function SidebarAccountSubmenu({
   const Check = useIcon("check");
   const triggerRef = useRef<HTMLDivElement>(null);
   const { registerItem } = useDropdown();
+  const portalContainer = usePortalContainer();
   const submenu = item.submenu;
 
   useEffect(() => {
@@ -100,7 +102,7 @@ function SidebarAccountSubmenu({
         <span className="flex-1 text-body text-fg-muted">{item.label}</span>
         {item.trailing}
       </Menu.SubmenuTrigger>
-      <Menu.Portal>
+      <Menu.Portal container={portalContainer ?? undefined}>
         <Menu.Positioner side="right" align="start" sideOffset={6} className="z-popover outline-none">
           <Menu.Popup render={<Elevated surface="floating" shadow="floating" />} className="flex min-w-36 flex-col gap-0.5 rounded-xl p-1 outline-none">
             <Menu.RadioGroup value={submenu.value}>

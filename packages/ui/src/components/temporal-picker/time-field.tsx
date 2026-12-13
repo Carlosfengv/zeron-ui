@@ -5,7 +5,7 @@ import { Button } from "#components/button";
 import { ScrollArea } from "#components/scroll-area";
 import { cn } from "#system/utils";
 import type { ISOTimeString, TimeFieldProps } from "./temporal-types";
-import { compareISOTime, normaliseTime, parseISOTime, timeToSeconds } from "./temporal-utils";
+import { normaliseTime, parseISOTime, timeToSeconds } from "./temporal-utils";
 import { isControlledProp, useTemporalValueState } from "./use-temporal-picker-state";
 
 interface TimeDraft {
@@ -15,9 +15,9 @@ interface TimeDraft {
   period: "AM" | "PM" | "";
 }
 
-function validStep(value: ISOTimeString, step: number, unit: "minute" | "second") {
+function boundSeconds(value: ISOTimeString, includeSeconds: boolean) {
   const seconds = timeToSeconds(value);
-  return unit === "minute" ? Math.floor(seconds / 60) % step === 0 : seconds % step === 0;
+  return includeSeconds ? seconds : seconds - seconds % 60;
 }
 
 function usesTwelveHourClock(hourCycle: TimeFieldProps["hourCycle"]) {
@@ -130,8 +130,8 @@ export const TimeField = React.forwardRef<HTMLDivElement, TimeFieldProps>(functi
   const displayValue = committedValue ? normaliseTime(committedValue, includeSeconds) : undefined;
   const [draft, setDraft] = React.useState<TimeDraft>(() => toDraft(displayValue, twelveHour, includeSeconds));
   const formValueRef = React.useRef<HTMLInputElement>(null);
-  const min = minValue ? normaliseTime(minValue, includeSeconds) : undefined;
-  const max = maxValue ? normaliseTime(maxValue, includeSeconds) : undefined;
+  const min = minValue ? boundSeconds(minValue, includeSeconds) : 0;
+  const max = maxValue ? boundSeconds(maxValue, includeSeconds) : 86399;
   const disabledSelect = disabled || readOnly;
   const baseLabel = ariaLabel ?? "Time";
 
@@ -139,12 +139,11 @@ export const TimeField = React.forwardRef<HTMLDivElement, TimeFieldProps>(functi
     setDraft(toDraft(displayValue, twelveHour, includeSeconds));
   }, [displayValue, includeSeconds, twelveHour]);
 
-  const valid = React.useCallback((next: ISOTimeString) => (
-    validStep(next, minuteStep, "minute")
-    && validStep(next, secondStep, "second")
-    && (!min || compareISOTime(next, min) >= 0)
-    && (!max || compareISOTime(next, max) <= 0)
-  ), [max, min, minuteStep, secondStep]);
+  const valid = (next: ISOTimeString) => {
+    const seconds = timeToSeconds(next);
+    return Math.floor(seconds / 60) % minuteStep === 0 && seconds % secondStep === 0
+      && seconds >= min && seconds <= max;
+  };
 
   const change = (part: keyof TimeDraft, nextPart: string) => {
     if (disabledSelect) return;
@@ -164,7 +163,6 @@ export const TimeField = React.forwardRef<HTMLDivElement, TimeFieldProps>(functi
     const next = { ...draft, [part]: nextPart } as TimeDraft;
     let hours = next.hour ? [next.hour] : hourValues;
     let minutes = next.minute ? [next.minute] : minuteValues;
-    let seconds = includeSeconds ? next.second ? [next.second] : secondValues : [""];
     let periods: TimeDraft["period"][] = twelveHour
       ? next.period ? [next.period] : ["AM", "PM"]
       : [""];
@@ -174,21 +172,27 @@ export const TimeField = React.forwardRef<HTMLDivElement, TimeFieldProps>(functi
     // minimum cannot move to 23:59 because both 23 and 59 disable each other.
     if (part === "hour") {
       minutes = minuteValues;
-      seconds = includeSeconds ? secondValues : [""];
-    } else if (part === "minute") {
-      seconds = includeSeconds ? secondValues : [""];
     } else if (part === "period") {
       hours = hourValues;
       minutes = minuteValues;
-      seconds = includeSeconds ? secondValues : [""];
       periods = [next.period];
     }
 
-    const hasValidCompletion = periods.some((period) => hours.some((hour) => minutes.some((minute) => seconds.some((second) => {
-      const candidate = toValue({ hour, minute, second, period }, twelveHour, includeSeconds);
-      return Boolean(candidate && valid(candidate));
-    }))));
-    return !hasValidCompletion;
+    // Reject whole hours outside the interval. For each remaining minute,
+    // only the first aligned second can decide whether a completion exists.
+    return !periods.some((period) => hours.some((hour) => {
+      const h = twelveHour ? Number(hour) % 12 + (period === "PM" ? 12 : 0) : Number(hour);
+      const start = h * 3600;
+      if (start > max || start + 3599 < min) return false;
+      return minutes.some((minute) => {
+        const base = start + Number(minute) * 60;
+        if (base > max || base + 59 < min || (base / 60) % minuteStep !== 0) return false;
+        const second = !includeSeconds ? 0 : part === "second" ? Number(nextPart)
+          : Math.ceil(Math.max(0, min - base) / secondStep) * secondStep;
+        const candidate = base + second;
+        return second < 60 && candidate >= min && candidate <= max && candidate % secondStep === 0;
+      });
+    }));
   };
 
   React.useEffect(() => {

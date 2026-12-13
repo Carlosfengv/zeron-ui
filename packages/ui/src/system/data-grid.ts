@@ -65,9 +65,9 @@ export function getCellKey(rowIndex: number, columnId: string) {
 }
 
 export function parseCellKey(cellKey: string): Required<CellPosition> {
-  const parts = cellKey.split(":");
-  const rowIndexStr = parts[0];
-  const columnId = parts[1];
+  const separator = cellKey.indexOf(":");
+  const rowIndexStr = separator < 0 ? "" : cellKey.slice(0, separator);
+  const columnId = cellKey.slice(separator + 1);
   if (rowIndexStr && columnId) {
     const rowIndex = parseInt(rowIndexStr, 10);
     if (!Number.isNaN(rowIndex)) {

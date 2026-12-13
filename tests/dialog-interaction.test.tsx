@@ -23,6 +23,32 @@ afterEach(() => {
 });
 
 describe("Dialog dismissal and close controls", () => {
+  it("keeps composite navigation inside the dialog when the consumer handles keys", () => {
+    const outside = vi.fn();
+    const onKeyDown = vi.fn((event: React.KeyboardEvent) => {
+      if (event.key === "ArrowDown") event.preventDefault();
+    });
+    const onFocus = vi.fn();
+    render(
+      <div onKeyDown={outside}>
+        <Dialog defaultOpen>
+          <DialogContent onKeyDown={onKeyDown} onFocus={onFocus} data-owner="consumer">
+            <DialogTitle>Keyboard dialog</DialogTitle>
+            <button type="button">Inside</button>
+          </DialogContent>
+        </Dialog>
+      </div>,
+    );
+    const inside = screen.getByRole("button", { name: "Inside" });
+    inside.focus();
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(inside.closest("[data-owner]")?.getAttribute("data-owner")).toBe("consumer");
+    expect(fireEvent.keyDown(inside, { key: "ArrowDown" })).toBe(false);
+    fireEvent.keyDown(inside, { key: "ArrowUp" });
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+    expect(outside).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["center", "left-1/2"],
     ["left", "left-0"],

@@ -54,6 +54,34 @@ function Probe({ onManager }: { onManager(manager: WorkerPoolManager): void }) {
 afterEach(cleanup);
 
 describe('CodeWorkerProvider', () => {
+  test('reuses equivalent options but replaces the pool when the language list changes', async () => {
+    const workers: MockWorker[] = [];
+    const factory = () => {
+      const worker = new MockWorker();
+      workers.push(worker);
+      return worker as unknown as Worker;
+    };
+    const onManager = vi.fn();
+    const view = (lang: string) => (
+      <CodeWorkerProvider workerFactory={factory} poolSize={1} highlighterOptions={{
+        langs: [lang], theme: { dark: 'github-dark', light: 'github-light' },
+      }}>
+        <Probe onManager={onManager} />
+      </CodeWorkerProvider>
+    );
+    const { rerender, unmount } = render(view('typescript'));
+    await waitFor(() => expect(workers).toHaveLength(1));
+    rerender(view('typescript'));
+    expect(onManager).toHaveBeenCalledTimes(1);
+    expect(workers[0].terminated).toBe(false);
+    rerender(view('javascript'));
+    await waitFor(() => expect(workers).toHaveLength(2));
+    expect(workers[0].terminated).toBe(true);
+    expect(workers[1].terminated).toBe(false);
+    unmount();
+    expect(workers[1].terminated).toBe(true);
+  });
+
   test('isolates pools and only terminates the provider that unmounts', async () => {
     const workersA: MockWorker[] = [];
     const workersB: MockWorker[] = [];

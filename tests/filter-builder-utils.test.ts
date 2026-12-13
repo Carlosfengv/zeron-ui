@@ -105,6 +105,51 @@ describe("FilterBuilder state utilities", () => {
 });
 
 describe("FilterBuilder client predicate", () => {
+  it.each([
+    { row: ["a", "b"], query: ["b"], hit: true },
+    { row: ["a", "b"], query: ["a,b"], hit: false },
+    { row: ["a,b"], query: ["a,b"], hit: true },
+    { row: [], query: ["b"], hit: false },
+    { row: 0, query: ["0"], hit: true },
+    { row: false, query: ["false"], hit: true },
+    { row: "a", query: ["b"], hit: false },
+  ])("matches individual values rather than joined strings: $row", ({ row, query, hit }) => {
+    const clause = { id: "tag", field: "tags", value: query };
+    expect(matchesFilter(row, { ...clause, operator: "isAnyOf" })).toBe(hit);
+    expect(matchesFilter(row, { ...clause, operator: "isNoneOf" })).toBe(!hit);
+  });
+
+  it("reads saved single-day intervals without widening them or losing metadata", () => {
+    const dateField = { id: "due", type: "date", label: "Due" } as const;
+    const day = "2028-02-29";
+    const clause = { id: "when", field: "due", operator: "isBetween", value: day, meta: { source: "saved" } };
+    const saved = serializeFilterState({ logic: "and", filters: [clause] });
+    const { state } = parseFilterState(saved, [dateField]);
+    expect(state.filters).toEqual([{ ...clause, value: { from: day, to: day } }]);
+    for (const filters of [state.filters, [clause]]) {
+      const match = createFilterPredicate({ fields: [dateField], filters });
+      expect(match({ due: day })).toBe(true);
+      expect(match({ due: "2028-02-28" })).toBe(false);
+      expect(match({ due: "2028-03-01" })).toBe(false);
+    }
+    expect(clause.value).toBe(day);
+  });
+
+  it("validates calendar dates and keeps open intervals inclusive", () => {
+    const date = { id: "due", type: "date", label: "Due" } as const;
+    for (const value of [{ from: "", to: "" }, { from: "2026-02-29" }, { to: "bad" }, [1, 2]]) {
+      expect(validateFilterValue(date, "isBetween", value).valid).toBe(false);
+      const saved = JSON.stringify({ logic: "and", filters: [{ id: "bad", field: "due", operator: "isBetween", value }] });
+      expect(parseFilterState(saved, [date]).error).toBe("Invalid date range.");
+    }
+    for (const value of [{ from: "2028-02-29" }, { to: "2028-02-29" }]) {
+      const clause = { id: "when", field: "due", operator: "isBetween", value };
+      expect(validateFilterValue(date, "isBetween", value).valid).toBe(true);
+      expect(matchesFilter("2028-02-29", clause)).toBe(true);
+      expect(matchesFilter(null, clause)).toBe(false);
+    }
+  });
+
   it("supports text, multi-select, ranges, and empty filter sets", () => {
     expect(matchesFilter(["enterprise", "priority"], {
       id: "tags",

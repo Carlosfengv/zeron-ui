@@ -54,6 +54,20 @@ async function getInitialGraph(name, entryPoint) {
 }
 
 describe("code-block entry dependency graph", () => {
+  it.each(["edit", "stream", "server", "worker"])("resolves %s without workspace aliases", async (entry) => {
+    const result = await esbuild.build({
+      ...buildOptions,
+      tsconfig: undefined,
+      tsconfigRaw: { compilerOptions: {} },
+      platform: entry === "server" ? "node" : "browser",
+      entryPoints: [`@zeron/ui/code-block/${entry}`],
+      logLevel: "silent",
+    });
+    expect(Object.keys(result.metafile.inputs)).toContain(
+      `packages/ui/src/components/code-block/${entry}.${entry === "server" ? "ts" : "tsx"}`,
+    );
+  });
+
   it("keeps editor runtime out of the read-only entry", async () => {
     const { inputs, externalImports } = await getInitialGraph(
       "readonly",

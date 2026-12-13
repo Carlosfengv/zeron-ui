@@ -14,7 +14,7 @@
     "behaviorBody": "收到新内容时传入累积文本。GFM 表格复用 Table 的带框标准展示，表头与正文通过 text-body / --font-size-body 使用 14px 字号，保留列对齐并在自身区域横向滚动，最后一行分隔线由 TableBody 统一省略；围栏代码默认复用 CodeBlock，plain 模式使用轻量预格式化文本。默认不执行原始 HTML，Markdown 解析器会过滤不安全的链接协议；自定义渲染器需自行保证安全。组件不负责请求模型。",
     "api": "API 参考",
     "textProp": "已累积的 Markdown 文本，支持 GFM 表格与任务列表。",
-    "streamingProp": "显示遵循减少动态效果偏好的状态指示器，不创建网络流。",
+    "streamingProp": "在文本末尾显示静态光标和可访问的生成状态。内容由调用方持续传入。",
     "streamingLabelProp": "提供状态的无障碍文案，可按当前语言覆盖。",
     "codeMessagesProp": "本地化现有 CodeBlock 的复制、换行与高亮反馈文案。",
     "footnoteLabelsProp": "本地化脚注标题与返回引用的无障碍文案。",

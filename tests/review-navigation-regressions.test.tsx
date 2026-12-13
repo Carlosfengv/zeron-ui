@@ -2,7 +2,7 @@
 import * as React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { Stepper, StepperContent, StepperItem, StepperList, StepperNext, StepperPrev, StepperTrigger, type StepperProps } from "../packages/ui/src/components/stepper";
+import { Stepper, StepperContent, StepperDescription, StepperItem, StepperList, StepperNext, StepperPrev, StepperTrigger, type StepperProps } from "../packages/ui/src/components/stepper";
 import { SortableCollection } from "../packages/ui/src/components/sortable-collection";
 
 beforeAll(() => {
@@ -30,6 +30,25 @@ function deferred() {
 }
 
 describe("Stepper interrupted navigation", () => {
+  it("keeps registrations stable while focus moves and avoids per-trigger document listeners", () => {
+    const listen = vi.spyOn(document, "addEventListener");
+    const unregister = vi.spyOn(Map.prototype, "delete");
+    try {
+      render(<Steps activationMode="manual" />);
+      const tabs = screen.getAllByRole("tab");
+      const ids = new Set(tabs.map((tab) => tab.id));
+      unregister.mockClear();
+      act(() => tabs[1].focus());
+      act(() => tabs[2].focus());
+      expect(tabs[2].tabIndex).toBe(0);
+      expect.soft(unregister.mock.calls.filter(([id]) => ids.has(id))).toHaveLength(0);
+      expect.soft(listen.mock.calls.filter(([event]) => event === "keydown" || event === "keyup")).toHaveLength(0);
+      expect(tabs[0].hasAttribute("aria-describedby")).toBe(false);
+    } finally {
+      listen.mockRestore();
+      unregister.mockRestore();
+    }
+  });
   it("only commits the newest validation even when requests finish out of order", async () => {
     const b = deferred(); const c = deferred(); const changed = vi.fn();
     render(<Steps onValueChange={changed} onValidate={(value) => value === "b" ? b.promise : c.promise} />);
@@ -47,6 +66,24 @@ describe("Stepper interrupted navigation", () => {
     fireEvent.click(screen.getByRole("tab", { name: "C" }));
     await act(async () => { c.resolve(false); b.resolve(true); });
     expect(changed).not.toHaveBeenCalled();
+  });
+  it("honors a rejected backward validation from Previous", async () => {
+    const validate = vi.fn(() => false);
+    const changed = vi.fn();
+    render(<Steps defaultValue="b" onValueChange={changed} onValidate={validate} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Previous" })); });
+    expect(validate).toHaveBeenCalledWith("a", "prev");
+    expect(changed).not.toHaveBeenCalled();
+  });
+  it("only links mounted descriptions and respects their explicit IDs", () => {
+    const step = (show: boolean) => <Stepper defaultValue="a"><StepperList><StepperItem value="a">
+      <StepperTrigger>A</StepperTrigger>
+      {show && <StepperDescription id="first-step">Details</StepperDescription>}
+    </StepperItem></StepperList></Stepper>;
+    const view = render(step(true));
+    expect(screen.getByRole("tab").getAttribute("aria-describedby")).toBe("first-step");
+    view.rerender(step(false));
+    expect(screen.getByRole("tab").hasAttribute("aria-describedby")).toBe(false);
   });
   it("Previous interrupts a pending Next validation", async () => {
     const pending = deferred(); const changed = vi.fn();
@@ -160,6 +197,44 @@ describe("SortableCollection keyboard cancellation", () => {
 
 
 describe("SortableCollection externally interrupted moves", () => {
+  it("uses product slots in an inert preview and rejects matching IDs from another list", () => {
+    const items = [{ id: "a", title: "A" }, { id: "b", title: "B" }];
+    const change = vi.fn();
+    const find = vi.spyOn(items, "find");
+    render(<>
+      <SortableCollection items={items} onItemsChange={change} renderLeading={() => "Start"}
+        renderContent={(item) => "Product " + item.title} renderActions={() => <button>End</button>} />
+      <SortableCollection items={items} onItemsChange={change} />
+    </>);
+    const handle = screen.getAllByRole("button", { name: "Reorder A" })[0];
+    Object.defineProperty(handle, "setPointerCapture", { value: vi.fn() });
+    const original = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+    const other = document.querySelectorAll('[data-sortable-item-id="b"]')[1];
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => other });
+    try {
+      const pointer = (type: string, pointerId = 7) => fireEvent(handle, new PointerEvent(type, { pointerId, bubbles: true, button: 0, clientX: 5, clientY: 60 }));
+      pointer("pointerdown");
+      const preview = document.querySelector('[data-slot="sortable-collection-drag-preview"]');
+      expect.soft(preview?.textContent).toContain("StartProduct AEnd");
+      expect.soft(preview?.hasAttribute("inert")).toBe(true);
+      pointer("pointercancel", 8);
+      pointer("pointerup", 8);
+      expect(preview?.isConnected).toBe(true);
+      find.mockClear();
+      for (let i = 0; i < 5; i++) pointer("pointermove");
+      expect.soft(find).not.toHaveBeenCalled();
+      pointer("pointerup");
+      expect(change).not.toHaveBeenCalled();
+      expect(preview?.isConnected).toBe(false);
+      pointer("pointerdown");
+      pointer("lostpointercapture");
+      expect(document.querySelector('[data-slot="sortable-collection-drag-preview"]')).toBeNull();
+    } finally {
+      find.mockRestore();
+      if (original) Object.defineProperty(document, "elementFromPoint", original);
+      else Reflect.deleteProperty(document, "elementFromPoint");
+    }
+  });
   function DynamicCollection({ mode }: { mode: "normal" | "removed" | "disabled" }) {
     const [items, setItems] = React.useState([{ id: "a", title: "A" }, { id: "b", title: "B" }, { id: "c", title: "C" }]);
     const visibleItems = items.filter((item) => mode !== "removed" || item.id !== "a").map((item) => ({ ...item, draggable: mode !== "disabled" || item.id !== "a" }));
@@ -169,11 +244,11 @@ describe("SortableCollection externally interrupted moves", () => {
     const b = screen.getByRole("button", { name: "Reorder B" });
     const capture = vi.fn();
     Object.defineProperty(b, "setPointerCapture", { configurable: true, value: capture });
-    // jsdom does not provide PointerEvent. MouseEvent carries the shared input fields.
-    fireEvent(b, new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 5, clientY: 5 }));
+    fireEvent.pointerDown(b, { pointerId: 1, button: 0, clientX: 5, clientY: 5 });
     expect(capture).toHaveBeenCalledTimes(1);
     expect(document.querySelector("[data-slot='sortable-collection-drag-preview']")).not.toBeNull();
-    fireEvent.pointerCancel(b);
+    fireEvent.pointerCancel(b, { pointerId: 1 });
+    expect(document.querySelector("[data-slot='sortable-collection-drag-preview']")).toBeNull();
   }
   it.each(["removed", "disabled"] as const)("releases keyboard drag ownership when the active item becomes %s", (mode) => {
     const view = render(<DynamicCollection mode="normal" />);

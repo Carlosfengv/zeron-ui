@@ -397,7 +397,7 @@ const stepperProps: PropDef[] = [
   { name: "value", type: "string", description: "Controlled active step value." },
   { name: "defaultValue", type: "string", description: "Initial step for uncontrolled usage." },
   { name: "onValueChange", type: "(value: string) => void", description: "Called when the active step changes." },
-  { name: "onValidate", type: "(value, direction) => boolean | Promise<boolean>", description: "Validates navigation before changing the active step." },
+  { name: "onValidate", type: "(value, direction) => boolean | Promise<boolean>", description: "Validates the destination before navigation, including Previous. Return false to keep the current step." },
   { name: "onValueComplete", type: "(value: string, completed: boolean) => void", description: "Called when an item's explicit completion state changes." },
   { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "Layout and arrow-key navigation axis." },
   { name: "activationMode", type: '"automatic" | "manual"', default: '"automatic"', description: "Whether keyboard focus immediately activates a step." },

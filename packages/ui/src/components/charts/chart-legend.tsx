@@ -208,7 +208,11 @@ export function ChartLegend({
           return (
             <div
               data-hovered={isHovered ? "" : undefined}
-              key={`legend-${item.label}-${item.value}`}
+              key={item.label}
+              onFocus={() => onHover?.(i)}
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) onHover?.(null);
+              }}
               onMouseEnter={() => onHover?.(i)}
               onMouseLeave={() => onHover?.(null)}
             >
@@ -220,15 +224,21 @@ export function ChartLegend({
         return (
           <div
             className={cn(
-              "cursor-pointer rounded-lg px-2 py-1.5 transition-all duration-150 ease-out",
+              "rounded-lg px-2 py-1.5 transition-colors duration-fast",
+              onHover && "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
               isHovered && "bg-muted",
               isFaded && "opacity-40",
               itemClassName
             )}
             data-hovered={isHovered ? "" : undefined}
-            key={`legend-${item.label}-${item.value}`}
+            key={item.label}
+            tabIndex={onHover ? 0 : undefined}
+            onFocus={() => onHover?.(i)}
+            onBlur={() => onHover?.(null)}
             onMouseEnter={() => onHover?.(i)}
-            onMouseLeave={() => onHover?.(null)}
+            onMouseLeave={event => {
+              if (!event.currentTarget.matches(":focus-visible")) onHover?.(null);
+            }}
           >
             {showProgress && item.maxValue ? (
               <ProgressItem
