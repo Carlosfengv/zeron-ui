@@ -715,7 +715,8 @@ export function BarChart({
   const surface = useSurface();
   const reducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
-  const margin = { ...DEFAULT_MARGIN, ...marginProp };
+  const { top, right, bottom, left } = { ...DEFAULT_MARGIN, ...marginProp };
+  const margin = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
 
   return (
     <div

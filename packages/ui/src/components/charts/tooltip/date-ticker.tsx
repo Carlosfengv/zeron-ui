@@ -1,9 +1,8 @@
 "use client";
 
-import { motion, useReducedMotion, useSpring } from "motion/react";
-import { memo, useMemo, useRef } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { memo, useMemo } from "react";
 
-const TICKER_ITEM_HEIGHT = 24;
 /** Full scroll stacks are skipped above this count — single label + instant updates. */
 const COMPACT_TICKER_THRESHOLD = 60;
 
@@ -13,137 +12,79 @@ export interface DateTickerProps {
   visible: boolean;
 }
 
-const DateTickerCompact = memo(function DateTickerCompact({
-  currentIndex,
-  labels,
-}: Omit<DateTickerProps, "visible">) {
-  const label = labels[currentIndex] ?? labels[0] ?? "";
+// Preserve the independent month animation only for losslessly separable
+// labels. A formatter may supply any text, including dates with a year.
+function splitLabels(labels: string[]) {
+  const prefixes: string[] = [];
+  const indices: number[] = [];
+  const suffixes: string[] = [];
+  for (const label of labels) {
+    const parts = /^(\S+) (\d{1,2})$/.exec(label);
+    if (!parts) return null;
+    if (prefixes.at(-1) !== parts[1]) prefixes.push(parts[1]);
+    indices.push(prefixes.length - 1);
+    suffixes.push(parts[2]);
+  }
+  return { prefixes, indices, suffixes };
+}
 
+function TickerStack({ labels, index }: { labels: string[]; index: number }) {
   return (
-    <div className="overflow-hidden rounded-full bg-fg-default px-4 py-1 text-surface-base shadow-lg">
-      <div className="flex h-6 items-center justify-center">
-        <span className="whitespace-nowrap font-medium text-body">{label}</span>
-      </div>
+    <div className="h-6 overflow-hidden">
+      <motion.div
+        className="flex flex-col"
+        initial={false}
+        animate={{ y: `${-100 * index / labels.length}%` }}
+        transition={{ type: "spring", stiffness: 400, damping: 35 }}
+      >
+        {labels.map((label, i) => (
+          <span className="flex h-6 shrink-0 items-center justify-center" key={`${label}::${i}`}>
+            {label}
+          </span>
+        ))}
+      </motion.div>
     </div>
   );
-});
+}
 
-const DateTickerInner = memo(function DateTickerInner({
+const AnimatedDate = memo(function AnimatedDate({
   currentIndex,
   labels,
 }: Omit<DateTickerProps, "visible">) {
-  // Parse labels into month and day parts
-  const parsedLabels = useMemo(() => {
-    return labels.map((label, index) => {
-      const parts = label.split(" ");
-      const month = parts[0] || "";
-      const day = parts[1] || "";
-      return { month, day, full: label, key: `${label}::${index}` };
-    });
-  }, [labels]);
-
-  // Month segments: one entry per consecutive run (Jan → Feb → …), keyed by start index
-  const monthSegments = useMemo(() => {
-    const segments: { month: string; key: string; startIndex: number }[] = [];
-
-    parsedLabels.forEach((label, index) => {
-      const prev = segments.at(-1);
-      if (!prev || prev.month !== label.month) {
-        segments.push({
-          month: label.month,
-          key: `${label.month}-${index}`,
-          startIndex: index,
-        });
-      }
-    });
-
-    return segments;
-  }, [parsedLabels]);
-
-  // Index into monthSegments for the current data point
-  const currentMonthIndex = useMemo(() => {
-    if (currentIndex < 0 || currentIndex >= parsedLabels.length) {
-      return 0;
-    }
-    for (let i = monthSegments.length - 1; i >= 0; i--) {
-      const segment = monthSegments[i];
-      if (segment && segment.startIndex <= currentIndex) {
-        return i;
-      }
-    }
-    return 0;
-  }, [currentIndex, parsedLabels.length, monthSegments]);
-
-  // Track previous month index
-  const prevMonthIndexRef = useRef(-1);
-
-  // Animated Y offsets
-  const dayY = useSpring(0, { stiffness: 400, damping: 35 });
-  const monthY = useSpring(0, { stiffness: 400, damping: 35 });
-
-  dayY.set(-currentIndex * TICKER_ITEM_HEIGHT);
-
-  if (currentMonthIndex >= 0) {
-    const isFirstRender = prevMonthIndexRef.current === -1;
-    const monthChanged = prevMonthIndexRef.current !== currentMonthIndex;
-    if (isFirstRender || monthChanged) {
-      monthY.set(-currentMonthIndex * TICKER_ITEM_HEIGHT);
-      prevMonthIndexRef.current = currentMonthIndex;
-    }
-  }
-
+  const parts = useMemo(() => splitLabels(labels), [labels]);
   return (
-    <div className="overflow-hidden rounded-full bg-fg-default px-4 py-1 text-surface-base shadow-lg">
-      <div className="relative h-6 overflow-hidden">
-        <div className="flex items-center justify-center gap-1">
-          {/* Month stack */}
-          <div className="relative h-6 overflow-hidden">
-            <motion.div className="flex flex-col" style={{ y: monthY }}>
-              {monthSegments.map((segment) => (
-                <div
-                  className="flex h-6 shrink-0 items-center justify-center"
-                  key={segment.key}
-                >
-                  <span className="whitespace-nowrap font-medium text-body">
-                    {segment.month}
-                  </span>
-                </div>
-              ))}
-            </motion.div>
-          </div>
-
-          {/* Day stack */}
-          <div className="relative h-6 overflow-hidden">
-            <motion.div className="flex flex-col" style={{ y: dayY }}>
-              {parsedLabels.map((label) => (
-                <div
-                  className="flex h-6 shrink-0 items-center justify-center"
-                  key={label.key}
-                >
-                  <span className="whitespace-nowrap font-medium text-body">
-                    {label.day}
-                  </span>
-                </div>
-              ))}
-            </motion.div>
-          </div>
-        </div>
+    <>
+      <span className="sr-only">{labels[currentIndex]}</span>
+      <div aria-hidden="true" className="flex items-center justify-center gap-1">
+        {parts ? (
+          <>
+            <TickerStack labels={parts.prefixes} index={parts.indices[currentIndex]} />
+            <TickerStack labels={parts.suffixes} index={currentIndex} />
+          </>
+        ) : (
+          <TickerStack labels={labels} index={currentIndex} />
+        )}
       </div>
-    </div>
+    </>
   );
 });
 
 export function DateTicker({ currentIndex, labels, visible }: DateTickerProps) {
   const reducedMotion = useReducedMotion();
-  if (!visible || labels.length === 0) {
-    return null;
-  }
+  if (!visible || labels.length === 0) return null;
+  const index = labels[currentIndex] === undefined ? 0 : currentIndex;
 
-  if (reducedMotion || labels.length > COMPACT_TICKER_THRESHOLD) {
-    return <DateTickerCompact currentIndex={currentIndex} labels={labels} />;
-  }
-
-  return <DateTickerInner currentIndex={currentIndex} labels={labels} />;
+  return (
+    <div className="overflow-hidden rounded-full bg-inverse-background px-4 py-1 text-fg-on-inverse shadow-floating">
+      <div className="flex h-6 items-center justify-center whitespace-nowrap font-medium text-body">
+        {reducedMotion || labels.length > COMPACT_TICKER_THRESHOLD ? (
+          <span>{labels[index]}</span>
+        ) : (
+          <AnimatedDate currentIndex={index} labels={labels} />
+        )}
+      </div>
+    </div>
+  );
 }
 
 DateTicker.displayName = "DateTicker";

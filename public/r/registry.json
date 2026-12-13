@@ -4843,6 +4843,8 @@
       "registryDependencies": [
         "https://zeron-ui.vercel.app/r/surfaces.json",
         "https://zeron-ui.vercel.app/r/chart-motion.json",
+        "https://zeron-ui.vercel.app/r/surface-context.json",
+        "https://zeron-ui.vercel.app/r/surface-classes.json",
         "https://zeron-ui.vercel.app/r/utils.json"
       ],
       "files": [

@@ -3918,6 +3918,8 @@
       "registryDependencies": [
         "surfaces",
         "chart-motion",
+        "surface-context",
+        "surface-classes",
         "utils"
       ],
       "files": [

@@ -127,6 +127,22 @@ describe("FunnelChart reference contract", () => {
 });
 
 describe("FunnelChart interaction and resilience", () => {
+  it("measures on mount and window resize without ResizeObserver, then removes the listener", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const { container, unmount } = render(<FunnelChart data={data} />);
+    const stage = container.querySelector<HTMLElement>('[data-slot="funnel-stage"]')!;
+    expect(stage.style.width).toBe("300px");
+    width = 804;
+    fireEvent(window, new Event("resize"));
+    expect(stage.style.width).toBe("400px");
+    const listener = add.mock.calls.find(([name]) => name === "resize")?.[1];
+    expect(listener).toBeTypeOf("function");
+    unmount();
+    expect(remove.mock.calls.some(([name, fn]) => name === "resize" && fn === listener)).toBe(true);
+  });
+
   it("measures layout pixels and skips repeated size updates inside transformed containers", () => {
     vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(() => ({ width: width / 2, height: height / 2, top: 0, left: 0, bottom: height / 2, right: width / 2, x: 0, y: 0, toJSON: () => ({}) }));
     const pattern = vi.fn((id: string) => <pattern id={id} width="6" height="6" />);

@@ -2,7 +2,7 @@
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChartLegend, Legend, LegendItem, LegendLabel, LegendMarker, LegendValue } from "@zeron/ui/chart-core";
+import { ChartLegend, DateTicker, Legend, LegendItem, LegendLabel, LegendMarker, LegendValue, MarkerGroup } from "@zeron/ui/chart-core";
 import { fitLegendItems } from "../packages/ui/src/components/charts/legend/legend-layout";
 
 const items = [
@@ -37,6 +37,85 @@ function resize(width: number) {
   available = width;
   act(() => resizeCallbacks.forEach(callback => callback([], {} as ResizeObserver)));
 }
+
+describe("chart date ticker", () => {
+  it("preserves complete localized labels and exposes only the active one", () => {
+    const labels = ["13 déc. 2026", "2026年12月14日", "Tue, December 15, 2026"];
+    const ticker = (currentIndex: number) => <DateTicker visible labels={labels} currentIndex={currentIndex} />;
+    const { container, rerender } = render(ticker(2));
+    const read = () => [...container.querySelectorAll("span")]
+      .filter(span => !span.closest('[aria-hidden="true"]')).map(span => span.textContent);
+    expect(read()).toEqual([labels[2]]);
+    expect(container.querySelector('[aria-hidden="true"]')?.textContent).toContain(labels[2]);
+    rerender(ticker(1));
+    expect(read()).toEqual([labels[1]]);
+    rerender(ticker(99));
+    expect(read()).toEqual([labels[0]]);
+  });
+
+  it("keeps two-part dates readable when moving between months and hides empty tickers", () => {
+    const labels = ["Jan 30", "Jan 31", "Feb 1"];
+    const { container, rerender } = render(<DateTicker visible labels={labels} currentIndex={1} />);
+    expect(container.querySelector(".sr-only")?.textContent).toBe("Jan 31");
+    rerender(<DateTicker visible labels={labels} currentIndex={2} />);
+    expect(container.querySelector(".sr-only")?.textContent).toBe("Feb 1");
+    rerender(<DateTicker visible labels={[]} currentIndex={2} />);
+    expect(container.firstChild).toBeNull();
+  });
+});
+
+describe("chart marker actions", () => {
+  const marker = { date: new Date(0), title: "Release", icon: "+" };
+  const props = { x: 90, y: 90, animate: false };
+
+  it("activates a single marker by keyboard and pointer, preferring its handler", () => {
+    const onClick = vi.fn();
+    const { getByRole, queryByRole } = render(
+      <svg><MarkerGroup {...props} markers={[{ ...marker, onClick, href: "/release" }]} /></svg>
+    );
+    const button = getByRole("button", { name: "Release" });
+    expect(button.tabIndex).toBe(0);
+    expect(queryByRole("link")).toBeNull();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyDown(button, { key: " ", repeat: true });
+    fireEvent.keyDown(button, { key: " " });
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps relative links and does not activate invalid or script URLs", () => {
+    const single = (href: string) => (
+      <svg><MarkerGroup {...props} markers={[{ ...marker, href, target: "_blank" }]} /></svg>
+    );
+    const { getByRole, queryByRole, rerender } = render(single("#release"));
+    const link = getByRole("link", { name: "Release" });
+    expect(link.getAttribute("href")).toBe("#release");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    for (const href of [" JaVa\nScript:void(0)", "data:text/html,example", "https://[", " "]) {
+      rerender(single(href));
+      expect(queryByRole("link")).toBeNull();
+      expect(queryByRole("button")).toBeNull();
+    }
+  });
+
+  it("moves into the expanded actions and returns focus on Escape", () => {
+    const { container, getByRole, queryByRole, rerender } = render(<svg />);
+    rerender(
+      <svg><MarkerGroup {...props} containerRef={{ current: container as HTMLDivElement }}
+        markers={[marker, { ...marker, title: "Details", href: "/details" }]} /></svg>
+    );
+    const trigger = getByRole("button");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const action = getByRole("link", { name: "Details" });
+    expect(document.activeElement).toBe(action);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(queryByRole("button", { name: "Release" })).toBeNull();
+    fireEvent.keyDown(action, { key: "Escape" });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+});
 
 describe("chart legend layout", () => {
   it("admits complete pairs and reserves the disclosure without hiding an item unnecessarily", () => {
@@ -119,5 +198,34 @@ describe("chart legend layout", () => {
     fireEvent.mouseEnter(visible(container)[2].firstElementChild!);
     expect(onHoverChange).toHaveBeenLastCalledWith(2);
     expect(visible(container)[2].textContent).toContain("Latency44");
+  });
+
+  it("keeps interactive legend focus across value changes and clears on blur", () => {
+    const onHover = vi.fn();
+    const { container, rerender } = render(<ChartLegend items={items} onHover={onHover} />);
+    const first = visible(container)[0].firstElementChild as HTMLElement;
+    expect(first.tabIndex).toBe(0);
+    act(() => first.focus());
+    expect(onHover).toHaveBeenLastCalledWith(0);
+    rerender(<ChartLegend items={items.map(item => ({ ...item, value: item.value + 1 }))} onHover={onHover} />);
+    expect(document.activeElement).toBe(first);
+    act(() => first.blur());
+    expect(onHover).toHaveBeenLastCalledWith(null);
+    rerender(<ChartLegend items={items} />);
+    expect((visible(container)[0].firstElementChild as HTMLElement).tabIndex).toBe(-1);
+  });
+
+  it("mirrors keyboard focus in uncontrolled compound legends and notifies the host", () => {
+    const onHoverChange = vi.fn();
+    const { container } = render(<Legend items={items} onHoverChange={onHoverChange}>
+      <LegendItem><LegendLabel /><LegendValue /></LegendItem>
+    </Legend>);
+    const second = visible(container)[1].firstElementChild as HTMLElement;
+    act(() => second.focus());
+    expect(onHoverChange).toHaveBeenLastCalledWith(1);
+    expect(second.hasAttribute("data-hovered")).toBe(true);
+    act(() => second.blur());
+    expect(onHoverChange).toHaveBeenLastCalledWith(null);
+    expect(second.hasAttribute("data-hovered")).toBe(false);
   });
 });

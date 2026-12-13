@@ -86,7 +86,7 @@ export interface ChartTooltipProps {
   panelStyle?: React.CSSProperties;
   /**
    * Tooltip panel background color (CSS variable or color value).
-   * Default: `var(--surface-floating)`.
+   * Defaults to the popup surface above the surrounding content.
    */
   backgroundColor?: string;
 }

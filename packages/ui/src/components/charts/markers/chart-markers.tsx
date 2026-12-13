@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { chartCssVars, useChart, useChartHover } from "../chart-context";
-import { type ChartMarker, MarkerGroup } from "./marker-group";
+import { type ChartMarker, getMarkerHref, MarkerGroup } from "./marker-group";
 
 export interface ChartMarkersProps {
   /** Array of markers to display */
@@ -33,7 +33,7 @@ export function MarkerTooltipContent({ markers }: MarkerTooltipContentProps) {
   return (
     <div className="mt-2 space-y-2 border-border border-t pt-2">
       {visibleMarkers.map((marker) => {
-        const isClickable = !!(marker.onClick || marker.href);
+        const isClickable = !!(marker.onClick || getMarkerHref(marker.href));
         return (
           <div className="flex items-start gap-2" key={marker.title}>
             <div
