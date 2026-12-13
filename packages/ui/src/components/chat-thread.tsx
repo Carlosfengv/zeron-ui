@@ -10,9 +10,8 @@ import { MessageNavigation } from "#components/message-navigation";
 import { Markdown } from "#components/markdown";
 import { toast } from "#components/toast";
 import { cn } from "#system/utils";
-import { SurfaceProvider } from "#system/surface-context";
 import { ThreadContext, type ThreadEntry } from "./chat-thread/context";
-import { chatThreadEnLabels } from "./chat-thread/labels";
+import { chatThreadEnLabels, chatThreadZhLabels } from "./chat-thread/labels";
 import type { ChatThreadProps } from "./chat-thread/types";
 import { useThreadScroll } from "./chat-thread/use-thread-scroll";
 
@@ -42,8 +41,8 @@ export function ChatThread({
   ...props
 }: ChatThreadProps) {
   const labels = useMemo(
-    () => ({ ...chatThreadEnLabels, ...overrides }),
-    [overrides],
+    () => ({ ...(/^zh(?:[-_]|$)/i.test(locale) ? chatThreadZhLabels : chatThreadEnLabels), ...overrides }),
+    [locale, overrides],
   );
   const [entries, setEntries] = useState<ThreadEntry[]>([]);
   const [loadPending, setLoadPending] = useState(false);
@@ -190,7 +189,6 @@ export function ChatThread({
 
   return (
     <ThreadContext.Provider value={context}>
-      <SurfaceProvider role="floating">
       <div
         className={cn(
           "@container/thread relative flex h-full min-h-0 w-full flex-col bg-surface-floating text-fg-default",
@@ -303,7 +301,6 @@ export function ChatThread({
           />
         )}
       </div>
-      </SurfaceProvider>
     </ThreadContext.Provider>
   );
 }

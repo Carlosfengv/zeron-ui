@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 const streamMocks = vi.hoisted(() => ({
@@ -30,6 +31,28 @@ afterEach(() => {
 });
 
 describe('CodeStream', () => {
+  test('starts a single source during StrictMode replay and cleans it up once', async () => {
+    const factory = vi.fn(() => new ReadableStream<string>());
+    const view = render(<StrictMode><CodeStream source={factory} /></StrictMode>);
+    await waitFor(() => expect(streamMocks.setup).toHaveBeenCalledTimes(1));
+    expect(factory).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(streamMocks.cleanUp).toHaveBeenCalledTimes(1);
+  });
+
+  test('ignores stale setup failures after replacing a stream', async () => {
+    let reject!: (error: Error) => void;
+    streamMocks.setup.mockImplementationOnce(() => new Promise<void>((_, fail) => { reject = fail; }));
+    const onError = vi.fn();
+    const view = render(<CodeStream source={new ReadableStream<string>()} onError={onError} />);
+    await waitFor(() => expect(streamMocks.setup).toHaveBeenCalledTimes(1));
+    view.rerender(<CodeStream source={new ReadableStream<string>()} onError={onError} />);
+    await waitFor(() => expect(streamMocks.setup).toHaveBeenCalledTimes(2));
+    await act(async () => reject(new Error("stale")));
+    expect(onError).not.toHaveBeenCalled();
+    expect(streamMocks.cleanUp).toHaveBeenCalledTimes(1);
+  });
+
   test('keeps the active stream when equivalent inline props rerender', async () => {
     const source = () => new ReadableStream<string>();
     const result = render(

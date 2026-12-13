@@ -14,7 +14,7 @@
     "behaviorBody": "Pass accumulated text as it arrives. GFM tables reuse the bordered, standard Table components with 14px headers and body text via text-body / --font-size-body, preserving column alignment and scrolling within their own region; TableBody omits the last row separator. Fenced code reuses CodeBlock; plain mode uses a lightweight pre element. Raw HTML is not executed and unsafe link protocols are filtered by the Markdown parser. Custom renderers are responsible for their own safety. This component does not fetch a model response.",
     "api": "API reference",
     "textProp": "Accumulated Markdown source, including GFM tables and task lists.",
-    "streamingProp": "Shows a reduced-motion-aware status indicator; does not create a network stream.",
+    "streamingProp": "Shows a steady caret and an accessible status as you supply the accumulated text.",
     "streamingLabelProp": "Accessible status text; override for the active language.",
     "codeMessagesProp": "Localize the existing CodeBlock copy, wrapping and highlighting feedback.",
     "footnoteLabelsProp": "Localize the footnote heading and the accessible return-link label.",

@@ -104,7 +104,9 @@ InputMessage 的生成状态仍为 `idle | streaming`。生成期间发送可进
 
 返回 `{ undo: () => void | Promise<void> }` 可提供撤销。快照应覆盖消息/版本选择、草稿、附件和队列。宿主后续产生新变更时，需使旧撤销失效或提供冲突处理；失败时保留 Undo 操作以便重试。真实文件恢复必须由宿主实现，不可把前端消息截断视为代码恢复完成。
 
-`composerRef` 与 InputMessage 的 `textareaRef` 使用同一引用，恢复成功后聚焦编辑器并置光标到末尾。文案用 `labels` 覆盖，导出 `chatThreadEnLabels` 和 `chatThreadZhLabels`，时间通过 `locale` 格式化。
+`composerRef` 与 InputMessage 的 `textareaRef` 使用同一引用，恢复成功后聚焦编辑器并置光标到末尾。`locale` 格式化时间，中文语言环境默认使用 `chatThreadZhLabels`，其他语言默认使用 `chatThreadEnLabels`。`labels` 可以逐项覆盖默认文案。
+
+阅读历史消息时，向上滚动会暂停自动跟随。向下回到离底部不足 24 像素处或点击回到最新内容，可恢复跟随。前插历史消息时，保留原消息的 ID，避免阅读位置变化。不同会话复用消息 ID 时，请给 ChatThread 设置会话级的 React key。
 
 ## 验证与演示
 

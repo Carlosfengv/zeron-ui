@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import {
   WorkerPoolContextProvider,
@@ -21,13 +21,31 @@ export interface CodeWorkerProviderProps {
   highlighterOptions?: WorkerInitializationRenderOptions;
 }
 
+function sameHighlighterOptions(
+  a: WorkerInitializationRenderOptions,
+  b: WorkerInitializationRenderOptions
+): boolean {
+  if (a === b) return true;
+  const sameTheme = typeof a.theme === 'object' && typeof b.theme === 'object'
+    ? a.theme.dark === b.theme.dark && a.theme.light === b.theme.light
+    : a.theme === b.theme;
+  return sameTheme &&
+    a.preferredHighlighter === b.preferredHighlighter &&
+    a.useTokenTransformer === b.useTokenTransformer &&
+    a.lineDiffType === b.lineDiffType &&
+    a.maxLineDiffLength === b.maxLineDiffLength &&
+    a.tokenizeMaxLineLength === b.tokenizeMaxLineLength &&
+    a.langs?.length === b.langs?.length &&
+    (a.langs?.every((lang, index) => lang === b.langs?.[index]) ?? true);
+}
+
 export function CodeWorkerProvider({
   children,
   workerFactory = defaultCodeWorkerFactory,
   poolSize,
   workerInitializationTimeout,
   totalASTLRUCacheSize,
-  highlighterOptions,
+  highlighterOptions = {},
 }: CodeWorkerProviderProps): React.JSX.Element {
   const poolOptions = useMemo<WorkerPoolOptions>(
     () => ({
@@ -43,10 +61,10 @@ export function CodeWorkerProvider({
       workerInitializationTimeout,
     ]
   );
-  const resolvedHighlighterOptions = useMemo(
-    () => highlighterOptions ?? {},
-    [highlighterOptions]
-  );
+  const [resolvedHighlighterOptions, setHighlighterOptions] = useState(highlighterOptions);
+  if (!sameHighlighterOptions(resolvedHighlighterOptions, highlighterOptions)) {
+    setHighlighterOptions(highlighterOptions);
+  }
 
   return (
     <WorkerPoolContextProvider

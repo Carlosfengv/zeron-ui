@@ -16,12 +16,10 @@ import {
   type Ref,
   type TextareaHTMLAttributes,
 } from "react";
-import { AnimatePresence, motion, Reorder } from "motion/react";
+import { AnimatePresence, motion, Reorder, useIsPresent } from "motion/react";
 import { cn } from "#system/utils";
 import { spring } from "#system/springs";
 import { useIcon } from "#system/icon-context";
-import { surfaceClasses } from "#system/surface-classes";
-import { SurfaceProvider } from "#system/surface-context";
 import { ChatMessageAttachment } from "#components/chat-message/attachments";
 import { Button } from "#components/button";
 import { Container, ContainerFooter, ContainerHeader } from "#components/container";
@@ -48,6 +46,12 @@ function useIsTouch() {
 }
 
 const DEFAULT_ACCEPT = "image/png,image/jpeg,application/pdf";
+
+let queueSequence = 0;
+
+function createQueueId() {
+  return globalThis.crypto?.randomUUID?.() ?? `queued-${Date.now()}-${++queueSequence}`;
+}
 
 interface InputMessageSlotContext {
   /** Opens the native file picker via the hidden `<input type="file">`.
@@ -174,17 +178,47 @@ interface InputMessageProps
 // ─── File preview tile ────────────────────────────────────────────────────
 // Composer-row tile: a named attachment card wrapped with enter/exit motion and a
 // hover-revealed remove (×) button.
+type FilePreview = { file: File; id: number };
+
+// Different files can share all three metadata fields. Preserve the identity
+// of each occurrence, even when a controlled list contains the same File twice.
+function useFilePreviews(files: File[]) {
+  const [state, setState] = useState(() => ({
+    files,
+    entries: files.map((file, id) => ({ file, id })),
+    nextId: files.length,
+  }));
+  if (state.files === files) return state.entries;
+  const previous = new Map<File, FilePreview[]>();
+  for (let i = state.entries.length - 1; i >= 0; i--) {
+    const entry = state.entries[i];
+    const matches = previous.get(entry.file);
+    if (matches) matches.push(entry);
+    else previous.set(entry.file, [entry]);
+  }
+  let nextId = state.nextId;
+  const entries = files.map(file => previous.get(file)?.pop() ?? { file, id: nextId++ });
+  setState({ files, entries, nextId });
+  return entries;
+}
+
 interface FilePreviewTileProps {
+  ref?: Ref<HTMLDivElement>;
   file: File;
-  onRemove: () => void;
+  onRemove?: () => void;
+  disabled: boolean;
+  isTouch: boolean;
   size: number;
 }
 
-function FilePreviewTile({ file, onRemove, size }: FilePreviewTileProps) {
+function FilePreviewTile({ ref, file, onRemove, disabled, isTouch, size }: FilePreviewTileProps) {
   const XIcon = useIcon("x");
+  const isPresent = useIsPresent();
 
   return (
     <motion.div
+      ref={ref}
+      inert={!isPresent}
       // `layout` animates sibling tiles into the gap when one is removed.
       // Enter: spring-fast (0.08s) — the chip category per animation-guidelines.md.
       // Exit: 0.06s linear — "exits should be slightly faster than enter",
@@ -199,9 +233,10 @@ function FilePreviewTile({ file, onRemove, size }: FilePreviewTileProps) {
       className="relative min-w-0 max-w-full shrink-0 cursor-default group/tile"
     >
       <ChatMessageAttachment file={file} thumbnailSize={size} />
-      <Tooltip content="Remove" side="top">
+      {onRemove && <Tooltip content="Remove" side="top">
         <button
           type="button"
+          disabled={disabled || !isPresent}
           onClick={(e) => {
             e.stopPropagation();
             onRemove();
@@ -211,11 +246,14 @@ function FilePreviewTile({ file, onRemove, size }: FilePreviewTileProps) {
           // of theme — the close badge needs to read as a "delete affordance"
           // over arbitrary image/PDF content, so it sits at a fixed contrast
           // instead of flipping with the surrounding surface.
-          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-inverse-background text-fg-on-inverse opacity-0 group-hover/tile:opacity-100 transition-opacity duration-fast flex items-center justify-center cursor-pointer outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-focus-ring"
+          className={cn(
+            "absolute top-1 right-1 rounded-full bg-inverse-background text-fg-on-inverse transition-opacity duration-fast flex items-center justify-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-focus-ring",
+            isTouch ? "size-6" : "size-5 opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100"
+          )}
         >
           <XIcon size={12} strokeWidth={2.5} />
         </button>
-      </Tooltip>
+      </Tooltip>}
     </motion.div>
   );
 }
@@ -397,6 +435,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
     } = textareaProps ?? {};
 
     const filesArr = useMemo(() => files ?? [], [files]);
+    const previews = useFilePreviews(filesArr);
     const supportsFiles = onFilesChange !== undefined;
 
     // Queue is active only when both the status is controlled and a change
@@ -514,7 +553,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
       // then clear the composer and keep focus.
       if (streaming && supportsQueue) {
         const item: QueuedMessage = {
-          id: crypto.randomUUID(),
+          id: createQueueId(),
           text: trimmed,
           files: filesArr,
         };
@@ -745,9 +784,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
     const addFiles = useCallback(
       (incoming: File[]) => {
         if (!onFilesChange) return;
-        // Identity key for dedup: name + size + lastModified is unique enough
-        // to catch "user dropped the same file twice" without false positives
-        // on legitimately distinct files (different bytes ⇒ different size).
+        // Preserve the picker/drop deduplication policy independently of preview keys.
         const fingerprint = (f: File) => `${f.name}-${f.size}-${f.lastModified}`;
         const existing = new Set(filesArr.map(fingerprint));
         const accepted: File[] = [];
@@ -763,14 +800,6 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
         onFilesChange(maxFiles != null ? next.slice(0, maxFiles) : next);
       },
       [onFilesChange, filesArr, matchesAccept, maxFiles]
-    );
-
-    const removeFile = useCallback(
-      (idx: number) => {
-        if (!onFilesChange) return;
-        onFilesChange(filesArr.filter((_, i) => i !== idx));
-      },
-      [onFilesChange, filesArr]
     );
 
     const openFilePicker = useCallback(
@@ -873,7 +902,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
               // bump *contrast* without ever appearing to thicken the stroke.
               "flex flex-col transition-[box-shadow,color] duration-fast",
               layout === "expanded" ? "min-h-[120px] gap-2 p-3" : "gap-1 p-2",
-              surfaceClasses("floating", "raised"),
+              "bg-surface-floating shadow-raised",
               "rounded-2xl",
               voiceEnabled && "relative",
               clickToFocus && !disabled && "cursor-text",
@@ -884,7 +913,6 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
           >
-            <SurfaceProvider role="floating">
           {supportsFiles && (
             <input
               ref={fileInputRef}
@@ -917,12 +945,16 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
                 className="overflow-hidden"
               >
                 <div className="flex flex-wrap gap-2 pb-1">
-                  <AnimatePresence initial={false} mode="popLayout">
-                    {filesArr.map((file, i) => (
+                  <AnimatePresence initial={false} mode="popLayout" propagate>
+                    {previews.map(({ file, id }) => (
                       <FilePreviewTile
-                        key={`${file.name}-${file.size}-${file.lastModified}`}
+                        key={id}
                         file={file}
-                        onRemove={() => removeFile(i)}
+                        disabled={!!disabled}
+                        isTouch={isTouch}
+                        onRemove={onFilesChange && (() => onFilesChange(
+                          previews.filter(entry => entry.id !== id).map(entry => entry.file)
+                        ))}
                         size={filePreviewSize}
                       />
                     ))}
@@ -1123,7 +1155,6 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
           <span className="sr-only" role="status" aria-live="polite">
             {liveMsg}
           </span>
-            </SurfaceProvider>
           </div>
           {footer && (
             <ContainerFooter

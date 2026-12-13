@@ -17,6 +17,31 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("ChatThread component compatibility", () => {
+  it("derives Chinese thread labels from locale, while honoring individual overrides", () => {
+    const { rerender } = render(<shared.ChatThread locale="zh-CN" composer={null} />);
+    expect(screen.getByRole("heading").textContent).toBe("今天一起完成什么？");
+    rerender(<shared.ChatThread locale="zh-Hant" composer={null} labels={{ conversation: "项目讨论" }}>
+      <shared.ChatAssistantMessage id="a" text="Answer" onRetry={() => {}} last />
+    </shared.ChatThread>);
+    expect(screen.getByRole("log", { name: "项目讨论" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "重试" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "复制消息" })).toBeTruthy();
+  });
+
+  it("does not carry a feedback announcement over to a new response", () => {
+    const view = (id: string, streaming = false) => <shared.ChatThread composer={null}>
+      <shared.ChatAssistantMessage id={id} text={id} streaming={streaming} last onFeedback={() => {}} />
+    </shared.ChatThread>;
+    const { rerender } = render(view("a"));
+    fireEvent.click(screen.getByRole("button", { name: "Good response" }));
+    expect(screen.getByText("Feedback updated")).toBeTruthy();
+    rerender(view("b"));
+    expect(screen.queryByText("Feedback updated") === null).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Bad response" }));
+    rerender(view("b", true));
+    expect(screen.queryByText("Feedback updated") === null).toBe(true);
+  });
+
   it("preserves every shared export and the original demo-only helpers", () => {
     for (const name of ["ChatThread", "ChatAction", "ChatAssistantMessage", "ChatAttachments", "ChatBranchSwitch", "ChatCheckpoint", "ChatCopy", "ChatDivider", "ChatEditor", "ChatUserMessage", "ChatMarkdown", "chatThreadEnLabels", "chatThreadZhLabels", "splitThreadHistory"] as const) {
       expect(legacy[name]).toBe(shared[name]);

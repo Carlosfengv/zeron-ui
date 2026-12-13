@@ -364,7 +364,16 @@ export function ChatAssistantMessage({
   ...props
 }: ChatAssistantMessageProps) {
   const { ref, dimmed, context } = useMessageEntry(id, "assistant", text);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    if (notice.id !== id || streaming) {
+      setNotice(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setNotice(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [notice, id, streaming]);
   const Retry = useIcon("rotate-ccw");
   const disabled = context.busy || context.pending;
   return (
@@ -415,7 +424,7 @@ export function ChatAssistantMessage({
                       disabled={disabled}
                       onClick={() => {
                         onFeedback(feedback === rating ? null : rating);
-                        setNotice(context.labels.rated);
+                        setNotice({ id });
                       }}
                     >
                       <HugeiconsIcon
@@ -450,7 +459,7 @@ export function ChatAssistantMessage({
         )}
       </ChatMessage>
       <span role="status" className="sr-only">
-        {notice}
+        {!streaming && notice?.id === id && context.labels.rated}
       </span>
     </article>
   );

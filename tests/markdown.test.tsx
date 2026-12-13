@@ -15,6 +15,65 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("shared chat Markdown", () => {
+  it.each([["Reply with **emphasis**", "p"], ["- A\n- Another", "li"], ["> Quote", "p"]])(
+    "puts a steady cursor at the inline end of %s without changing the text",
+    (text, parent) => {
+      const { container, rerender } = render(<Markdown text={text} streaming />);
+      const cursor = container.querySelector('[data-slot="markdown-cursor"]');
+      expect(cursor?.parentElement?.localName).toBe(parent);
+      expect(cursor?.nextSibling).toBeNull();
+      expect(cursor?.getAttribute("aria-hidden")).toBe("true");
+      expect(screen.getByRole("status", { name: "Streaming response" })).toBeTruthy();
+      expect(container.querySelector(".animate-pulse")).toBeNull();
+      const contents = container.textContent;
+      rerender(<Markdown text={text} />);
+      expect(container.textContent).toBe(contents);
+      expect(container.querySelector('[data-slot="markdown-cursor"]')).toBeNull();
+    },
+  );
+
+  it("does not inject the streaming cursor into an unfinished code block", () => {
+    const { container } = render(<Markdown text="~~~ts&#10;const n = 42" streaming codeVariant="plain" />);
+    expect(container.querySelector("pre code")?.textContent).toBe("const n = 42\n");
+    expect(container.querySelector("pre [data-slot=markdown-cursor]")).toBeNull();
+    expect(container.querySelector("[data-slot=markdown-cursor]")).toBeTruthy();
+  });
+
+  it.each(["default", "messages", "components"])("keeps the mounted fence across streaming updates with %s props", mode => {
+    const source = ["~~~ts", "const value = 1", "~~~", ""].join("\n");
+    const view = (tail: string, copy: string) => <Markdown text={source + tail} streaming
+      codeMessages={mode === "messages" ? { copy } : undefined}
+      components={mode === "components" ? { p: "p" } : undefined} />;
+    const { rerender } = render(view("A", "Copy"));
+    const fence = screen.getByTestId("code-block");
+    fence.scrollLeft = 48;
+    rerender(view("A longer reply", "Copy"));
+    expect(screen.getByTestId("code-block") === fence).toBe(true);
+    rerender(view("A longer reply.", "复制"));
+    expect(screen.getByTestId("code-block") === fence).toBe(true);
+    expect(fence.scrollLeft).toBe(48);
+    if (mode === "messages") expect(fence.getAttribute("aria-label")).toBe("复制");
+  });
+
+  it("retains link focus when the caller supplies fresh toolbar messages", () => {
+    const view = (tail: string) => <Markdown text={`See [docs](/docs)${tail}`} codeMessages={{ copy: "Copy" }} />;
+    const { rerender } = render(view(""));
+    const link = screen.getByRole("link", { name: "docs" });
+    link.focus();
+    rerender(view(" now"));
+    expect(document.activeElement === link).toBe(true);
+    expect(link.getAttribute("target")).toBeNull();
+  });
+
+  it("keeps custom pre renderers and plain fences independent of toolbar messages", () => {
+    const source = "~~~ts\nconst n = 42\n~~~";
+    const { rerender } = render(<Markdown text={source} components={{ pre: () => <span>custom</span> }} />);
+    expect(screen.getByText("custom")).toBeTruthy();
+    rerender(<Markdown text={source} codeVariant="plain" codeMessages={{ copy: "Copy" }} />);
+    expect(screen.queryByTestId("code-block")).toBeNull();
+    expect(screen.getByText("const n = 42").closest("pre")).toBeTruthy();
+  });
+
   it("preserves numbered starts, nested lists and read-only GFM tasks", () => {
     const text = ["4. Fourth", "5. Fifth", "   - Nested", "", "- [x] Complete", "- [ ] Pending"].join("\n");
     const { container } = render(<Markdown text={text} codeVariant="plain" />);

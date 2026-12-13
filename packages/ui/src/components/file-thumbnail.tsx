@@ -4,36 +4,70 @@ import { useEffect, useState } from "react";
 import { cn } from "#system/utils";
 
 // ─── Lazy pdfjs loader ────────────────────────────────────────────────────
-// Imports pdfjs-dist on first PDF, caches the module, and points the worker
-// at the matching CDN build. Consumers don't need bundler-side worker config.
+// Keep the host's PDF.js configuration. Bundle a matching local worker for
+// consumers without their own worker URL. The legacy build also supports
+// browsers without the Map helpers used by the current PDF.js renderer.
 type PdfjsModule = typeof import("pdfjs-dist");
+const needsLegacyRenderer = !("getOrInsertComputed" in Map.prototype) || !("getOrInsertComputed" in WeakMap.prototype);
 let pdfjsPromise: Promise<PdfjsModule> | null = null;
 
 async function loadPdfjs(): Promise<PdfjsModule> {
   if (!pdfjsPromise) {
     pdfjsPromise = import("pdfjs-dist").then((mod) => {
-      if (!mod.GlobalWorkerOptions.workerSrc) {
-        mod.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${mod.version}/build/pdf.worker.min.mjs`;
+      if (!mod.GlobalWorkerOptions.workerPort && !mod.GlobalWorkerOptions.workerSrc) {
+        mod.GlobalWorkerOptions.workerSrc = new URL(
+          "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+          import.meta.url,
+        ).href;
       }
       return mod;
+    }).catch((error) => {
+      pdfjsPromise = null;
+      throw error;
     });
   }
   return pdfjsPromise;
 }
 
-async function renderPdfFirstPage(file: File, targetWidth: number): Promise<string> {
-  const pdfjs = await loadPdfjs();
+async function renderPdfFirstPage(file: File, targetWidth: number, signal?: AbortSignal): Promise<string> {
+  const host = await loadPdfjs();
+  signal?.throwIfAborted();
+  const pdfjs = needsLegacyRenderer ? await import("pdfjs-dist/legacy/build/pdf.mjs") : host;
+  signal?.throwIfAborted();
   const buffer = await file.arrayBuffer();
-  const pdf = await pdfjs.getDocument({ data: buffer }).promise;
-  const page = await pdf.getPage(1);
-  const baseViewport = page.getViewport({ scale: 1 });
-  const scale = (targetWidth * 2) / baseViewport.width; // 2× for retina
-  const viewport = page.getViewport({ scale });
-  const canvas = document.createElement("canvas");
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  await page.render({ canvas, viewport }).promise;
-  return canvas.toDataURL("image/png");
+  signal?.throwIfAborted();
+  // Passing the host's shared worker explicitly keeps ownership out of the loading task.
+  const { workerPort: port, workerSrc } = host.GlobalWorkerOptions;
+  if (!port && pdfjs !== host) pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+  const worker = port ? pdfjs.PDFWorker.create({ port }) : undefined;
+  const task = pdfjs.getDocument({ data: buffer, worker });
+  let renderTask: { cancel(): void } | undefined;
+  let released: Promise<void> | undefined;
+  const release = () => (released ??= task.destroy());
+  const abort = () => {
+    renderTask?.cancel();
+    void release().catch(() => {});
+  };
+  signal?.addEventListener("abort", abort, { once: true });
+  try {
+    const pdf = await task.promise;
+    signal?.throwIfAborted();
+    const page = await pdf.getPage(1);
+    signal?.throwIfAborted();
+    const scale = (targetWidth * 2) / page.getViewport({ scale: 1 }).width;
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const rendering = page.render({ canvas, viewport });
+    renderTask = rendering;
+    await rendering.promise;
+    signal?.throwIfAborted();
+    return canvas.toDataURL("image/png");
+  } finally {
+    signal?.removeEventListener("abort", abort);
+    await release();
+  }
 }
 
 // ─── File thumbnail ───────────────────────────────────────────────────────
@@ -55,56 +89,31 @@ function FileThumbnail({ file, size, bordered = true, className }: FileThumbnail
   const isImage = file.type.startsWith("image/");
   const isPdf = file.type === "application/pdf";
 
-  // Create blob URL inside an effect (NOT useMemo) so the cleanup-revoke
-  // and the URL-creation stay in sync. In React 18 StrictMode dev, a
-  // useMemo-created URL gets revoked by the simulated effect-cleanup but
-  // useMemo doesn't re-run on the simulated re-mount (no re-render happens),
-  // leaving the DOM with a stale, revoked `blob:` URL — broken image.
-  // Putting both in the same effect means the simulated re-mount creates a
-  // fresh URL and updates state. The one-frame "before URL" state is
-  // covered by the muted surface (no fallback icon shown for images), so the
-  // transition is visually clean.
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ file: File; size: number; url: string | null }>();
   useEffect(() => {
-    if (!isImage) {
-      // Clear stale state if the `file` prop swaps type on the same mount —
-      // otherwise a revoked blob URL would keep winning over the new preview.
-      setImageUrl(null);
-      return;
+    if (isImage) {
+      const url = URL.createObjectURL(file);
+      setPreview({ file, size, url });
+      return () => URL.revokeObjectURL(url);
     }
-    const url = URL.createObjectURL(file);
-    setImageUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [isImage, file]);
-
-  // PDFs need async rendering — loading flash is unavoidable for the first
-  // ~100–300ms while pdfjs loads. Falls back to the generic icon on error
-  // (corrupt/password-protected file, CDN worker blocked).
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [pdfError, setPdfError] = useState(false);
-  useEffect(() => {
-    setPdfError(false);
     if (!isPdf) {
-      setPdfUrl(null);
+      setPreview(undefined);
       return;
     }
-    let cancelled = false;
-    renderPdfFirstPage(file, size)
-      .then((url) => {
-        if (!cancelled) setPdfUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) setPdfError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [file, isPdf, size]);
 
-  const previewUrl = imageUrl ?? pdfUrl;
-  // Spinner only while a preview is genuinely pending; anything that can't
-  // produce one (failed PDF, unsupported type) gets the generic icon instead.
-  const isPending = (isImage && !imageUrl) || (isPdf && !pdfUrl && !pdfError);
+    const controller = new AbortController();
+    renderPdfFirstPage(file, size, controller.signal)
+      .catch(() => null)
+      .then((url) => {
+        if (!controller.signal.aborted) setPreview({ file, size, url });
+      });
+    return () => controller.abort();
+  }, [file, size, isImage, isPdf]);
+
+  // File names are not unique. Hide stale results even before the next effect runs.
+  const current = preview?.file === file && preview.size === size ? preview : undefined;
+  const previewUrl = current?.url;
+  const isPending = (isImage || isPdf) && !current;
 
   return (
     <div
@@ -120,7 +129,9 @@ function FileThumbnail({ file, size, bordered = true, className }: FileThumbnail
       {previewUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          key={previewUrl}
           src={previewUrl}
+          onError={() => setPreview((previous) => previous === current ? { file, size, url: null } : previous)}
           alt={file.name}
           className="absolute inset-0 w-full h-full object-cover"
         />
@@ -132,7 +143,7 @@ function FileThumbnail({ file, size, bordered = true, className }: FileThumbnail
         // `animate-spin` rotation reads as a moving arc.
         <div className="absolute inset-0 flex items-center justify-center">
           <div
-            className="w-6 h-6 rounded-full border-2 border-border border-t-fg-muted animate-spin"
+            className="w-6 h-6 rounded-full border-2 border-border border-t-fg-muted animate-spin motion-reduce:animate-none"
             aria-label="Loading preview"
             role="status"
           />

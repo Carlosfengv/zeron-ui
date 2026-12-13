@@ -14,7 +14,7 @@
     "apiOlder": "显示历史加载入口。onLoadOlder 中等待加载完成，或通过 loadingOlder 保持加载状态直到历史消息提交。加载期间禁用会改变历史的消息操作并暂缓撤销；恢复或撤销期间禁用加载入口。失败时保留历史并允许重试。",
     "apiRestore": "接收检查点 ID 和是否恢复代码。宿主提交成功后再完成回调，失败时抛出错误，可返回 undo 回调。真实文件恢复需要宿主接入。",
     "apiFocus": "与 InputMessage.textareaRef 传入同一个引用。恢复成功后聚焦编辑器，并将光标放到末尾。",
-    "apiLabels": "通过 labels 本地化操作和播报，数量文案使用函数。locale 用于时间格式化；导出英文与中文文案。",
+    "apiLabels": "locale 用于格式化时间，中文语言环境默认显示中文，其他语言环境默认显示英文。labels 可覆盖操作、播报和数量文案。",
     "messagesBody": "ChatUserMessage 接收 id、text、files（id、name、type?、size?、url?）、attachments、time、pin、branch、checkpoint 和 onEdit。pin 将新发送的轮次定位到顶部。ChatAssistantMessage 接收 id、children、用于复制的 text、streaming、last、meta、branch、feedback、onFeedback、onRetry、error 和 stopped。生成期间隐藏操作，last 保持操作可见。branch 为 ( index, count, onChange )，index 从零开始。ChatMarkdown 渲染安全的 GFM 与 Zeron 代码块，也可通过 children 放入自定义思考过程、工具结果和富内容。model、modelLogo 和 provider 描述该回复实际使用的模型身份，由 ChatMessageAuthor 在正文上方显示模型 Logo、medium 字重的名称和灰色 provider，生成期间也保持可见。metrics 接收 ttftMs、inputTokens、outputTokens、durationMs，底部指标不在 TTFT 前重复模型名；时间使用毫秒，token 数为非负整数，缺失或无效值省略。meta 可添加自定义页脚信息。宿主保存每次回复的模型与 provider，切换选择器时保留旧回复身份。本地文件与历史附件均将图片预览、文件名放在同一边框内。",
     "history": "历史、版本与滚动",
     "historyBody": "回复增长时跟随滚动；用户离开最新位置后暂停，点击“回到最新内容”恢复。加载更早历史时保留可见消息及其偏移。桌面侧轨复用 MessageNavigation，以紧凑短线表示用户轮次与当前位置，左侧预览问题和后续回复首段；点击跳转并聚焦对应消息。Tab 只进入侧轨一次，方向键、Home、End 移动焦点，Enter、空格选择，Escape 关闭预览。较长导航仅滚动自身，窄屏隐藏侧轨并保留主会话滚动区。版本历史及对应的后续对话由宿主保存，版本箭头只请求切换，不覆盖数据。splitThreadHistory(messages, messageId) 返回 kept 和 removed，removed 包含选中的用户消息；找不到 ID 时保留全部历史。本地演示为各版本分别保留后续对话。",

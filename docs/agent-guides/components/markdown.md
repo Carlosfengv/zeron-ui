@@ -42,7 +42,7 @@ export function Example() {
 - codeMessages 转交 CodeBlock 的工具栏文案；footnoteLabel 与 footnoteBackLabel 分别本地化脚注标题与返回链接。围栏代码的元信息支持 filename="path/to/file.ts" 或 title="path/to/file.ts"，仅用于 CodeBlock 文件名展示。
 - 围栏的语言标记透传为 CodeBlock 的 file.lang，不由展示文件名覆盖；完整保留 c++、c# 等别名。没有语言标记时继续由文件名推断，没有展示文件名时使用 snippet.txt。
 - 不启用原始 HTML，链接沿用 react-markdown 的默认协议过滤。components 接受公开 MarkdownComponents 类型覆盖指定元素；自定义渲染器负责自己的安全。
-- streamingLabel 默认英文，需要根据当前语言覆盖。状态指示遵循减少动态效果偏好。
+- streamingLabel 默认英文，需要根据当前语言覆盖。流式光标停留在最后一段文字或列表项末尾，不闪烁，也不参与代码复制。更新 codeMessages 时会保留已渲染代码块的工具栏状态。自定义 components 时应复用相同的组件函数，以免丢失焦点和内部状态。
 - className 与原生 div 属性只用于布局和无障碍命名，避免覆盖内部语义颜色。
 
 
