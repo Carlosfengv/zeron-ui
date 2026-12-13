@@ -158,6 +158,8 @@ describe("InfiniteLogTable", () => {
     expect(openedControl?.getAttribute("data-size")).toBe("md");
     expect(openedControl?.classList.contains("h-control-md")).toBe(true);
     expect(openedControl?.classList.contains("min-w-0")).toBe(true);
+    expect(openedControl?.classList.contains("border-input")).toBe(true);
+    expect(openedControl?.classList.contains("hover:border-input-hover")).toBe(true);
     const toolbar = openedInput.closest("header");
     expect(toolbar?.classList.contains("flex-nowrap")).toBe(true);
     expect(screen.getByRole("button", { name: "Refresh" }).parentElement?.classList.contains("shrink-0")).toBe(true);

@@ -67,9 +67,7 @@ describe("AI Gateway Session List 01 contract", () => {
     expect(source).toContain(
       'className="flex min-h-control-md min-w-0 flex-wrap items-center justify-between gap-2"',
     );
-    expect(source).toContain(
-      'className="w-full max-w-md border-border hover:border-border"',
-    );
+    expect(source).toMatch(/<InputGroup\s+className="w-full max-w-md"\s+size="md"/);
     expect(source.match(/<DataTableFacetedFilter/g)).toHaveLength(3);
     expect(source).toContain("<AiGatewayWorkspaceSidebar");
     expect(source).toContain('resolveAiGatewaySidebarConfig(sidebarProp, "sessions")');

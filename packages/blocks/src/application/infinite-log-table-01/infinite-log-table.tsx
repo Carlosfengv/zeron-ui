@@ -514,7 +514,7 @@ export function InfiniteLogTable<TRecord extends InfiniteLogBaseRecord = Infinit
             </InputGroup>
           ) : (
             <FilterQueryInput
-              className="min-w-0 border-border hover:border-border"
+              className="min-w-0"
               commitMode="submit"
               fields={queryFields}
               filters={queryClauses}

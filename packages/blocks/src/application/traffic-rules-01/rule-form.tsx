@@ -324,14 +324,15 @@ export function AddConditionPanel({
   return (
     <div className="rounded-xl border border-info-border bg-surface-floating p-3 shadow-floating">
       <div className="flex items-center gap-2">
-        <label className="flex h-control-lg min-w-0 flex-1 items-center gap-2 rounded-lg border border-border px-2.5 focus-within:border-focus-ring focus-within:ring-1 focus-within:ring-focus-ring">
-          <Search className="size-4 shrink-0 text-fg-subtle" />
+        <label className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
           <span className="sr-only">搜索条件</span>
-          <input
+          <Input
             autoFocus
-            className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-fg-subtle"
+            className="pl-9"
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索条件，例如请求头、模型或 CIDR"
+            size="lg"
             value={query}
           />
         </label>

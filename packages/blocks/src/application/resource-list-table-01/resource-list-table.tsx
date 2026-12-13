@@ -1144,7 +1144,7 @@ export function ResourceListTable({
             <>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
                 <InputGroup
-                  className="w-full max-w-md border-border hover:border-border"
+                  className="w-full max-w-md"
                   size="md"
                 >
                   <InputGroupAddon className="pr-2">

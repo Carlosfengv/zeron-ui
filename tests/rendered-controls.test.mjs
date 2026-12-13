@@ -572,6 +572,10 @@ it("matches form borders at rest and on hover across themes and contrast prefere
         await control.hover();
         expect(await border(control)).toBe(hovered);
       }
+      const zoom = page.getByRole("combobox", { name: "Zoom" });
+      expect(await border(zoom)).toBe("rgba(0, 0, 0, 0)");
+      await zoom.hover();
+      expect(await border(zoom)).toBe("rgba(0, 0, 0, 0)");
       const error = colorScheme === "dark" ? "rgb(252, 165, 165)" : "rgb(185, 28, 28)";
       for (const control of invalidControls) {
         expect(await border(control)).toBe(error);

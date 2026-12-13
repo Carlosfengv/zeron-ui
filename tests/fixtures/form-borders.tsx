@@ -5,6 +5,7 @@ import { Input } from "@zeron/ui/input";
 import { InputGroup, InputGroupInput } from "@zeron/ui/input-group";
 import { RadioGroup, RadioGroupItem } from "@zeron/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@zeron/ui/select";
+import { WorkflowZoomSelect } from "../../packages/blocks/src/application/traffic-rules-01/workflow-zoom-select";
 
 createRoot(document.getElementById("root")!).render(
   <form className="flex flex-col items-start gap-3 bg-surface-floating p-4">
@@ -20,6 +21,7 @@ createRoot(document.getElementById("root")!).render(
       <SelectTrigger aria-label="Width" variant="inspector" />
       <SelectContent><SelectItem value="auto">Auto</SelectItem></SelectContent>
     </Select>
+    <WorkflowZoomSelect ariaLabel="Zoom" value={100} onChange={() => {}} />
     <Checkbox aria-label="Notify me" />
     <Checkbox aria-label="Accept terms" aria-invalid />
     <CheckboxGroup checkedIndices={new Set()}>
