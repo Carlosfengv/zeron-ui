@@ -248,7 +248,13 @@ it("closes only the active overlay and returns focus through nested triggers", a
     await button("Open outer").click();
     const outer = page.getByRole("dialog", { name: "Outer", exact: true });
     await outer.waitFor();
-    expect(await outer.evaluate(node => node.getBoundingClientRect().right)).toBe(1280);
+    // The stable scrollbar gutter occupies layout space on some platforms.
+    // The drawer must stay flush with the full-screen backdrop at both widths.
+    const backdrop = page.locator('[data-slot="dialog-backdrop"]');
+    const rightEdge = locator => locator.evaluate(node => node.getBoundingClientRect().right);
+    expect(await rightEdge(outer)).toBe(await rightEdge(backdrop));
+    await page.setViewportSize({ width: 1024, height: 720 });
+    expect(await rightEdge(outer)).toBe(await rightEdge(backdrop));
     for (const [trigger, label] of [["Popover trigger", "Popover body"], ["Inner trigger", "Inner title"]]) {
       await button(trigger).click();
       await page.getByText(label, { exact: true }).waitFor();
