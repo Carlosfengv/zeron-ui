@@ -380,18 +380,27 @@ describe("semantic token generation", () => {
     }
   });
 
-  it("keeps dark control boundaries and selection indicators distinguishable", () => {
-    expect(tokenByName(boundaryColorTokens, "input")).toMatchObject({
-      light: "rgb(52 57 71 / 0.16)",
-    });
-    expect(tokenByName(boundaryColorTokens, "input-hover")).toMatchObject({
-      light: "rgb(52 57 71 / 0.28)",
-    });
-    for (const name of ["input", "input-hover", "selection-indicator"]) {
-      const { dark } = tokenByName(boundaryColorTokens, name);
+  it("separates form borders from dividers and increases contrast on hover", () => {
+    const border = tokenByName(boundaryColorTokens, "border");
+    const input = tokenByName(boundaryColorTokens, "input");
+    const hover = tokenByName(boundaryColorTokens, "input-hover");
+    for (const mode of ["light", "dark"]) {
+      expect(parseCssColor(input[mode]).a).toBe(0.16);
+      expect(parseCssColor(hover[mode]).a).toBe(0.28);
       for (const surface of surfaceTokens) {
-        expect(contrastRatio(dark, surface.dark), `${name} on ${surface.name}`).toBeGreaterThanOrEqual(3);
+        const againstSurface = (color) => contrastRatio(color[mode], surface[mode]);
+        expect(againstSurface(input)).toBeGreaterThan(againstSurface(border));
+        expect(againstSurface(hover)).toBeGreaterThan(againstSurface(input));
+        expect(againstSurface(input.moreContrast)).toBeGreaterThanOrEqual(3);
+        expect(againstSurface(hover.moreContrast)).toBeGreaterThan(againstSurface(input.moreContrast));
       }
+    }
+  });
+
+  it("keeps dark selection indicators distinguishable on every surface", () => {
+    const { dark } = tokenByName(boundaryColorTokens, "selection-indicator");
+    for (const surface of surfaceTokens) {
+      expect(contrastRatio(dark, surface.dark), surface.name).toBeGreaterThanOrEqual(3);
     }
   });
 
