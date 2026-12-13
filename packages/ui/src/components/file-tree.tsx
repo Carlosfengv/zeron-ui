@@ -2,6 +2,7 @@
 
 import { forwardRef, useMemo, type ForwardedRef } from "react";
 import { Tree } from "#components/tree/tree";
+import { defaultTreeMessages } from "./tree/tree-types";
 import type { TreeAccessibleName, TreeBaseProps, TreeChangeDetails, TreeNode, TreeProps } from "./tree/tree-types";
 import { useIcon } from "#system/icon-context";
 
@@ -81,12 +82,12 @@ function normalizedExtension(item: Extract<FileNode, { type: "file" }>) {
 }
 
 function fileIconKind(item: Extract<FileNode, { type: "file" }>) {
-  const mime = item.mimeType?.toLocaleLowerCase();
+  const mime = item.mimeType?.split(";", 1)[0].trim().toLowerCase();
   if (mime?.startsWith("image/")) return "image";
   if (mime?.startsWith("video/")) return "video";
   if (mime?.startsWith("audio/")) return "audio";
-  if (mime === "application/pdf" || mime?.startsWith("text/")) return "text";
   if (mime?.includes("spreadsheet") || mime === "text/csv") return "spreadsheet";
+  if (mime === "application/pdf" || mime?.startsWith("text/")) return "text";
   if (mime?.includes("zip") || mime?.includes("compressed") || mime?.includes("archive")) return "archive";
   const extension = normalizedExtension(item);
   if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(extension ?? "")) return "image";
@@ -98,10 +99,13 @@ function fileIconKind(item: Extract<FileNode, { type: "file" }>) {
   return "file";
 }
 
+const defaultSelectableTypes = ["file"] as const;
+
 function normalizeNodes(
   items: readonly FileNode[],
   selectableTypes: readonly FileNode["type"][],
   allowedExtensions: ReadonlySet<string> | null,
+  fileTypeNotAllowed: string,
 ): readonly TreeNode<FileNode>[] {
   return items.map((item) => {
     const allowed = item.type !== "file" || !allowedExtensions || allowedExtensions.has(normalizedExtension(item) ?? "");
@@ -110,18 +114,18 @@ function normalizeNodes(
       label: item.label,
       keywords: item.keywords,
       disabled: item.disabled || !allowed,
-      disabledReason: item.disabledReason ?? (!allowed ? "This file type cannot be selected" : undefined),
+      disabledReason: item.disabledReason ?? (!allowed ? fileTypeNotAllowed : undefined),
       selectable: item.selectable !== false && selectableTypes.includes(item.type) && allowed,
       data: item,
       children: item.type === "folder" && item.children
-        ? normalizeNodes(item.children, selectableTypes, allowedExtensions)
+        ? normalizeNodes(item.children, selectableTypes, allowedExtensions, fileTypeNotAllowed)
         : undefined,
     };
   });
 }
 
 function FileTreeInner(
-  { items, selectableTypes = ["file"], allowedExtensions, selectionMode, selectionIndicator, checkStrategy, ...props }: FileTreeProps,
+  { items, selectableTypes = defaultSelectableTypes, allowedExtensions, selectionMode, selectionIndicator, checkStrategy, ...props }: FileTreeProps,
   ref: ForwardedRef<HTMLDivElement>,
 ) {
   const Folder = useIcon("folder");
@@ -136,9 +140,10 @@ function FileTreeInner(
     () => allowedExtensions ? new Set(allowedExtensions.map((extension) => extension.replace(/^\./, "").toLocaleLowerCase())) : null,
     [allowedExtensions],
   );
+  const fileTypeNotAllowed = props.messages?.fileTypeNotAllowed ?? defaultTreeMessages.fileTypeNotAllowed;
   const normalized = useMemo(
-    () => normalizeNodes(items, selectableTypes, normalizedAllowedExtensions),
-    [items, normalizedAllowedExtensions, selectableTypes],
+    () => normalizeNodes(items, selectableTypes, normalizedAllowedExtensions, fileTypeNotAllowed),
+    [items, normalizedAllowedExtensions, selectableTypes, fileTypeNotAllowed],
   );
   const isInvalidCascade = checkStrategy === "cascade" && selectableTypes.some((type) => type !== "file");
   if (isInvalidCascade) {
