@@ -77,8 +77,15 @@ test("collection galleries fit the mobile viewport and keep all navigation reach
     }))).toEqual({ horizontalOverflow: false, verticalOverflow: false });
     const sidebar = page.locator("[data-slot=page-sidebar]").first();
     const scrollContainer = sidebar.locator("..");
+    const topNav = scrollContainer.getByRole("link", { name: "TopNav App Shell", exact: true });
+    if (collection === "pages") {
+      await expect(topNav).toHaveAttribute("href", "/docs/pages/top-nav-app-shell-01");
+    } else {
+      await expect(topNav).toHaveCount(0);
+    }
     await scrollContainer.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-    await expect(page.getByRole("link", { name: collection === "pages" ? "ZLR Protection Groups" : "TopNav App Shell", exact: true })).toBeInViewport();
+    const lastCard = scrollContainer.locator(`a[href^="/docs/${collection}/"]`).last();
+    await expect(lastCard).toBeInViewport();
   }
 });
 
