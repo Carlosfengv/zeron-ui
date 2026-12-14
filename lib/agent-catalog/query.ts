@@ -26,6 +26,10 @@ function summary(item: CatalogItem, locale: "zh-CN" | "en", framework?: "react" 
   const titleLocale = item.title[locale] ? locale : "en";
   const summaryLocale = item.summary[locale] ? locale : "en";
   return { id: item.id, registryName: item.registryName, title: item.title[titleLocale]!, summary: item.summary[summaryLocale]!,
+    ...(item.pageArchetype && { pageArchetype: item.pageArchetype }),
+    ...(item.pagePattern && { pagePattern: item.pagePattern }),
+    ...(item.layoutStarterId && { layoutStarterId: item.layoutStarterId }),
+    ...(item.shell && { shell: item.shell }),
     titleLocale, summaryLocale, kind: item.kind, collection: item.collection, framework: item.framework,
     compatibility: compatibility(item, framework), installable: item.installable, coverage: item.coverage,
     docs: item.docs, markdown: item.markdown, detailUrl: item.detailUrl, matchedBy };

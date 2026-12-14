@@ -4,6 +4,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildAgentCatalog } from "../scripts/build-agent-catalog.mjs";
 import { readOwnedFile } from "../scripts/agent-utils.mjs";
+import { renderLayoutStarters } from "../scripts/generate-skill-layouts.mjs";
+import { layoutStarters } from "../docs/catalog/layout-starters";
 
 describe("catalog generation from actual maintained inputs", () => {
   it("reproduces identical versions and validates committed context without writing outputs", async () => {
@@ -23,7 +25,11 @@ describe("catalog generation from actual maintained inputs", () => {
     for (const [name, relative] of [["zeron-page-builder", "agents/openai.yaml"], ["swap-to-zeronui", "assets/migration-plan.schema.json"], ["swap-to-zeronui", "scripts/verify-evidence.mjs"]]) {
       expect(first.runtime.skills[name][relative]).toBe(await readFile(`.agents/skills/${name}/${relative}`, "utf8"));
     }
-    for (const reference of ["references/task-context.md", "references/consumer-verification.md", "scripts/check-rendered-controls.mjs"]) {
+    const starters = first.runtime.skills["zeron-page-builder"]["references/layout-starters.md"];
+    expect(starters).toBe(renderLayoutStarters(layoutStarters));
+    const ids = [...new Set(first.runtime.catalog.items.map(item => item.layoutStarterId).filter(Boolean))].sort();
+    expect(ids).toEqual(layoutStarters.map(item => item.id).sort());
+    for (const reference of ["references/task-context.md", "references/shell-context.md", "references/page-patterns.md", "references/page-templates.md", "references/layout-starters.md", "references/layout-acceptance.md", "references/consumer-verification.md", "scripts/check-rendered-controls.mjs", "scripts/check-layout-states.mjs"]) {
       const body = await readFile(`.agents/skills/zeron-page-builder/${reference}`, "utf8");
       expect(first.runtime.skills["zeron-page-builder"][reference]).toBe(body);
       expect(await readFile(`public/ai/releases/${first.runtime.catalog.catalogVersion}/skills/zeron-page-builder/${reference}`, "utf8")).toBe(body);

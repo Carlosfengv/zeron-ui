@@ -2,6 +2,8 @@ import { blockCatalog, type BlockCapability } from "@zeron/blocks/catalog";
 import { artifactCollectionFor, type ArtifactCollection } from "./artifact-collections";
 import { registryNameForBlockSlug } from "./registry-name-for-block-slug";
 
+import type { PageShellType } from "./layout-starters";
+
 export const artifactKinds = ["block", "page", "flow", "prototype", "layout"] as const;
 export type ArtifactKind = (typeof artifactKinds)[number];
 
@@ -12,6 +14,16 @@ export const artifactProductLabels: Record<"en" | "zh", Record<ArtifactProduct, 
   en: { zenfuse: "Zenfuse", zaiops: "ZAIops", zlr: "ZLR", zentrix: "Zentrix", shared: "Shared" },
   zh: { zenfuse: "Zenfuse", zaiops: "ZAIops", zlr: "ZLR", zentrix: "Zentrix", shared: "通用" },
 };
+
+export const pageArchetypes = [
+  "layout-starters",
+  "dashboards",
+  "lists-catalogs",
+  "details",
+  "workspaces-canvas",
+  "settings-auth",
+] as const;
+export type PageArchetype = (typeof pageArchetypes)[number];
 
 export const artifactReadiness = ["copy-ready", "adapter-required", "demo-only"] as const;
 export type ArtifactReadiness = (typeof artifactReadiness)[number];
@@ -28,6 +40,10 @@ export interface ArtifactEntry {
   kind: ArtifactKind;
   collection: ArtifactCollection;
   product: ArtifactProduct;
+  pageArchetype?: PageArchetype;
+  shell?: PageShellType;
+  layoutStarterId?: string;
+  pagePattern?: "resource-list" | "resource-detail" | "catalog" | "catalog-detail" | "settings" | "auth";
   domains: string[];
   patterns: string[];
   searchTerms: string[];
@@ -93,21 +109,25 @@ const artifactCatalogEntries: ReadonlyArray<Omit<ArtifactEntry, "installation" |
   { slug: "user-account-01", title: "User Account", description: "Controlled appearance, language, settings, notifications and sign-out entry points.", kind: "block", product: "shared", domains: ["account"], patterns: ["menu", "dialog"], searchTerms: ["User Account", "用户账号", "账号", "通知"], readiness: "adapter-required", dataMode: "controlled", devices: ["desktop", "responsive", "mobile"], featured: true },
   {
     slug: "login-01",
+    pageArchetype: "settings-auth", shell: "standalone", layoutStarterId: "centered-auth-flow", pagePattern: "auth",
     title: "Login", description: "A responsive authentication page with credential and provider sign-in paths.",
     kind: "flow", product: "shared", domains: ["authentication", "account"], patterns: ["login", "form", "oauth"], searchTerms: ["login", "sign in", "authentication", "登录", "认证"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
   {
     slug: "signup-01",
+    pageArchetype: "settings-auth", shell: "standalone", layoutStarterId: "centered-auth-flow", pagePattern: "auth",
     title: "Signup", description: "A responsive account creation page with email and provider signup paths.",
     kind: "flow", product: "shared", domains: ["authentication", "account"], patterns: ["signup", "form", "oauth"], searchTerms: ["signup", "register", "create account", "注册", "认证"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
   {
     slug: "ai-gateway-overview-01",
+    pageArchetype: "dashboards", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "AI Gateway Overview", description: "A complete AI gateway workspace with responsive navigation and analytics for traffic, spend, tokens, latency, reliability and provider usage.",
     kind: "page", product: "zenfuse", domains: ["ai gateway", "analytics", "observability"], patterns: ["sidebar", "dashboard", "metrics", "charts", "histogram"], searchTerms: ["gateway", "sidebar", "navigation", "requests", "cost", "tokens", "latency", "provider", "AI 网关", "侧边栏", "费用", "延迟"], readiness: "copy-ready", dataMode: "api-ready", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
   {
     slug: "ai-gateway-session-list-01",
+    pageArchetype: "lists-catalogs", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "AI Gateway Session List", description: "A filterable session workspace with shared AI gateway navigation, outcomes, models, tokens, cost, and recent activity.",
     kind: "page", product: "zentrix", domains: ["ai gateway", "observability"], patterns: ["sidebar", "data table", "filter", "pagination"], searchTerms: ["gateway", "sidebar", "session", "trace", "tokens", "cost", "网关", "侧边栏", "会话", "筛选"], readiness: "adapter-required", dataMode: "controlled", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
@@ -118,11 +138,13 @@ const artifactCatalogEntries: ReadonlyArray<Omit<ArtifactEntry, "installation" |
   },
   {
     slug: "agent-trace-01",
+    pageArchetype: "workspaces-canvas", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "Agent Trace", description: "A turn-aware agent execution trace with local JSON upload and raw-record inspection.",
     kind: "page", product: "zenfuse", domains: ["ai agent", "observability"], patterns: ["trace", "timeline", "debugging"], searchTerms: ["agent", "trace", "tool call", "message", "轨迹", "调用链", "消息"], readiness: "copy-ready", dataMode: "controlled", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "agent-session-detail-01",
+    pageArchetype: "details", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "Agent Session Detail", description: "A session detail workspace with agent navigation, switchable sessions and an embedded execution trace.",
     kind: "page", product: "shared", domains: ["ai agent", "sessions"], patterns: ["detail", "sidebar", "trace"], searchTerms: ["agent", "session", "trace", "会话", "详情", "智能体"], readiness: "adapter-required", dataMode: "controlled", devices: ["desktop", "responsive"], featured: true,
   },
@@ -143,41 +165,49 @@ const artifactCatalogEntries: ReadonlyArray<Omit<ArtifactEntry, "installation" |
   },
   {
     slug: "cluster-environment-detail-01",
+    pageArchetype: "details", shell: "sidebar", layoutStarterId: "resource-detail-skeleton",
     title: "Cluster Environment Detail", description: "An inspection workspace that combines environment context, resource health and incident follow-up.",
     kind: "page", product: "zaiops", domains: ["operations", "cluster", "monitoring"], patterns: ["detail", "health report"], searchTerms: ["cluster", "environment", "detail", "集群", "详情", "巡检"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "cluster-environment-list-01",
+    pageArchetype: "lists-catalogs", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "Cluster Environment List", description: "A filterable cluster overview with health, freshness and status states.",
     kind: "page", product: "zaiops", domains: ["operations", "cluster", "monitoring"], patterns: ["list", "data table", "filter"], searchTerms: ["cluster", "environment", "list", "table", "集群", "列表", "分页表格"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "inspection-report-list-01",
+    pageArchetype: "lists-catalogs", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "Inspection Report List", description: "A filterable inspection report workspace with priority, freshness and contextual actions.",
     kind: "page", product: "zaiops", domains: ["operations", "inspection", "reporting"], patterns: ["list", "filter", "status"], searchTerms: ["inspection", "report", "list", "巡检", "报告", "列表"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "monitoring-alert-list-01",
+    pageArchetype: "lists-catalogs", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "Monitoring Alert List", description: "A filterable monitoring alert workspace with severity states and AI analysis actions.",
     kind: "page", product: "zaiops", domains: ["operations", "monitoring", "alerts"], patterns: ["list", "filter", "status"], searchTerms: ["monitoring", "alert", "severity", "监控", "告警", "列表"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "service-management-01",
+    pageArchetype: "lists-catalogs", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "Service Management", description: "A shared service workspace for progress, vendor authorizations, and cluster operation history.",
     kind: "page", product: "zaiops", domains: ["operations", "service", "support"], patterns: ["workspace", "list", "status"], searchTerms: ["service", "authorization", "operation", "服务", "授权", "操作记录"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "traffic-rules-01",
+    pageArchetype: "workspaces-canvas", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "Traffic Rules", description: "A gateway policy workspace for traffic rules, global limits, request validation, and execution workflows.",
     kind: "page", product: "zentrix", domains: ["gateway", "routing", "policy"], patterns: ["workspace", "rule builder", "table", "validation"], searchTerms: ["traffic", "rule", "routing", "limit", "流量规则", "路由", "限额"], readiness: "adapter-required", dataMode: "controlled", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
   {
     slug: "personal-settings-01",
+    pageArchetype: "settings-auth", shell: "sidebar", layoutStarterId: "page-sidebar-workspace", pagePattern: "settings",
     title: "Personal Settings", description: "A multi-view settings workspace for model services, API keys, credentials and usage.",
     kind: "prototype", product: "shared", domains: ["settings", "account"], patterns: ["settings", "sidebar"], searchTerms: ["settings", "api key", "account", "个人设置", "凭证"], readiness: "demo-only", dataMode: "mock", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "personal-model-usage-01",
+    pageArchetype: "settings-auth", shell: "sidebar", layoutStarterId: "page-sidebar-workspace",
     title: "Personal Model Usage", description: "A standalone billing dashboard with usage filters, spending trends, attribution and call details.",
     kind: "page", product: "zentrix", domains: ["settings", "billing", "model usage"], patterns: ["analytics", "data table", "sidebar"], searchTerms: ["model usage", "billing", "spend", "token", "模型用量", "消费", "计费"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"], featured: true,
   },
@@ -203,41 +233,49 @@ const artifactCatalogEntries: ReadonlyArray<Omit<ArtifactEntry, "installation" |
   },
   {
     slug: "personal-usage-01",
+    pageArchetype: "settings-auth", shell: "sidebar", layoutStarterId: "page-sidebar-workspace",
     title: "Personal Usage", description: "A standalone dashboard for personal activity, calls and token usage.",
     kind: "page", product: "zentrix", domains: ["settings", "usage"], patterns: ["analytics", "sidebar"], searchTerms: ["personal usage", "activity", "token", "调用", "个人使用情况"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"],
   },
   {
     slug: "resource-settings-01",
+    pageArchetype: "settings-auth", shell: "sidebar", layoutStarterId: "page-sidebar-workspace", pagePattern: "settings",
     title: "Model Service Settings", description: "A standalone model-service settings page with contextual navigation.",
     kind: "page", product: "zentrix", domains: ["settings", "model service"], patterns: ["settings", "table", "sidebar"], searchTerms: ["model service", "provider", "settings", "模型服务", "设置"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"],
   },
   {
     slug: "resource-catalog-01",
+    pageArchetype: "lists-catalogs", shell: "topnav", layoutStarterId: "top-nav-app-shell-01", pagePattern: "catalog",
     title: "Model & MCP Marketplace", description: "A responsive marketplace with search, sorting, filters and resource cards.",
     kind: "page", product: "zentrix", domains: ["model", "mcp", "marketplace"], patterns: ["catalog", "search", "filter"], searchTerms: ["model", "mcp", "marketplace", "模型", "广场", "资源目录"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "mcp-detail-01",
+    pageArchetype: "details", shell: "host", layoutStarterId: "two-column-primary-aside", pagePattern: "catalog-detail",
     title: "MCP Detail", description: "A resource detail page with safe connection generation and a minimal tool test panel.",
     kind: "page", product: "zentrix", domains: ["mcp", "integration"], patterns: ["detail", "connection"], searchTerms: ["mcp", "detail", "connection", "工具", "连接", "详情"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"],
   },
   {
     slug: "resource-detail-page-01",
+    pageArchetype: "details", shell: "sidebar", layoutStarterId: "resource-detail-skeleton", pagePattern: "resource-detail",
     title: "Resource Detail Page", description: "A full-width generic resource detail page with shared navigation, editable metadata and protection settings.",
     kind: "page", product: "zentrix", domains: ["resource management"], patterns: ["detail", "sidebar", "metadata", "tabs"], searchTerms: ["detail", "resource", "sidebar", "generic", "详情", "资源", "侧边栏", "通用"], readiness: "adapter-required", dataMode: "controlled", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "model-detail-01",
+    pageArchetype: "details", shell: "host", layoutStarterId: "two-column-primary-aside",
     title: "Model Detail", description: "A model detail page with API-key handoff, samples, benchmark data and endpoint information.",
     kind: "page", product: "zentrix", domains: ["model", "integration"], patterns: ["detail", "api reference"], searchTerms: ["model", "api key", "endpoint", "模型", "详情", "接口"], readiness: "adapter-required", dataMode: "api-ready", devices: ["desktop", "responsive"],
   },
   {
     slug: "model-detail-02",
+    pageArchetype: "details", shell: "topnav", layoutStarterId: "top-nav-app-shell-01", pagePattern: "catalog-detail",
     title: "Model Analytics Detail", description: "A complete model analytics page with routing, pricing, performance, uptime and usage evidence.",
     kind: "page", product: "zentrix", domains: ["model", "analytics", "monitoring"], patterns: ["detail", "dashboard", "charts", "local navigation"], searchTerms: ["model analytics", "provider", "pricing", "uptime", "benchmark", "模型分析", "供应商", "价格", "可用性"], readiness: "adapter-required", dataMode: "controlled", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
   {
     slug: "resource-list-page-01",
+    pageArchetype: "lists-catalogs", shell: "sidebar", layoutStarterId: "sidebar-resource-list", pagePattern: "resource-list",
     title: "Resource List Page", description: "The standard Sidebar Basic application layout with its project overview replaced by a controlled resource DataTable.",
     kind: "page", product: "shared", domains: ["resource", "operations"], patterns: ["sidebar", "data table", "filter", "bulk action"], searchTerms: ["resource", "list", "page", "sidebar", "资源", "列表", "页面", "侧边栏"], readiness: "adapter-required", dataMode: "controlled", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
@@ -248,6 +286,7 @@ const artifactCatalogEntries: ReadonlyArray<Omit<ArtifactEntry, "installation" |
   },
   {
     slug: "member-department-01",
+    layoutStarterId: "page-sidebar-workspace",
     title: "Member & Department", description: "A member directory and expandable department workspace with account status filters and responsive organization details.",
     kind: "block", product: "shared", domains: ["organization", "member management"], patterns: ["department tree", "data table", "filter"], searchTerms: ["member", "department", "organization", "account status", "成员", "部门", "组织架构"], readiness: "copy-ready", dataMode: "controlled", devices: ["desktop", "responsive", "mobile"], featured: true,
   },
@@ -273,16 +312,19 @@ const artifactCatalogEntries: ReadonlyArray<Omit<ArtifactEntry, "installation" |
   },
   {
     slug: "top-nav-app-shell-01",
+    pageArchetype: "layout-starters", shell: "topnav", layoutStarterId: "top-nav-app-shell-01",
     title: "TopNav App Shell", description: "A focused application frame with a centered TopNav and content area.",
     kind: "layout", product: "shared", domains: ["navigation", "application shell"], patterns: ["top navigation", "shell"], searchTerms: ["top nav", "layout", "shell", "navigation", "顶部导航", "应用框架", "布局"], readiness: "copy-ready", dataMode: "static", devices: ["desktop", "responsive"],
   },
   {
     slug: "zaiops-operations-01",
+    pageArchetype: "dashboards", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "ZAIops Operations", description: "An operations home page with environment overview, responsive sidebar and organization switching.",
     kind: "page", product: "zaiops", domains: ["operations", "navigation"], patterns: ["sidebar", "dashboard"], searchTerms: ["zaiops", "operations", "layout", "sidebar", "运维", "侧边栏", "工作台", "布局"], readiness: "copy-ready", dataMode: "static", devices: ["desktop", "responsive"], featured: true,
   },
   {
     slug: "zlrlist",
+    pageArchetype: "lists-catalogs", shell: "sidebar", layoutStarterId: "sidebar-resource-list",
     title: "ZLR Protection Groups", description: "A protection-group workspace with site switching, list/detail views and row actions.",
     kind: "prototype", product: "zlr", domains: ["recovery", "protection group"], patterns: ["workspace", "list-detail"], searchTerms: ["zlr", "protection group", "recovery", "保护组", "容灾", "列表详情"], readiness: "demo-only", dataMode: "mock", devices: ["desktop", "responsive"], featured: true,
   },

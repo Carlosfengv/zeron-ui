@@ -32,6 +32,24 @@ function verifiedFixture() {
 }
 
 describe("catalog query against the generated full catalog", () => {
+  it.each([
+    ["resource-list-page-01", "resource-list"], ["resource-detail-page-01", "resource-detail"],
+    ["resource-catalog-01", "catalog"], ["mcp-detail-01", "catalog-detail"],
+    ["model-detail-02", "catalog-detail"], ["personal-settings-01", "settings"],
+  ])("distinguishes the task of %s from its starter and category", (id, pagePattern) => {
+    const result = outputSchemas.get_component.parse(query.call("get_component", { id }));
+    expect(result.data?.item.pagePattern).toBe(pagePattern);
+  });
+  it("resolves a documented page to the selected JSX section in the same Skill snapshot", () => {
+    const result = outputSchemas.get_component.parse(query.call("get_component", { id: "resource-list-page-01" }));
+    expect(result.data?.item).toMatchObject({ layoutStarterId: "sidebar-resource-list", pageArchetype: "lists-catalogs", shell: "sidebar" });
+    const skill = outputSchemas.get_skill.parse(query.call("get_skill", {
+      name: "zeron-page-builder", reference: "references/layout-starters.md",
+      section: result.data?.item.layoutStarterId, catalogVersion: result.meta.catalogVersion,
+    }));
+    expect(skill.data?.sections.map(section => section.name)).toEqual(["sidebar-resource-list"]);
+    expect(skill.meta.catalogVersion).toBe(result.meta.catalogVersion);
+  });
   it("distinguishes document slug, immutable identity, and installation name", () => {
     const result = outputSchemas.get_component.parse(query.call("get_component", { id: "resource-catalog-01", locale: "en" }));
     expect(result.data?.item.id).toBe("block:model-mcp-marketplace-01");
