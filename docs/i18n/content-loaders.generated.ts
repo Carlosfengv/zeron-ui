@@ -12,6 +12,7 @@ const commonLoaders: Record<AppLocale, Loader> = {
 
 const pageLoaders: Record<AppLocale, Record<string, Loader>> = {
   en: {
+    "components/resource-detail-layout": () => import("@docs/content/en/components/resource-detail-layout.json"),
     "components/notification-bell": () => import("@docs/content/en/components/notification-bell.json"),
     "components/counter": () => import("@docs/content/en/components/counter.json"),
     "blocks/cited-answer-01": () => import("@docs/content/en/blocks/cited-answer-01.json"),
@@ -191,6 +192,7 @@ const pageLoaders: Record<AppLocale, Record<string, Loader>> = {
     "icons/providers": () => import("@docs/content/en/icons/providers.json"),
   },
   "zh-CN": {
+    "components/resource-detail-layout": () => import("@docs/content/zh-CN/components/resource-detail-layout.json"),
     "components/notification-bell": () => import("@docs/content/zh-CN/components/notification-bell.json"),
     "components/counter": () => import("@docs/content/zh-CN/components/counter.json"),
     "blocks/cited-answer-01": () => import("@docs/content/zh-CN/blocks/cited-answer-01.json"),

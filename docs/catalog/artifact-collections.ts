@@ -2,6 +2,7 @@
 export type ArtifactCollection = "blocks" | "pages";
 
 export const pageArtifactSlugs = [
+  "top-nav-app-shell-01",
   "login-01",
   "signup-01",
   "ai-gateway-overview-01",

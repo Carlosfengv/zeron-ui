@@ -8,18 +8,8 @@ import {
   AuthLayoutHeader,
   type AuthLayoutSize,
 } from "@zeron/ui/auth-layout";
-import { Button } from "@zeron/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@zeron/ui/card";
-import { Field, FieldLabel } from "@zeron/ui/field";
-import { Input } from "@zeron/ui/input";
 import { ComponentPreview } from "@docs/components/content/ComponentPreview";
+import { SlotPlaceholder } from "@docs/components/content/SlotPlaceholder";
 import { DocPage, DocSection } from "@docs/components/content/DocPage";
 import { PropsTable, type PropDef } from "@docs/components/content/PropsTable";
 import { VariantPlayground } from "@docs/components/playground/variant-playground";
@@ -34,11 +24,17 @@ const compositionCode = `import {
 
 <AuthLayout>
   <AuthLayoutContent size="sm">
-    <AuthLayoutHeader>{/* Product identity */}</AuthLayoutHeader>
-    <AuthLayoutBody>{/* Card or authentication flow */}</AuthLayoutBody>
+    <AuthLayoutHeader>{/* Brand or tenant header */}</AuthLayoutHeader>
+    <AuthLayoutBody>{/* Card or authentication form */}</AuthLayoutBody>
     <AuthLayoutFooter>{/* Legal and help links */}</AuthLayoutFooter>
   </AuthLayoutContent>
 </AuthLayout>`;
+
+const sizeSpecs: Record<AuthLayoutSize, string> = {
+  sm: "max-w: 24rem (384px)",
+  md: "max-w: 28rem (448px)",
+  lg: "max-w: 36rem (576px)",
+};
 
 const props: PropDef[] = [
   {
@@ -73,51 +69,41 @@ const props: PropDef[] = [
   },
 ];
 
-function AuthPreview({ size = "sm" }: { size?: AuthLayoutSize }) {
+function AuthLayoutBlueprint({ size = "sm" }: { size?: AuthLayoutSize }) {
   return (
     <AuthLayout
       landmark={false}
-      className="min-h-[30rem] w-full group-data-[fullscreen=true]/preview-content:h-full group-data-[fullscreen=true]/preview-content:min-h-0"
+      className="min-h-[26rem] w-full group-data-[fullscreen=true]/preview-content:h-full group-data-[fullscreen=true]/preview-content:min-h-0"
     >
       <AuthLayoutContent size={size}>
-        <AuthLayoutHeader>
-          <a
-            href="#"
-            className="flex items-center gap-2 rounded-lg text-body font-medium text-fg-default outline-none focus-visible:ring-1 focus-visible:ring-focus-ring"
-          >
-            <span className="grid size-6 place-items-center rounded-lg bg-inverse-background text-label font-semibold text-fg-on-inverse">
-              Z
-            </span>
-            Zeron
-          </a>
+        <AuthLayoutHeader className="w-full">
+          <SlotPlaceholder
+            slot="AuthLayoutHeader"
+            label="Brand / tenant slot"
+            specs={["optional", "centered"]}
+            density="compact"
+            className="w-full"
+          />
         </AuthLayoutHeader>
 
         <AuthLayoutBody>
-          <Card className="shadow-raised">
-            <CardHeader className="items-center px-6 pt-6 text-center">
-              <CardTitle className="text-title">Welcome back</CardTitle>
-              <CardDescription>Sign in to continue to your workspace.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 px-6 pt-6">
-              <Field>
-                <FieldLabel>Email</FieldLabel>
-                <Input size="lg" type="email" placeholder="name@example.com" />
-              </Field>
-              <Field>
-                <FieldLabel>Password</FieldLabel>
-                <Input size="lg" type="password" />
-              </Field>
-            </CardContent>
-            <CardFooter className="px-6 pt-6">
-              <Button type="button" size="lg" variant="neutral" className="w-full">
-                Sign in
-              </Button>
-            </CardFooter>
-          </Card>
+          <SlotPlaceholder
+            slot="AuthLayoutBody"
+            label="Surface-neutral flow slot"
+            description="Owns width and vertical rhythm only. Supply Card, form fields, or step controls in the consuming page."
+            specs={[`size="${size}"`, sizeSpecs[size], "gap: 24px (gap-6)"]}
+            className="min-h-[12rem] w-full"
+          />
         </AuthLayoutBody>
 
-        <AuthLayoutFooter>
-          By continuing, you agree to the terms and privacy policy.
+        <AuthLayoutFooter className="w-full">
+          <SlotPlaceholder
+            slot="AuthLayoutFooter"
+            label="Auxiliary footer slot"
+            specs={["optional", "legal / locale / help"]}
+            density="compact"
+            className="w-full"
+          />
         </AuthLayoutFooter>
       </AuthLayoutContent>
     </AuthLayout>
@@ -134,25 +120,25 @@ export default function AuthLayoutDoc() {
       <DocSection title="Playground">
         <VariantPlayground
           padding="none"
-          minHeightClass="min-h-[480px]"
+          minHeightClass="min-h-[420px]"
           variants={[
             {
               value: "sm",
-              label: "Small",
+              label: "Small (24rem)",
               code: '<AuthLayoutContent size="sm">...</AuthLayoutContent>',
-              preview: <AuthPreview size="sm" />,
+              preview: <AuthLayoutBlueprint size="sm" />,
             },
             {
               value: "md",
-              label: "Medium",
+              label: "Medium (28rem)",
               code: '<AuthLayoutContent size="md">...</AuthLayoutContent>',
-              preview: <AuthPreview size="md" />,
+              preview: <AuthLayoutBlueprint size="md" />,
             },
             {
               value: "lg",
-              label: "Large",
+              label: "Large (36rem)",
               code: '<AuthLayoutContent size="lg">...</AuthLayoutContent>',
-              preview: <AuthPreview size="lg" />,
+              preview: <AuthLayoutBlueprint size="lg" />,
             },
           ]}
         />
@@ -166,11 +152,12 @@ export default function AuthLayoutDoc() {
         <ComponentPreview
           code={compositionCode}
           padding="none"
-          minHeightClass="min-h-[520px]"
+          minHeightClass="min-h-[440px]"
           fullScreenable
+          coverSource
           className="mt-4"
         >
-          <AuthPreview />
+          <AuthLayoutBlueprint size="sm" />
         </ComponentPreview>
       </DocSection>
 

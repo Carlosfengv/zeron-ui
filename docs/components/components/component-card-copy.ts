@@ -16,6 +16,7 @@ export const componentCardDescriptions = {
     motion: "供所有组件共享的弹簧令牌、更快退场与无重排字重动画规则。",
     "app-shell": "可组合的应用框架，用于容纳 Sidebar、Header 和主内容。",
     "page-layout": "用于组合可选页面信息、路由导航、内容区与辅助区域的响应式页面布局。",
+    "resource-detail-layout": "全宽资源详情页布局预设，内置固定导航、摘要头部、可选标签页与主副栏独立滚动。",
     sidebar: "支持桌面端折叠与移动端抽屉的响应式导航栏。",
     "top-nav": "可组合的顶部导航，包含品牌、主链接与操作区。",
     "nav-menu": "供 Sidebar 与 TopNav 共享、与路由实现无关的导航基础组件。",

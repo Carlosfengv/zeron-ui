@@ -19,12 +19,8 @@ import {
   PageSubnavList,
   PageTitle,
 } from "@zeron/ui/page-layout";
-import { Button } from "@zeron/ui/button";
-import {
-  defaultResourceListItems,
-  ResourceListTable,
-} from "@zeron/blocks/resource-list-table-01";
 import { ComponentPreview } from "@docs/components/content/ComponentPreview";
+import { SlotChromePill, SlotPlaceholder } from "@docs/components/content/SlotPlaceholder";
 import { VariantPlayground } from "@docs/components/playground/variant-playground";
 import { DocPage, DocSection } from "@docs/components/content/DocPage";
 import { PropsTable, type PropDef } from "@docs/components/content/PropsTable";
@@ -32,53 +28,57 @@ import { useIcon } from "@zeron/icons/context";
 
 const compositionCode = `<PageLayout gutter="none" className="h-[32rem]">
   <PageHeader>
-    <PageHeaderContent icon={WorkspaceIcon}>...</PageHeaderContent>
+    <PageHeaderContent icon={SectionIcon}>
+      <nav aria-label="Breadcrumb">Section / Subview</nav>
+    </PageHeaderContent>
   </PageHeader>
   <PageContent>
     <PageContentHeader>
-      <PageSubnav aria-label="Project settings">
-        <PageSubnavList activeValue="overview">
-          <PageSubnavItem value="overview" icon={OverviewIcon}>Overview</PageSubnavItem>
+      <PageSubnav aria-label="Section views">
+        <PageSubnavList activeValue="view-a">
+          <PageSubnavItem value="view-a" icon={OverviewIcon}>View A</PageSubnavItem>
+          <PageSubnavItem value="view-b" icon={MembersIcon}>View B</PageSubnavItem>
         </PageSubnavList>
       </PageSubnav>
-      <PageActions>
-        <Button size="md">Invite member</Button>
-      </PageActions>
+      <PageActions>{/* Primary header actions */}</PageActions>
     </PageContentHeader>
-    <PageBody className="grid gap-3">
-      <section>...</section>
-      <aside>...</aside>
+    <PageBody className="p-3">
+      {/* Primary scrollable content */}
     </PageBody>
   </PageContent>
 </PageLayout>`;
 
 const titleCompositionCode = `<PageLayout gutter="none" className="h-[32rem]">
   <PageHeader>
-    <PageHeaderContent icon={WorkspaceIcon}>...</PageHeaderContent>
+    <PageHeaderContent icon={SectionIcon}>
+      <nav aria-label="Breadcrumb">Section</nav>
+    </PageHeaderContent>
   </PageHeader>
   <PageContent>
     <PageContentHeader>
-      <PageHeaderContent icon={ProjectIcon}>
-        <PageTitle>Projects</PageTitle>
+      <PageHeaderContent icon={FolderIcon}>
+        <div className="min-w-0">
+          <PageTitle>Page Title</PageTitle>
+          <PageDescription className="mt-0">Optional supporting summary.</PageDescription>
+        </div>
       </PageHeaderContent>
-      <PageActions>
-        <Button leadingIcon={PlusIcon} size="md">New project</Button>
-      </PageActions>
+      <PageActions>{/* Primary header actions */}</PageActions>
     </PageContentHeader>
-    <PageBody>...</PageBody>
+    <PageBody className="p-3">
+      {/* Primary scrollable content */}
+    </PageBody>
   </PageContent>
 </PageLayout>`;
 
-const bodyOnlyCode = `<PageLayout gutter="none" className="h-[32rem]">
+const bodyOnlyCode = `<PageLayout gutter="none" className="h-[24rem]">
   <PageContent>
-    <PageBody>...</PageBody>
+    <PageBody className="p-3">
+      {/* Full-surface scrollable body */}
+    </PageBody>
   </PageContent>
 </PageLayout>`;
 
-const resourceListCode = `import { ResourceListTable } from "@zeron/blocks/resource-list-table-01";
-import type { ResourceListItem } from "@zeron/blocks/resource-list-table-01";
-import { Button } from "@zeron/ui/button";
-import {
+const resourceListCode = `import {
   PageActions,
   PageBody,
   PageContent,
@@ -89,16 +89,9 @@ import {
   PageTitle,
 } from "@zeron/ui/page-layout";
 
-interface ResourcesRouteProps {
-  resources: readonly ResourceListItem[];
-  onCreate: () => void;
-  onEdit: (resource: ResourceListItem) => void;
-  onRefresh: () => void;
-}
-
-export function ResourcesRoute({ resources, onCreate, onEdit, onRefresh }: ResourcesRouteProps) {
+export function StandardListSkeleton() {
   return (
-    <PageLayout gutter="none" className="h-full">
+    <PageLayout size="full" gutter="default" className="h-full">
       <PageHeader>
         <PageHeaderContent>
           <nav aria-label="Breadcrumb">Workspace / Resources</nav>
@@ -109,67 +102,69 @@ export function ResourcesRoute({ resources, onCreate, onEdit, onRefresh }: Resou
           <PageHeaderContent>
             <PageTitle>Resources</PageTitle>
           </PageHeaderContent>
-          <PageActions>
-            <Button onClick={onCreate}>Create resource</Button>
-          </PageActions>
+          <PageActions>{/* Primary create or filter actions */}</PageActions>
         </PageContentHeader>
-
         {/* Add PageSubnav before PageBody only when the route has peer views. */}
         <PageBody className="max-w-none p-3">
-          <ResourceListTable
-            resources={resources}
-            surface="plain"
-            showCreateAction={false}
-            onEdit={onEdit}
-            onRefresh={onRefresh}
-          />
+          {/* Place DataTable or ResourceListTable directly inside PageBody */}
         </PageBody>
       </PageContent>
     </PageLayout>
   );
 }`;
 
-const sidebarCode = `<PageLayout className="h-[32rem]">
-  <PageSidebar width="200px" aria-label="Catalog filters">
-    <nav>...</nav>
+const sidebarCode = `<PageLayout className="h-[28rem]">
+  <PageSidebar width="200px" aria-label="Local navigation">
+    {/* Local filter or secondary navigation tree */}
   </PageSidebar>
   <PageContent>
-    <PageBody>...</PageBody>
+    <PageBody className="p-3">
+      {/* Primary scrollable content */}
+    </PageBody>
   </PageContent>
 </PageLayout>`;
 
-const columnsCode = `<PageColumns asideWidth="24rem" columnsAt="xl">
-  <PageAside aria-label="Quickstart">...</PageAside>
-  <PagePrimary>...</PagePrimary>
-</PageColumns>`;
+const columnsCode = `<PageLayout gutter="default" className="h-[24rem]">
+  <PageContent>
+    <PageBody className="p-4">
+      <PageColumns asideWidth="20rem" columnsAt="lg" asideSide="right">
+        <PageAside aria-label="Auxiliary panel">{/* Complementary metadata */}</PageAside>
+        <PagePrimary>{/* Primary content column */}</PagePrimary>
+      </PageColumns>
+    </PageBody>
+  </PageContent>
+</PageLayout>`;
 
 const previewSections = {
-  overview: {
-    label: "Overview",
-    description: "Manage project ownership, status, and core settings.",
+  primary: {
+    label: "View A",
+    slot: "PageBody · View A",
+    description: "Fixed header & subnav remain anchored while PageBody owns vertical scroll.",
   },
-  members: {
-    label: "Members",
-    description: "Invite collaborators and manage project roles.",
+  secondary: {
+    label: "View B",
+    slot: "PageBody · View B",
+    description: "Peer route views swap inside PageBody without remounting PageContentHeader.",
   },
   activity: {
-    label: "Activity",
-    description: "Review recent project changes and events.",
+    label: "View C",
+    slot: "PageBody · View C",
+    description: "Supports scrolling content with centered max-w-[1280px] reading width.",
   },
 } as const;
 
 function PageSubnavPreview({ action }: { action?: ReactNode }) {
-  const [activeSection, setActiveSection] = useState<keyof typeof previewSections>("overview");
+  const [activeSection, setActiveSection] = useState<keyof typeof previewSections>("primary");
   const section = previewSections[activeSection];
   const OverviewIcon = useIcon("home");
   const MembersIcon = useIcon("users");
   const ActivityIcon = useIcon("clock");
-  const icons = { overview: OverviewIcon, members: MembersIcon, activity: ActivityIcon };
+  const icons = { primary: OverviewIcon, secondary: MembersIcon, activity: ActivityIcon };
 
   return (
     <PageContent>
       <PageContentHeader>
-        <PageSubnav aria-label="Project settings">
+        <PageSubnav aria-label="Section subnavigation">
           <PageSubnavList activeValue={activeSection}>
             {(Object.entries(previewSections) as [keyof typeof previewSections, (typeof previewSections)[keyof typeof previewSections]][]).map(([value, item]) => (
               <PageSubnavItem
@@ -189,66 +184,69 @@ function PageSubnavPreview({ action }: { action?: ReactNode }) {
         </PageSubnav>
         {action && <PageActions>{action}</PageActions>}
       </PageContentHeader>
-      <PageBody className="grid gap-3">
-        <section aria-live="polite" className="rounded-lg bg-muted p-4">
-          <PageTitle className="text-title">{section.label}</PageTitle>
-          <PageDescription>{section.description}</PageDescription>
-        </section>
+      <PageBody className="p-3">
+        <div aria-live="polite" className="h-full">
+          <SlotPlaceholder
+            slot={section.slot}
+            label={section.label}
+            description={section.description}
+            specs={["max-w: 1280px", "p: 12px (p-3)", "↕ scroll owner"]}
+            scrollable
+          />
+        </div>
       </PageBody>
     </PageContent>
   );
 }
 
 function PageTitlePreview({ action }: { action?: ReactNode }) {
-  const ProjectIcon = useIcon("folder");
+  const FolderIcon = useIcon("folder");
 
   return (
     <PageContent>
       <PageContentHeader>
-        <PageHeaderContent icon={ProjectIcon}>
-          <PageTitle>Projects</PageTitle>
+        <PageHeaderContent icon={FolderIcon}>
+          <div className="min-w-0">
+            <PageTitle>Page Title</PageTitle>
+            <PageDescription className="mt-0 text-label">Optional compact subtitle inside PageContentHeader.</PageDescription>
+          </div>
         </PageHeaderContent>
         {action && <PageActions>{action}</PageActions>}
       </PageContentHeader>
-      <PageBody className="p-4">
-        <section className="rounded-lg bg-muted p-4">
-          <p className="text-body text-fg-muted">Manage projects directly without a secondary navigation level.</p>
-        </section>
+      <PageBody className="p-3">
+        <SlotPlaceholder
+          slot="PageBody"
+          label="Primary content region"
+          description="Content surface without secondary subnavigation; PageContentHeader stays pinned above."
+          specs={["max-w: 1280px", "p: 12px (p-3)", "↕ scroll owner"]}
+          className="h-full min-h-[11rem]"
+        />
       </PageBody>
     </PageContent>
   );
 }
 
 function PageSidebarPreview() {
-  const SearchIcon = useIcon("search");
-  const DatabaseIcon = useIcon("file-spreadsheet");
-  const CodeIcon = useIcon("file-text");
-
   return (
-    <PageLayout className="h-[28rem]">
-      <PageSidebar aria-label="Catalog filters" className="p-3">
-        <div className="flex h-control-md items-center gap-2 rounded-lg bg-hover px-2 text-label text-fg-muted">
-          <SearchIcon aria-hidden size={14} />
-          <span>Search resources</span>
-        </div>
-        <nav aria-label="Resource categories" className="mt-4 space-y-1">
-          <p className="px-2 text-label text-fg-subtle">Categories</p>
-          <a href="#all" className="flex h-control-md items-center justify-between rounded-lg bg-active px-2 text-body text-fg-default">
-            All resources <span className="text-label text-fg-muted">24</span>
-          </a>
-          <a href="#models" className="flex h-control-md items-center gap-2 rounded-lg px-2 text-body text-fg-muted hover:bg-hover hover:text-fg-default">
-            <CodeIcon aria-hidden size={14} /> Models
-          </a>
-          <a href="#mcp" className="flex h-control-md items-center gap-2 rounded-lg px-2 text-body text-fg-muted hover:bg-hover hover:text-fg-default">
-            <DatabaseIcon aria-hidden size={14} /> MCP servers
-          </a>
-        </nav>
+    <PageLayout className="h-[26rem]">
+      <PageSidebar width="200px" aria-label="Local sidebar slot" className="p-2">
+        <SlotPlaceholder
+          slot="PageSidebar"
+          label="Local rail"
+          description="Shares unified floating surface with PageContent; stacks above below lg."
+          specs={["w: 200px", "max-lg: w-full", "↕ own scroll"]}
+          className="h-full"
+        />
       </PageSidebar>
       <PageContent>
-        <PageBody className="p-4">
-          <p className="text-label text-fg-muted">Catalog results</p>
-          <h2 className="mt-1 text-title text-fg-default">A shared content surface</h2>
-          <p className="mt-2 max-w-md text-body text-fg-muted">The sidebar owns local filters while the main area remains the page's flexible scroll region.</p>
+        <PageBody className="p-3">
+          <SlotPlaceholder
+            slot="PageBody"
+            label="Main content area"
+            description="Flexible 1fr track paired seamlessly with PageSidebar."
+            specs={["1fr track", "border-l-0 merged", "↕ scroll owner"]}
+            className="h-full"
+          />
         </PageBody>
       </PageContent>
     </PageLayout>
@@ -259,15 +257,25 @@ function PageColumnsPreview() {
   return (
     <PageLayout gutter="none" className="h-[22rem] bg-surface-raised p-3">
       <PageContent>
-        <PageBody className="p-4">
-          <PageColumns asideWidth="11rem" columnsAt="lg">
-            <PageAside aria-label="Quickstart" className="rounded-xl border border-border bg-surface-floating p-3">
-              <p className="text-title text-fg-default">Quickstart</p>
-              <p className="mt-1 text-label text-fg-muted">Appears first in the collapsed reading order.</p>
+        <PageBody className="p-3">
+          <PageColumns asideWidth="14rem" columnsAt="lg" className="h-full">
+            <PageAside aria-label="Auxiliary column" className="h-full">
+              <SlotPlaceholder
+                slot="PageAside"
+                label="Auxiliary column"
+                description="Placed first in DOM so it surfaces first when collapsed, pinned right on lg+."
+                specs={["w: 14rem (default 25rem)", "asideSide: right"]}
+                className="h-full min-h-[14rem]"
+              />
             </PageAside>
-            <PagePrimary className="rounded-xl bg-muted p-3">
-              <p className="text-title text-fg-default">Primary content</p>
-              <p className="mt-1 text-body text-fg-muted">On desktop this stays in the first grid column, regardless of the Aside-first DOM order.</p>
+            <PagePrimary className="h-full">
+              <SlotPlaceholder
+                slot="PagePrimary"
+                label="Primary column"
+                description="Occupies the main flexible 1fr grid column beside PageAside."
+                specs={["1fr track", "gap: 20px (gap-5)", "min-w-0"]}
+                className="h-full min-h-[14rem]"
+              />
             </PagePrimary>
           </PageColumns>
         </PageBody>
@@ -277,41 +285,29 @@ function PageColumnsPreview() {
 }
 
 function ResourceListPagePreview() {
-  const [message, setMessage] = useState("Ready");
-
   return (
-    <PageLayout gutter="none" className="h-[38rem]">
+    <PageLayout size="full" gutter="default" className="h-[28rem] bg-surface-base">
       <PageHeader>
         <PageHeaderContent>
-          <nav aria-label="Breadcrumb" className="text-body text-fg-muted">
-            Workspace / Resources
-          </nav>
+          <SlotChromePill>PageHeader · Breadcrumb path</SlotChromePill>
         </PageHeaderContent>
       </PageHeader>
       <PageContent>
         <PageContentHeader>
           <PageHeaderContent>
-            <PageTitle>Resources</PageTitle>
+            <PageTitle>Resource Title</PageTitle>
           </PageHeaderContent>
           <PageActions>
-            <Button
-              onClick={() => setMessage("Create flow opened")}
-              type="button"
-            >
-              Create resource
-            </Button>
+            <SlotChromePill>PageActions · Primary CTA</SlotChromePill>
           </PageActions>
         </PageContentHeader>
         <PageBody className="max-w-none p-3">
-          <p aria-live="polite" className="mb-3 text-label text-fg-muted">
-            {message}
-          </p>
-          <ResourceListTable
-            onEdit={(resource) => setMessage(`Opened ${resource.name}`)}
-            onRefresh={() => setMessage("Resources refreshed")}
-            resources={defaultResourceListItems}
-            showCreateAction={false}
-            surface="plain"
+          <SlotPlaceholder
+            slot="PageBody (max-w-none)"
+            label="Full-bleed DataTable / Inventory slot"
+            description="Place DataTable directly inside PageBody without an extra Card wrapper; let PageBody own vertical scroll."
+            specs={["gutter: 12px (p-3)", "gap: 8px (gap-2)", "max-w: none", "↕ scroll owner"]}
+            scrollable
           />
         </PageBody>
       </PageContent>
@@ -398,7 +394,6 @@ const props: PropDef[] = [
 
 export default function PageLayoutDoc() {
   const WorkspaceIcon = useIcon("home");
-  const PlusIcon = useIcon("plus");
 
   return (
     <DocPage
@@ -414,19 +409,51 @@ export default function PageLayoutDoc() {
               value: "subnav",
               label: "With subnavigation",
               code: compositionCode,
-              preview: <PageLayout gutter="none" className="h-[28rem]"><PageHeader><PageHeaderContent icon={WorkspaceIcon}><nav aria-label="Breadcrumb" className="text-body text-fg-muted">Workspace / Projects</nav></PageHeaderContent></PageHeader><PageSubnavPreview action={<Button size="md">Invite member</Button>} /></PageLayout>,
+              preview: (
+                <PageLayout gutter="none" className="h-[26rem]">
+                  <PageHeader>
+                    <PageHeaderContent icon={WorkspaceIcon}>
+                      <SlotChromePill>PageHeader · Breadcrumb</SlotChromePill>
+                    </PageHeaderContent>
+                  </PageHeader>
+                  <PageSubnavPreview action={<SlotChromePill>PageActions</SlotChromePill>} />
+                </PageLayout>
+              ),
             },
             {
               value: "title",
               label: "With title",
               code: titleCompositionCode,
-              preview: <PageLayout gutter="none" className="h-[22rem]"><PageHeader><PageHeaderContent icon={WorkspaceIcon}><nav aria-label="Breadcrumb" className="text-body text-fg-muted">Workspace</nav></PageHeaderContent></PageHeader><PageTitlePreview action={<Button leadingIcon={PlusIcon} size="md">New project</Button>} /></PageLayout>,
+              preview: (
+                <PageLayout gutter="none" className="h-[22rem]">
+                  <PageHeader>
+                    <PageHeaderContent icon={WorkspaceIcon}>
+                      <SlotChromePill>PageHeader · Path</SlotChromePill>
+                    </PageHeaderContent>
+                  </PageHeader>
+                  <PageTitlePreview action={<SlotChromePill>PageActions</SlotChromePill>} />
+                </PageLayout>
+              ),
             },
             {
               value: "body-only",
               label: "Body only",
               code: bodyOnlyCode,
-              preview: <PageLayout gutter="none" className="h-[18rem] bg-surface-raised"><PageContent><PageBody className="rounded-lg bg-muted p-4">A page can omit its separate title area.</PageBody></PageContent></PageLayout>,
+              preview: (
+                <PageLayout gutter="none" className="h-[18rem] bg-surface-raised p-2">
+                  <PageContent>
+                    <PageBody className="p-3">
+                      <SlotPlaceholder
+                        slot="PageBody"
+                        label="Body-only surface"
+                        description="Omit PageHeader and PageContentHeader when the route needs a clean canvas."
+                        specs={["max-w: 1280px", "p: 12px (p-3)", "↕ scroll owner"]}
+                        className="h-full"
+                      />
+                    </PageBody>
+                  </PageContent>
+                </PageLayout>
+              ),
             },
             {
               value: "sidebar",
@@ -445,57 +472,73 @@ export default function PageLayoutDoc() {
       </DocSection>
 
       <DocSection title="Composition">
-        <ComponentPreview code={compositionCode} padding="compact">
-          <PageLayout gutter="none" className="h-[28rem]">
+        <ComponentPreview code={compositionCode} padding="compact" coverSource>
+          <PageLayout gutter="none" className="h-[26rem]">
             <PageHeader>
               <PageHeaderContent icon={WorkspaceIcon}>
-                <nav aria-label="Breadcrumb" className="text-body text-fg-muted">Workspace / Projects</nav>
+                <SlotChromePill>PageHeader · Breadcrumb</SlotChromePill>
               </PageHeaderContent>
             </PageHeader>
-            <PageSubnavPreview action={<Button size="md">Invite member</Button>} />
+            <PageSubnavPreview action={<SlotChromePill>PageActions</SlotChromePill>} />
           </PageLayout>
         </ComponentPreview>
       </DocSection>
+
       <DocSection title="Composition with title">
         <ComponentPreview code={titleCompositionCode} padding="compact">
           <PageLayout gutter="none" className="h-[22rem]">
             <PageHeader>
               <PageHeaderContent icon={WorkspaceIcon}>
-                <nav aria-label="Breadcrumb" className="text-body text-fg-muted">Workspace</nav>
+                <SlotChromePill>PageHeader · Path</SlotChromePill>
               </PageHeaderContent>
             </PageHeader>
-            <PageTitlePreview action={<Button leadingIcon={PlusIcon} size="md">New project</Button>} />
+            <PageTitlePreview action={<SlotChromePill>PageActions</SlotChromePill>} />
           </PageLayout>
         </ComponentPreview>
       </DocSection>
-      <DocSection title="Resource list page">
+
+      <DocSection id="resource-list" title="Resource list page">
         <p className="text-body text-fg-muted">
-          Keep route context and optional subnavigation in PageLayout, then place the resource list inside PageBody. ResourceListTable owns its toolbar, result states, and pagination.
+          Keep route context and optional subnavigation in PageLayout, then place the data table directly inside PageBody with max-w-none.
         </p>
-        <ComponentPreview code={resourceListCode} padding="none" minHeightClass="min-h-[660px]" align="top" fullScreenable>
+        <ComponentPreview code={resourceListCode} padding="none" minHeightClass="min-h-[460px]" align="top" fullScreenable>
           <ResourceListPagePreview />
         </ComponentPreview>
       </DocSection>
+
       <DocSection title="Body only">
         <ComponentPreview code={bodyOnlyCode} padding="compact">
-          <PageLayout gutter="none" className="h-[18rem] bg-surface-raised">
+          <PageLayout gutter="none" className="h-[18rem] bg-surface-raised p-2">
             <PageContent>
-              <PageBody className="rounded-lg bg-muted p-4">A page can omit its separate title area.</PageBody>
+              <PageBody className="p-3">
+                <SlotPlaceholder
+                  slot="PageBody"
+                  label="Body-only surface"
+                  description="A page can omit its separate title area and let PageBody own full height."
+                  specs={["max-w: 1280px", "p: 12px (p-3)", "↕ scroll owner"]}
+                  className="h-full"
+                />
+              </PageBody>
             </PageContent>
           </PageLayout>
         </ComponentPreview>
       </DocSection>
-      <DocSection title="Sidebar content layout">
+
+      <DocSection id="sidebar" title="Sidebar content layout">
         <ComponentPreview code={sidebarCode} padding="compact">
           <PageSidebarPreview />
         </ComponentPreview>
       </DocSection>
-      <DocSection title="Primary with aside">
+
+      <DocSection id="columns" title="Primary with aside">
         <ComponentPreview code={columnsCode} padding="compact">
           <PageColumnsPreview />
         </ComponentPreview>
       </DocSection>
-      <DocSection title="API Reference"><PropsTable props={props} /></DocSection>
+
+      <DocSection title="API Reference">
+        <PropsTable props={props} />
+      </DocSection>
     </DocPage>
   );
 }
