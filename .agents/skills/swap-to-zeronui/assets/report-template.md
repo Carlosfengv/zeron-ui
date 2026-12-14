@@ -6,7 +6,9 @@ Result: choose `complete and verified`, `migrated with accepted exceptions`, or 
 
 - Mode and target application/routes; shared impact and frozen baseline reference.
 - CLI/Registry release, source hashes and final scan snapshot.
-- Project constraints (brand, navigation/account placement, existing capabilities).
+- Project constraints (brand, navigation, identity ownership and existing capabilities).
+- For affected shells, record the user menu, theme submenu, tenant and project picker, permission changes and stale state checks. Identify inherited controls and attach desktop, collapsed and phone evidence.
+- For affected pages, bind each state to its mapping, pattern, viewport and starter. Include the destination and restored source, modal and background checks, and any unchecked states.
 
 ## Region adoption
 
@@ -50,9 +52,13 @@ Use the paired [concise handoff](../../zeron-page-builder/assets/usage-report-te
 | Installation and provenance | | | | |
 | Functional regression | | | | |
 | Design contracts | | | | |
-| Browser layout and interaction | | | | |
+| Layout structure by route, template and variant | | | |
+| Geometry across desktop, icon rail and mobile | | | |
+| Interactions, destination and return state | | | |
+| Visual comparison with the selected reference | | | |
 
 - Label static review, mocked-browser checks and real-backend checks separately.
+- Record typecheck and production build results independently. Link measurements after changing tabs, editing long values, triggering validation, changing permissions and returning, where supported.
 - For migrated controls, record covered compositions/callers, viewport and label constraints, and normal/focus/disabled/loading states. Include icon/text alignment, wrapping/clipping and size checks; list uninspected states and outstanding visual defects explicitly.
 - Preserve individual typecheck, build, cleanup and scope-review outcomes as well as all required plan checks.
 - Distinguish passing subsets from scope-wide check outcomes. List missing coverage as unchecked and known violations as failed; do not pass aggregate cleanup/contract checks while their in-scope obligations remain unmet.

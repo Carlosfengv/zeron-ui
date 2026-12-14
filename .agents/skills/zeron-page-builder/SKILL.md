@@ -1,6 +1,6 @@
 ---
 name: zeron-page-builder
-description: Create or adapt working product pages with Zeron blocks, layouts, and components. Use for page implementation and integration in projects that use Zeron, or when the user explicitly asks to introduce it. Preserve component contracts while adapting business data, routes, and themes. Skip unrelated design critique and projects whose chosen design system excludes Zeron.
+description: Build, adapt or review a Zeron UI product page or shell, including 新增页面、资源列表与详情、资源广场与广场详情、设置、账户主题菜单、租户和项目切换. Choose the host, identity scope, page pattern and layout starter before JSX, then verify the rendered page. Use for existing Zeron apps or explicit adoption. Use swap-to-zeronui for design-system migration.
 ---
 
 # Zeron Page Builder
@@ -28,16 +28,42 @@ When design lint is configured, read its active component contracts and file sco
 
 If a matching guide is unavailable, inspect the actual source and applicable shared rules. Continue work that can be grounded safely and identify missing evidence. Resolve unknown file ownership before replacing existing files.
 
-## Model and select
+## Decide shell, identity and page pattern before JSX
 
-Before writing any page or view JSX, declare the page architecture in 4 lines:
+Read [shell and identity context](references/shell-context.md) for application, page, navigation, theme or account changes. Trace session ownership and authorized scopes. Use the tenant or workspace switcher as the sole identity in SidebarHeader when present. Omit the product logo and its spacer. In icon mode keep the active tenant or workspace avatar as the same menu trigger, with an accessible name. Keep UserAccount in SidebarFooter. Use compact UserAccount in TopNavActions for signed-in global browsing. Inherit existing host controls for inner routes. Keep system, light and dark under the account dropdown's theme submenu via `UserAccount theme={theme} onThemeChange={setTheme}`. Avoid separate theme shortcuts or project-level theme settings.
 
-- **Host Shell**: (reuse existing AppShell / create Sidebar or TopNav AppShell / standalone auth or embedded view)
-- **Page Archetype**: (resource list / resource detail / operational dashboard / settings or form / master-detail / agent workspace)
-- **Candidate Block**: (top catalog `block:*` candidates evaluated; if rejected, state the structural mismatch — never reject a block merely because its demo domain nouns or fields differ)
-- **Layout & Scroll Owner**: (e.g. `PageLayout > PageHeader + PageContent > PageBody (vertical scroll)`)
+Choose the active [page pattern](references/page-patterns.md) by ownership, task and actual link destinations. For the five common patterns, read the matching section of [page templates](references/page-templates.md) first. Use the complete page example for that pattern and only the missing regions of a generic starter. Keep the signed-in host and the appropriate account scope.
 
-Establish the primary task, page archetype, content hierarchy, navigation scope, relevant states, and responsive behavior. Keep this proportional to the requested change; a small edit does not require a separate planning artifact.
+For managed detail, start with `ResourceDetailPage` from `resource-detail-page-01`. Choose each tab’s layout from the requested content before JSX. A list alone fills the body. If the tab also has independent key/value details, put those fields on the left and the list on the right. Never invent fields, duplicate overview properties or infer layout from a tab label. Verify the full route with `--layout resource-detail-skeleton --mode page --pattern resource-detail`.
+
+- Keep the overview's right pane for a factual description. Write nonempty `data.markdown` and leave `sectionContent.overview` unset by default. If only records are provided, summarize the resource and what it contains in a sentence using their actual names. Keep navigation cards, previews and batch links out of the default overview. `overviewAside` owns the resource properties.
+- For a custom tab order, bind labels, content, fields and counts to the same section keys. Set `data.sectionCounts` to the totals for the actual lists, including zero. Omit badges on notes and summaries. Check the [installed API and fallback](references/page-templates.md#resource-detail). Verify labels, counts, overview text and per-tab field values against the requirements.
+- For [detail acceptance](references/layout-acceptance.md#在已有会话收集证据), pass the five expected panels to `resourceDetailTabs` in display order. Derive names, totals, overview facts and field values from the inputs. Its default sequence describes only the bundled demo.
+
+Default to a Zeron `Dialog` for **编辑配置** and similar short edits of an existing resource. Open it from the current summary, list action or empty state and keep the route, selection, tab and scroll position. Reserve the full-page editor for explicit page requests or workflows that need their own workspace, such as a live side-by-side preview. [Verify the edit interaction](references/layout-acceptance.md#配置编辑验收) by opening it in the browser.
+
+For a new page, layout refactor or reference request, inspect the active view, its host and [layout acceptance](references/layout-acceptance.md) **before writing JSX**. Read [layout starters](references/layout-starters.md) when composing a shell or custom structure. For a control change keep the current layout and check that control.
+
+| Task | Starter ID and normal scope |
+| --- | --- |
+| [Resource inventory](references/page-templates.md#resource-list) | sidebar-resource-list · app, page or embedded. Preserve the clickable identity avatar when collapsed. |
+| [Managed detail](references/page-templates.md#resource-detail) | ResourceDetailPage · resource-detail-skeleton, page, resource-detail. Keep the record row and tabs. Add a 25rem left rail only for meaningful detail fields. |
+| [Discovery catalog](references/page-templates.md#catalog) | top-nav-app-shell-01 or existing host · catalog |
+| [Catalog detail](references/page-templates.md#catalog-detail) | Same catalog host · catalog-detail with variant mcp or model |
+| [Settings](references/page-templates.md#settings) | page-sidebar-workspace · settings, with local navigation |
+| New navigation only | [sidebar](references/layout-starters.md#sidebar-resource-list) or [stacked](references/layout-starters.md#top-nav-app-shell-01) |
+| Primary editor, aside or master-detail | [two-column-primary-aside](references/layout-starters.md#two-column-primary-aside) · page or embedded |
+| Standalone login, signup or focused wizard | [centered-auth-flow](references/layout-starters.md#centered-auth-flow) · standalone |
+
+Before JSX, give a short visible layout decision in the user's language. Include the actual Skill path or pinned version when duplicate installations exist. In the same note name the affected route, destination, return path and the [states to verify](references/layout-acceptance.md#按状态验收). For a single view, list just its relevant states.
+
+- **Host Shell** — identify the existing shell, title bar, tabs and content already supplied, and the region you own.
+- **Account and context** — state the session owner, account and theme entry, available tenant or workspace switching, permission boundaries and behavior when switching.
+- **Page Archetype** — name the reference, starter ID, mode and active route or scoped panel. Catalog `layoutStarterId` is a hint. An explicit reference's actual structure takes precedence.
+- **Candidate Block** — use the matching block or its public content region. For a standard list name the chosen public composition. Explain concrete structural or API conflicts when deviating.
+- **Layout & Scroll Owner** — give the target tree, width, heading, tab placement, bounded ancestor, scroll owners and narrow-screen behavior.
+
+Match the reference's order of regions and scrolling before adapting its business data. Preserve an existing host without inheriting an unrelated inner layout. For example, a category workspace splits **before** the left-hand tabs. A shared page body around both panes changes that behavior. If a specialized block, dashboard or form falls outside the six, name the public layout and verify its own contract. Avoid artificial navigation, columns or tables.
 
 Read [Selection guide](references/selection-guide.md) when choosing blocks and components. Preserve the host shell for ordinary page work and outside a scoped migration; for an authorized full migration, reassess it against Zeron's layout contracts. For standard resource lists, prefer the component-level structure below. For other semantic regions, select in this order:
 
@@ -47,11 +73,11 @@ Read [Selection guide](references/selection-guide.md) when choosing blocks and c
 
 A business composition may reuse several existing components without representing a library gap. Reimplementing an existing primitive's appearance and interactions requires a different justification.
 
-For standard resource lists, follow the [resource-list structure contract](references/resource-list-structure.md). Public page/DataTable composition is a first choice; no named block or rejection rationale is required. Embedded lists reuse the host layout and apply only the relevant table/toolbar rules.
+For standard resource lists follow the [resource-list structure contract](references/resource-list-structure.md). Public page/DataTable composition is a first choice. Embedded lists reuse the host layout and apply only the relevant table and toolbar rules. For a Zeron [DataTable](references/resource-list-structure.md#datatable-api), including on a return route, use `const { table } = useDataTable({ data, columns })` and `<DataTable table={table} />`. Check the installed types and run typecheck and a production build across all changed routes.
 
 For migration, record the region's required states, candidate source/version, integration fit, adoption and any concrete reason for rejecting a matching block. Different business fields or text usually call for adaptation. Do not introduce demo-only product capabilities to fit a block.
 
-Read the selected items' agent guides where available. Compare template and configurable data-block capabilities before editing. Use source types to verify every proposed prop, slot, render function, and callback.
+Read the selected items' agent guides where available. Compare template and configurable data-block capabilities before editing. Check the installed exports, props, slots, callback signatures and helper methods against their public types before use. Check conditional rendering in the implementation when a valid call still produces no feedback. [Verify the API and build](references/verification.md#api-and-build-checks) before visual sign-off.
 
 For chart work, follow [Chart selection and migration](references/charts.md): use shadcn Chart / Recharts compositions through Zeron Chart, preserving data and required interactions within installed public APIs.
 
@@ -68,40 +94,7 @@ For list/detail headers, read [Page header contracts](references/page-header-con
 - Identify which region owns scrolling and where height is constrained. Verify intentional nested scroll areas.
 - Use ordinary elements for content arrangement where no semantic layout component is needed.
 
-### Golden Layout Skeletons
-
-Use these canonical compositions instead of ad-hoc `div` page wrappers:
-
-1. **Standard Resource List Page** (inside the host shell — choose **either** a titled `PageHeader` **or** a path-only breadcrumb `PageHeader` paired with a titled `PageContentHeader`; never duplicate `PageTitle` in both):
-   ```tsx
-   <PageLayout size="full" gutter="default">
-     <PageHeader>
-       {/* Option A: Titled header (or Option B: breadcrumb nav here, and move PageHeaderContent + PageActions into PageContentHeader) */}
-       <PageHeaderContent icon={ResourceIcon}>
-         <div className="min-w-0">
-           <PageTitle>{title}</PageTitle>
-           {description && <PageDescription>{description}</PageDescription>}
-         </div>
-       </PageHeaderContent>
-       {actions && <PageActions>{actions}</PageActions>}
-     </PageHeader>
-     <PageContent>
-       {peerTabs && <PageContentHeader>{peerTabs}</PageContentHeader>}
-       <PageBody>
-         <DataTable table={table} isLoading={isLoading} emptyState={emptyState}>
-           {toolbar}
-         </DataTable>
-       </PageBody>
-     </PageContent>
-   </PageLayout>
-   ```
-   > **Typography note**: `PageTitle` renders compact resource typography (`text-body font-medium`) by default, and switches to `text-heading` whenever a `className` prop is passed. Place layout classes like `min-w-0` on the surrounding `<div>` text group rather than on `PageTitle` unless larger heading typography is intentionally required.
-2. **Resource Detail Page**: Prefer `ResourceDetailLayout` (`navigation`, `recordNavigation`, `leading`, `title`, `status`, `description`, `actions`, `tabs`) or `PageLayout > PageContent > PageBody > PageColumns > PagePrimary + PageAside`.
-3. **Anti-Patterns to Avoid**:
-   - Never replace `PageLayout` with `<div className="p-6 max-w-7xl mx-auto">` or replace `PageHeader` with `<div className="flex justify-between"><h1>...</h1></div>`.
-   - Never place `PageTitle` and `PageDescription` as direct flex siblings inside `PageHeaderContent` without a `<div className="min-w-0">` text-group wrapper.
-   - Never insert an intermediate DOM wrapper between `AppShell` and `AppShellSidebar`/`AppShellHeader`/`AppShellMain`, between `PageLayout` and `PageSidebar`/`PageContent`, between `PageContentHeader` and `PageSubnav`/`PageActions`, or between `PageColumns` and `PagePrimary`/`PageAside`.
-   - Never wrap a full-page `DataTable` inside an extra `Card` or `Container` inside `PageBody`, or add a second vertical `overflow-y-auto` scroll container inside `PageBody`.
+For full-width standard lists use `PageLayout size="full"` and `PageContent > PageBody className="max-w-none p-3" > DataTable`. The default PageBody caps at 1280px. Keep the host gutter when embedded. Give the page at most one h1. In PageHeaderContent group title and description vertically in one `min-w-0` wrapper. Use the installed PageTitle size API. Keep actions outside navigation and tables free of redundant surface wrappers.
 
 ## Adapt within public boundaries
 
@@ -129,7 +122,11 @@ Replace demo data and actions with the requested integration. If external servic
 
 Read [Verification](references/verification.md) before selecting checks. Discover which verification commands actually exist; do not assume a proposed CLI checker or MCP is installed.
 
-For rendered control checks in consumer projects, use [Consumer verification](references/consumer-verification.md) and its portable script. Prepare relevant routes and states; report failed and unchecked results separately.
+For layout work follow [layout acceptance](references/layout-acceptance.md#按状态验收). Run `scripts/check-rendered-controls.mjs --layout <id> --mode <mode>` for a snapshot. For state changes use [checkLayoutStates](scripts/check-layout-states.mjs) in a live Playwright session or collect equivalent per-state evidence. Supply `--pattern`, `--account`, `--context` and the real catalog link prefix where applicable. Measure the destination and the restored source under their own contracts. Exercise all five managed detail tabs, narrow filters, long values after editing, failure and retry when supported.
+
+Test expanded, icon and mobile drawer states, mouse and keyboard focus, three theme preferences and permissions as applicable. Check the page before opening the drawer and after dismissal. Inspect its account and switcher while open. Retest changed states and the return path after fixes. Report structure, geometry, interaction and visual review separately. A default snapshot cannot pass a flow. Leave missing evidence unchecked.
+
+For individual controls follow [consumer verification](references/consumer-verification.md). Report the starter, scope, actual widths and scroll owners, deviations and unchecked states alongside the component inventory.
 
 Use the [design-lint feedback loop](references/verification.md#design-lint-feedback-loop) when the target project has Zeron design lint. Check the affected files, repair task-introduced violations through public APIs and semantic tokens, then recheck. Keep pre-existing findings separate and retain runtime verification; a clean static check does not establish correct layout or interaction.
 

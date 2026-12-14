@@ -38,7 +38,7 @@ For a titled header, this is the composition shape (imports follow the consumer'
 
 The text-group wrapper above is intentional and does not separate any direct-child layout slots. Do not directly place title, description and breadcrumb nodes as flex siblings and expect vertical stacking. Use ordinary grouping elements for composition, but do not replace supported title/description/actions components with a generic Typography or legacy PageHeader clone just to reproduce the old styling.
 
-`PageTitle` currently changes its default typography when a `className` is provided. Keep its default styling unless a verified public customization is required; putting `min-w-0` or layout-only classes on the text-group wrapper avoids accidentally changing the title style. Do not retain old heading sizes, margins, icon dimensions or global header rules by default. Public header icon sizing and the [control/icon rules](control-composition.md) take precedence over legacy values.
+The current `PageTitle` defaults to `size="compact"`. Choose `size="heading"` for a deliberate larger heading. A layout-only className no longer changes the default preset. Check installed types for older versions. Keep width and truncation on the text group when possible and follow the [control/icon rules](control-composition.md).
 
 When `PageContentHeader` contains `PageSubnav` and `PageActions`, keep those parts as direct rendered children: its current selectors normalize navigation padding and align actions by their slots. Route navigation uses links and active-route semantics; local panel switching uses the installed Tabs provider/list/trigger/content contract. Do not wrap route changes in fake local Tabs or put edit/delete buttons inside `PageSubnav` to obtain alignment.
 
@@ -46,7 +46,9 @@ When `PageContentHeader` contains `PageSubnav` and `PageActions`, keep those par
 
 A detail page separates path/context, optional record navigation, resource summary and optional business tabs. Do not apply the list page's title placement to all four regions. The summary groups resource artwork, title with adjacent status, description below, and resource actions alongside it. Status is outside the h1; a description is not a subtitle inserted into the title text.
 
-If using the installed `ResourceDetailLayout`, it owns `PageLayout`, its headers and `PageContent`. Supply these verified public inputs rather than nesting another page layout or copying its internal summary markup:
+For a managed resource, use the [ResourceDetailPage example](page-templates.md#resource-detail). In an existing PageContent pass `embedded detailNavigation={null}` and let the block own the record row. A truthy `contentHeader` suppresses the default path and record row. Reserve it for an explicitly combined host header.
+
+For the generic `ResourceDetailLayout` API, the layout owns PageLayout, headers and PageContent by default. Use embedded only inside an existing non-scrolling outlet. The layout still owns the summary, title and PageBody. The following inputs apply to that lower-level API.
 
 | Public input | Responsibility in the current implementation |
 | --- | --- |

@@ -6,6 +6,8 @@ Use [Component and style reporting](usage-reporting.md) for the final usage inve
 
 ## Discover available checks
 
+Run the project's typecheck and production build across all changed routes, including any return list added for a detail page. Report each failed or unavailable command separately from browser results. If `DataTable` expects `Table<T>` and TypeScript reports missing table methods, check the [hook return shape](resource-list-structure.md#datatable-api) before changing types.
+
 Inspect the target project's package scripts, CLI help, and installed dependencies. Do not assume a future Zeron usage checker or MCP exists.
 
 Common current capabilities may include:
@@ -19,6 +21,12 @@ Common current capabilities may include:
 `doctor --check` does not automatically prove that managed source is unchanged, component usage is semantically correct, styles respect contracts, or the page behaves correctly. Inspect what the current command actually checks.
 
 If a future `zeron-ui inspect`, `contract`, or `check` command is present in CLI help, use its documented behavior. Do not invoke these names merely because they appear in planning material.
+
+## API and build checks
+
+Start at the import resolved by the target application. Check exported members, option types and the condition that makes an error visible. For example, the current Zeron `ToastFunction` accepts `toast(message, { status: "warning" })` and has no `toast.warning` method. For a custom validation message, the installed Field may require `<FieldError match role="alert">{error}</FieldError>` inside the error branch. Follow the installed version and preserve native validation where used.
+
+Typecheck the first working integration before repeating the same API in other views. For page deliveries run the available production build after the last fix. Record both results and any baseline failures. A development server can render code that fails the production build. Exercise invalid input in the actual dialog and assert visible explanatory text, retained draft and successful correction.
 
 ## Design-lint feedback loop
 
@@ -68,6 +76,10 @@ Confirm the planned or installed files, aliases, dependency versions, required p
 In a consumer project, test the installed consumer imports. A passing build of the Zeron source monorepo does not prove that consumer aliases or the Registry closure are correct.
 
 ### Contract usage
+
+For page work run [layout acceptance](layout-acceptance.md) against the preselected layout, page pattern, account, scope and variant. Use the expected layout even when the resulting DOM contains no Zeron components. Controls-only reports do not cover layout adoption. Test the [account theme submenu and project transitions](shell-context.md#验收) on affected shells and keep uncovered cases explicit.
+
+For each route use the matching [template](page-templates.md) and supply the known catalog detail prefix for href-based navigation. Record structure and geometry from the scoped report. Keep interaction and visual review unchecked until you exercise the flows and inspect the rendered screens. Save each snapshot alongside the separate evidence and note any gaps.
 
 Review the change for:
 

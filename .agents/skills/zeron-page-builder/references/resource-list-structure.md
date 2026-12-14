@@ -6,6 +6,21 @@ Inspect the installed version's types and matching component guides before imple
 
 Apply the full page hierarchy only when the page layout is in scope. A list embedded in a dashboard, tab, dialog or existing page body reuses that host: apply the relevant toolbar/table/query rules without adding another PageLayout, header or scroll owner. Read-only lists do not need selection or mutations that the product lacks.
 
+## DataTable API
+
+Check the installed hook and table types, including on a secondary list used to return from a detail page. The hook returns an object containing the table instance. Pass the destructured instance to the component. Keep the rows and column definitions stable between renders.
+
+```tsx
+"use client";
+import { DataTable, useDataTable } from "@/components/ui/data-table";
+
+const columns = [{ accessorKey: "name", header: "名称" }];
+export function Records({ data }: { data: { id: string; name: string }[] }) {
+  const { table } = useDataTable({ data, columns, getRowId: row => row.id });
+  return <DataTable table={table} />;
+}
+```
+
 ## Page hierarchy and ownership
 
 ```text
@@ -27,9 +42,10 @@ One existing or scope-authorized application shell
 Follow [page header contracts](page-header-contracts.md#compose-the-list-header) for this choice. `PageHeaderContent` is a horizontal row; title and description need a text-group wrapper. Do not add a title to a path-only header or place table query controls in the page header merely to fill the outline.
 
 - Reuse the existing host for scoped work. Full migration may replace it through public shell/navigation components, but never nest a second application shell around the list.
-- Use `PageLayout` for page width/gutter, `PageHeader` for context, `PageContent` for the bordered content surface and `PageBody` for its vertical scrolling. Preserve their installed direct-child/slot contracts. Allow the list to use available content width through supported layout controls; do not copy old max-width, margin or padding systems.
+- Follow the [full-width starter](layout-starters.md#sidebar-resource-list). Use `PageLayout size="full" gutter="default"` for outer width and spacing. The current PageBody defaults to a 1280px cap. For a full-width table use `PageContent > PageBody className="max-w-none p-3" > DataTable`. With an existing body keep the host spacing. Put path context in PageHeader. If a title is needed, give it one owner in PageHeader or PageContentHeader.
 - Keep optional headers optional. Add peer tabs only for real product views; do not invent a classification-management tab because an example contains one. Do not duplicate titles, breadcrumbs or creation buttons across headers and toolbar.
-- On a full page the normal vertical scroll owner is `PageBody`; embedded regions retain their host's scroll contract. DataTable owns local horizontal overflow and pagination. Keep height constrained by the host and allow flex/grid children to shrink. Avoid extra fixed-height scroll wrappers and page-wide horizontal overflow. Preserve DataTable's built-in border/surface inside PageContent; the no-duplicate-frame rule forbids extra project Card/Container wrappers, not the components' own surfaces.
+- On a full page the normal vertical scroll owner is `PageBody`. Embedded regions retain their host's scroll contract. DataTable owns local horizontal overflow and pagination. Keep height constrained by the host and allow flex/grid children to shrink. Avoid extra fixed-height scroll wrappers and page-wide horizontal overflow. Preserve DataTable's built-in border/surface inside PageContent without an extra project Card or Container.
+- Check the actual space left by pinned columns inside the table. At phone widths scroll to the end and verify a pointer can reach the last data cell. When pinning would obscure the other columns, use responsive column pinning through the table's public state or an updated list block. Confirm pins return on wider layouts without clearing the query.
 - Add `PageColumns > PagePrimary + PageAside` only for an actual master-detail task, preserving direct DOM children. On narrow screens, use a verified public drawer/detail pattern with focus return instead of squeezing an unreadable aside.
 
 ## Toolbar and base components

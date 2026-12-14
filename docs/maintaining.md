@@ -73,6 +73,35 @@ Registry instead of relying on an unpublished package name.
 
 Dependencies resolve automatically. Font weight animations require the [Inter](https://fonts.google.com/specimen/Inter) variable font.
 
+## Maintain the Zeron layout skills
+
+For new pages and page reviews, start with [zeron-page-builder](../.agents/skills/zeron-page-builder/SKILL.md). Use [swap-to-zeronui](../.agents/skills/swap-to-zeronui/SKILL.md) for scoped or full design-system migrations. Both workflows use the same page and layout references.
+
+| Decision | Source |
+| --- | --- |
+| Account, tenant, project and theme ownership | [Shell context](../.agents/skills/zeron-page-builder/references/shell-context.md) |
+| Which task and route the user is on | [Page patterns](../.agents/skills/zeron-page-builder/references/page-patterns.md) |
+| How to compose a resource list, managed detail, catalog, catalog detail or settings page | [Five templates](../.agents/skills/zeron-page-builder/references/page-templates.md), selected by `pagePattern` |
+| Which missing shell or layout region to add | [Six starters](catalog/layout-starters.ts), selected by `layoutStarterId` |
+| What to measure before and after each action | [Layout acceptance](../.agents/skills/zeron-page-builder/references/layout-acceptance.md) and [blind review cases](../tests/fixtures/skill-decisions/layouts/review.md) |
+
+Keep the two IDs separate. A catalog and its detail can share a top navigation starter. For managed detail the expected layout, labels, fields and totals come from each tab’s input. The review cases stay outside the distributed skills.
+
+Edit `docs/catalog/layout-starters.ts` and run `node scripts/generate-skill-layouts.mjs` to refresh the tracked `references/layout-starters.md`. Update [the reference list](../.agents/skills/zeron-page-builder/assets/text-references.json) when adding or renaming a bundled file. Rebuild the Registry first if its sources changed. Verify the two skills and the catalog together.
+
+```sh
+node scripts/generate-skill-layouts.mjs --check
+pnpm skills:build
+pnpm agents:guides:check
+pnpm agents:guides:examples:check
+pnpm agents:build
+pnpm agents:check
+pnpm test:mcp
+pnpm test:controls:browser
+```
+
+Review tracked `public/llms*.txt` changes against the corresponding catalog inputs. Keep generated `public/skills/`, `public/ai/`, `docs/generated/agent-runtime/` and local evaluation output out of Git. Before replacing a global installation, compare both directories against the same manifest and preserve any local edits.
+
 ## Migrate an existing application
 
 The repository includes a paired `swap-to-zeronui` and `zeron-page-builder`
