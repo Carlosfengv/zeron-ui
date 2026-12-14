@@ -19,6 +19,10 @@ Read [scope and completion](references/scope-and-completion.md) first. Use the p
 
 ## Map and migrate
 
+For each affected page or panel, first map [account, tenant and project ownership](../zeron-page-builder/references/shell-context.md) and the [page pattern](../zeron-page-builder/references/page-patterns.md). Separate management list/detail from discovery catalog/detail. For an in-scope signed-in shell use UserAccount with the shared theme and onThemeChange in its dropdown. Preserve actual tenant and workspace grants, switching and route guards. Keep inherited controls outside the migrated region.
+
+Read the matching [page template](../zeron-page-builder/references/page-templates.md) and [layout acceptance](../zeron-page-builder/references/layout-acceptance.md) before JSX. Use the [six layout starters](../zeron-page-builder/references/layout-starters.md) only for missing regions in scope. Keep the existing plan schema. Record the starter ID, host boundaries, target tree, width, tab placement, responsive behavior and scroll owners in the region mapping. For [managed detail](../zeron-page-builder/references/page-patterns.md#资源列表与资源详情), map each tab’s actual list, independent fields and total before choosing its layout. Preserve these associations when labels or order change.
+
 Read [migration workflow](references/migration-workflow.md) before writes. For shadcn-style sources, read the [source profile](references/source-profiles/shadcn.md), then verify local modifications and installed target APIs.
 
 Select by semantic region before mapping individual controls. Follow the builder's [selection guide](../zeron-page-builder/references/selection-guide.md) and record candidates, pinned source, public API fit, adoption and reasons for rejecting a matching block. Classify each task as direct, adapt, compose or gap. Never reject a structurally matching `data-block` or `template` block merely because its demo domain nouns or sample fields differ, and never downgrade a page region to ad-hoc `div` wrappers in place of `AppShell`, `PageLayout`, or `ResourceDetailLayout`. Trace all callers, including re-exports and shared wrappers. Preserve real integrations; do not replace them with block demos or add unsupported product features. Inspect hidden states and overlays as well as visible pages.
@@ -38,6 +42,10 @@ Apply the builder's [control composition rules](../zeron-page-builder/references
 Continue routine decisions already authorized by the task. Ask only for an unresolved product choice, broader scope or otherwise unauthorized action; finish independent work first. If capabilities are missing, record the exact requirement and smallest viable resolution without inventing props or silently dropping functionality.
 
 ## Verify and finish
+
+Check [installed APIs and builds](../zeron-page-builder/references/verification.md#api-and-build-checks). Apply the builder's [state checks](../zeron-page-builder/references/layout-acceptance.md#按状态验收) to affected routes at desktop and phone widths. Include `--layout`, `--pattern`, `--account` and `--context` where applicable. Revisit the source after navigation, saving or dismissal. Measure each in-scope view under its own contract. Exercise inherited boundaries without migrating unrelated pages.
+
+Test the account theme submenu, collapsed switching, focus, session and authorization changes for affected shells. Check mobile drawers open and closed. Bind each report to its route, state and mapping ID. Retest failures and affected transitions. Track structure, geometry, interactions and visual comparison separately. Missing states keep the affected mapping unverified.
 
 Read [verification and recovery](references/verification-and-recovery.md). Re-scan after cleanup; inspect old imports, styles, providers, direct dependencies and shared consumers. Typecheck, build and exercise the affected business flows, narrow/wide layouts, keyboard focus and overlays.
 

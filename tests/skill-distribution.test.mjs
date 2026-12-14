@@ -75,6 +75,14 @@ describe("public skill distribution", () => {
     const verifier = path.join(destination, "swap-to-zeronui/scripts/verify-evidence.mjs");
     const args = [verifier, "--cwd", project, "--index", "evidence-index.json"];
     const execute = promisify(execFile);
+    // The state helper consumes the host's Playwright page. Its relative
+    // inspector import must work outside the repository without installing Zeron.
+    const steps = await execute(process.execPath, ["--input-type=module", "-e", `
+      import { resourceDetailTabs } from "./.agents/skills/zeron-page-builder/scripts/check-layout-states.mjs";
+      const tabs = resourceDetailTabs({ layout: "resource-detail-skeleton", pattern: "resource-detail" });
+      console.log(JSON.stringify(tabs.map(tab => tab.expectation.scroll)));
+    `], { cwd: project });
+    expect(JSON.parse(steps.stdout)).toEqual(["columns", "body", "columns", "body", "body"]);
     expect(JSON.parse((await execute(process.execPath, args)).stdout).status).toBe("passed");
     await writeFile(path.join(project, "package.json"), "{}");
     await expect(execute(process.execPath, args)).rejects.toMatchObject({ code: 1 });

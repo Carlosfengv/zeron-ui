@@ -18,6 +18,8 @@ These responsibilities guide selection; they are not a mandatory nesting templat
 
 ## AppShell
 
+Determine [account, theme and project ownership](shell-context.md) before adding shell controls. Reuse the host's session and shared theme. For a signed-in shell use the existing UserAccount dropdown's theme submenu and test collapsed and mobile access.
+
 `AppShell` supports sidebar and stacked application layouts. Its child components represent the sidebar, header, and main region. Use one shell for one application region; preserve an existing host for ordinary work, or replace it when authorized by full migration scope.
 
 The current source uses direct-child `data-slot` selectors to place header, main, and sidebar tracks. A real DOM wrapper between the shell and these parts can change the layout. A React Fragment does not create a DOM node, so judge the rendered structure rather than JSX indentation alone.

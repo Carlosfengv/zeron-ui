@@ -4,6 +4,13 @@
 
 State the task scope, files checked/total, distinct component kinds and JSX use count, remaining errors/warnings and static check status in one short paragraph. Include new/existing/resolved counts only when the baseline is comparable.
 
+## Layout evidence for page work
+
+| Route, pattern, state and viewport | Structure | Geometry | Interaction | Visual | Evidence |
+| --- | --- | --- | --- | --- | --- |
+
+Use passed, failed or unchecked for each dimension. Link raw measurements, action assertions and screenshots by state, including the destination and restored route. Keep the drawer's open and closed observations together. Record typecheck and production build separately. Omit this section for controls-only changes.
+
 ## Components
 
 | Category | Components used | Kinds / JSX uses |

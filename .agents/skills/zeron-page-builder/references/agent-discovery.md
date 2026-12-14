@@ -17,6 +17,15 @@ code; a current catalog does not authorize overwriting them.
 4. Inspect the returned dry run before installation. Integrate through actual
    installed paths and public contracts, then check the affected business flow.
 
+For page work inspect `shell`, `pageArchetype`, `pagePattern` and `layoutStarterId`.
+Check [identity ownership](shell-context.md) and [page patterns](page-patterns.md) against the active host.
+For resource-list, resource-detail, catalog, catalog-detail and settings, request
+`get_skill` for `zeron-page-builder` with `references/page-templates.md` as the reference
+and the pattern ID as `section`. For missing shell regions or custom compositions
+request `references/layout-starters.md` with the starter ID. Inspect the active variant
+and [acceptance rules](layout-acceptance.md) before choosing the scope. If older
+catalogs lack these references, use the matching installed Block and verify the public types.
+
 Keep the version on every subsequent call, including paginated reads and
 `get_skill`. A cursor belongs to its original version and parameters. If the
 service returns `VERSION_UNAVAILABLE`, use the previously saved fixed catalog

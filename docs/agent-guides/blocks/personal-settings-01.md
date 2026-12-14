@@ -25,7 +25,7 @@ related:
 
 - **所属页面母版**：**分组导航设置中心（Categorized Settings Workspace Archetype）**。
 - **空间与呼吸感法则**：
-  - **左局部导航 + 右居中限宽表单区**：当设置项跨越多个维度（个人资料、API Keys、模型服务商、安全凭证、账单用量）时，左侧提供清晰的分类导航栏，右侧内容区**必须限制在舒适阅读宽度（`max-w-3xl` / `PageLayout size="md"`）**，绝不让单行输入框橫跨整个宽屏显示器。
+  - 多分区设置使用 `PageLayout size="full"`，`PageSidebar` 与 `PageContent` 直接并列。在正文内限制表单宽度，密集表格按任务使用可用空间。单独的短表单可以使用 `PageLayout size="md"`。
   - **卡片分组与就地保存**：每个设置小节按职责封装为语义清晰的 `Card` 或 `border-hairline` 分组，每个独立配置卡的更改操作就近放置在卡片底栏或右侧，危险操作（如吊销密钥、删除账号）单独置于页面最底部。
 
 ## Use when
@@ -34,7 +34,7 @@ related:
 
 ## Do not use when
 
-- 仅需在页面一角嵌入紧凑的主题/语言/圆角外观偏好卡片：直接使用局部区块 `appearance-settings-01` 或头像下拉 `user-account-01`。
+- 仅需切换跟随系统、浅色或深色时，使用 `user-account-01` 的主题子菜单。宿主已有账户入口时沿用同一份偏好，接入模板时避免重复展示示例主题控件。
 
 ## 直接安装与集成契约
 
