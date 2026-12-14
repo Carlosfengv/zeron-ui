@@ -15,9 +15,9 @@ related:
 
 # User Account
 
-Use for a signed-in user's account entrance in a sidebar footer or header (`menuSide="bottom"`). Reuses SidebarAccountMenu and its keyboard-accessible submenus. Supply `user`; do not embed authentication or product routes in this block.
+Keep one account menu per signed-in shell. Place it in `SidebarFooter` below the scrolling navigation. Use `compact` for a collapsed desktop sidebar and the full row in the mobile drawer. For a top navigation shell, put a compact account in `TopNavActions` with `menuSide="bottom"`. Reuse the host menu on nested pages.
 
-Pair controlled `theme` with `onThemeChange`, and `locale` / `localeOptions` with `onLocaleChange`. Actions with no handler are hidden. Theme values are `system`, `light`, and `dark`. The host owns theme application, persistence, translations and route changes. Preserve search and hash when changing language. Share one preference source with PersonalSettings, supplying its `localeOptions` from the same list.
+Use the account dropdown’s theme submenu for `system`, `light`, and `dark`. Pair controlled `theme` with `onThemeChange` and persist `system` as the preference. Avoid a second switch in navigation or project settings. Pair `locale` and `localeOptions` with `onLocaleChange`. The host owns persistence, translations and route changes. Preserve search and hash when changing language. Share the same locale options with PersonalSettings.
 
 `onOpenSettings` navigates to the settings page. `onSignOut` must await the real session invalidation and then clear account data / navigate. Rejected promises leave the account visible and show localized failure copy. Pending actions are disabled; share `pendingAction` and `error` across multiple mounted entrances. Do not report success before the host completes the action.
 

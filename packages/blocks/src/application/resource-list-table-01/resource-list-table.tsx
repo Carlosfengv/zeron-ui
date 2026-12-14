@@ -34,6 +34,7 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Badge, type BadgeStatus } from "@zeron/ui/badge";
@@ -184,8 +185,8 @@ export interface ResourceListTableProps
   onQueryStateChange?: (queryState: ResourceListTableQueryState) => void;
   /** Highlights the active row for master-detail compositions. */
   activeRowId?: string | null;
-  /** Activates a resource row without taking over nested controls. */
-  onRowActivate?: (resource: ResourceListItem) => void;
+  /** Activates a row with the filtered, sorted record order (before local pagination). */
+  onRowActivate?: (resource: ResourceListItem, records: readonly ResourceListItem[]) => void;
   /** Replaces the standard toolbar while one or more rows are selected. */
   renderBulkActions?: (
     context: ResourceListTableBulkActionContext
@@ -666,23 +667,32 @@ const resourceBrandIcons = {
   zoom,
 } satisfies Record<ResourceListBrandIcon, { svg: string }>;
 
-function ResourceLeading({ resource }: { resource: ResourceListItem }) {
+/** Shared brand mark for list identities and resource details. */
+export function ResourceListItemIcon({ resource, size = "sm" }: { resource: ResourceListItem; size?: "sm" | "md" | "lg" }) {
   const Icon = useIcon(resource.iconName ?? "brain");
   const brandIcon = resource.brandIcon
     ? resourceBrandIcons[resource.brandIcon]
     : undefined;
 
-  return (
-    <InfoItemLeading className="border-hairline border-border bg-surface-overlay text-fg-brand">
-      {brandIcon ? (
+  const dimensions = { sm: 20, md: 24, lg: 28 };
+  const brandSizes = { sm: "[&>svg]:size-5", md: "[&>svg]:size-6", lg: "[&>svg]:size-7" };
+  return brandIcon ? (
         <span
           aria-hidden
-          className="[&>svg]:block [&>svg]:size-5"
+          data-slot="resource-list-item-icon"
+          data-brand={resource.brandIcon}
+          className={cn("[&>svg]:block", brandSizes[size])}
           dangerouslySetInnerHTML={{ __html: brandIcon.svg }}
         />
       ) : (
-        <Icon aria-hidden="true" size={20} strokeWidth={1.5} />
-      )}
+        <Icon aria-hidden="true" size={dimensions[size]} strokeWidth={1.5} />
+      );
+}
+
+function ResourceLeading({ resource }: { resource: ResourceListItem }) {
+  return (
+    <InfoItemLeading className="border-hairline border-border bg-surface-overlay text-fg-brand">
+      <ResourceListItemIcon resource={resource} />
     </InfoItemLeading>
   );
 }
@@ -778,12 +788,10 @@ export function ResourceListTable({
     const nameColumn: ColumnDef<ResourceListItem, unknown> = {
       accessorKey: "name",
       header: labels.name,
-      cell: ({ row }) => (
-        <ResourceListItemIdentity
-          resource={row.original}
-          showDescription={preset !== "category"}
-        />
-      ),
+      cell: ({ row }) => {
+        const identity = <ResourceListItemIdentity resource={row.original} showDescription={preset !== "category"} />;
+        return preset === "mcp" ? <div className="max-w-xs">{identity}</div> : identity;
+      },
       filterFn: resourceSearchFilter,
       meta: { label: labels.name },
     };
@@ -981,6 +989,29 @@ export function ResourceListTable({
     [queryState]
   );
   const [isTableMounted, setIsTableMounted] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [unpinColumns, setUnpinColumns] = useState(false);
+
+  useEffect(() => {
+    const area = sectionRef.current?.querySelector('[data-slot="data-table-scroll-area"]');
+    const headers = Array.from(area?.querySelectorAll("thead th") ?? []);
+    if (!area || headers.length < 2) return;
+    // Auto-sized identity cells can consume the entire horizontal viewport.
+    // Keep the pin only when there is room to read each other column in turn.
+    const measure = () => {
+      const widths = headers.map(cell => cell.getBoundingClientRect().width);
+      // The standard inventory also pins selection and the trailing action.
+      const pinned = preset === "resource" ? widths[0] + widths[1] + widths[widths.length - 1] : widths[0];
+      const others = preset === "resource" ? widths.slice(2, -1) : widths.slice(1);
+      setUnpinColumns(area.scrollWidth > area.clientWidth + 1 && pinned + Math.max(0, ...others) > area.clientWidth + 1);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    headers.forEach(cell => observer.observe(cell));
+    return () => observer.disconnect();
+  }, [preset]);
 
   useEffect(() => {
     setIsTableMounted(true);
@@ -1053,16 +1084,17 @@ export function ResourceListTable({
           }
         : undefined,
     rowCount: queryState ? (totalRowCount ?? resources.length) : undefined,
-    state: queryState
-      ? {
-          columnFilters: controlledColumnFilters,
-          pagination: {
-            pageIndex: queryState.pageIndex,
-            pageSize: queryState.pageSize,
-          },
-          sorting: controlledSorting,
-        }
-      : undefined,
+    state: {
+      ...(unpinColumns ? { columnPinning: { left: [], right: [] } } : {}),
+      ...(queryState ? {
+        columnFilters: controlledColumnFilters,
+        pagination: {
+          pageIndex: queryState.pageIndex,
+          pageSize: queryState.pageSize,
+        },
+        sorting: controlledSorting,
+      } : {}),
+    },
   });
   const nameColumn = table.getColumn("name");
   const categoryColumn = table
@@ -1081,6 +1113,7 @@ export function ResourceListTable({
 
   return (
     <section
+      ref={sectionRef}
       aria-label={ariaLabel ?? labels.ariaLabel}
       className={cn(
         surface === "framed"
@@ -1098,7 +1131,7 @@ export function ResourceListTable({
         isLoading={isLoading}
         loadingMessage={loadingMessage}
         onRowActivate={
-          onRowActivate ? (row) => onRowActivate(row.original) : undefined
+          onRowActivate ? (row) => onRowActivate(row.original, table.getSortedRowModel().rows.map((item) => item.original)) : undefined
         }
         table={table}
       >

@@ -59,7 +59,7 @@ describe("Resource List Page 1 block contract", () => {
   it("shares the application Sidebar and composes the resource page preset", () => {
     expect(source).toContain("<ResourceWorkspaceShell");
     expect(shellSource).toContain(
-      '<SidebarProvider defaultOpen breakpointBehavior="collapse">'
+      '<SidebarProvider defaultOpen>'
     );
     expect(shellSource).toContain('collapsible="icon"');
     expect(shellSource).toContain('width="280px"');
@@ -69,24 +69,13 @@ describe("Resource List Page 1 block contract", () => {
     expect(shellSource).toContain('{ value: "infrastructure", label: "基础设施" }');
     expect(shellSource).toContain("<SidebarGroupLabel>{group.label}</SidebarGroupLabel>");
     expect(shellSource).toContain("<DropdownMenu>");
-    expect(shellSource).toContain(
-      '<SidebarHeader className="space-y-1 px-2 py-1.5">'
-    );
-    expect(shellSource).toContain(
-      '<div className="flex min-w-0 items-center gap-1">'
-    );
-    expect(shellSource).toContain('primary={workspace.name}');
-    expect(shellSource).toContain('trailing={<ChevronDown aria-hidden className="size-4" />}');
-    expect(shellSource).toContain('Z\n                      </SidebarIdentityAvatar>');
-    expect(shellSource).toContain('checked={item.id === workspace.id}');
+    expect(shellSource).toContain("<AppShellSidebar>");
+    expect(shellSource).toContain("primary={workspace.name}");
+    expect(shellSource).toContain("checked={item.id === workspace.id}");
     expect(shellSource).toContain("<UserAccount");
-    expect(shellSource).toContain('user={{ name: accountName, email: accountEmail, avatar: accountAvatar }}');
-    expect(shellSource).toMatch(
-      /<SidebarTrigger\s+className="shrink-0 group-data-\[state=collapsed\]\/sidebar:hidden"\s+label="收起管理后台导航"\s+size="xs"\s+\/>/
-    );
-    expect(shellSource).toMatch(
-      /<SidebarTrigger[\s\S]*?className="hidden shrink-0 group-data-\[state=collapsed\]\/sidebar:inline-flex"[\s\S]*?icon=\{[\s\S]*?<SidebarIdentityAvatar className="rounded-lg" tone="brand">[\s\S]*?Z[\s\S]*?<\/SidebarIdentityAvatar>[\s\S]*?label="展开管理后台导航"[\s\S]*?\/>/
-    );
+    expect(shellSource).toContain("compact={compact}");
+    expect(shellSource).toContain('data-scope-switcher={scopeKind}');
+    expect(source).toContain("<ResourceWorkspaceTrigger />");
     expect(source).toContain('aria-label="MCP 资源管理"');
     expect(categorySource).toContain(
       "<PageContentHeader>{navigation}</PageContentHeader>"

@@ -21,11 +21,12 @@ related: ["app-shell", "nav-menu", "nav-item", "sidebar-identity-row", "sidebar-
 - Sidebar 的 collapsible 支持 icon/offcanvas/none；width/collapsedWidth/mobileWidth 用公开参数设置。
 - Header/Content/Footer 组合身份、分组导航与账户操作；NavMenu 提供官方导航组反馈，不能用一组独立 NavItem 假定相同效果。
 - SidebarContent 的 className 作用于外层 ScrollArea，contentClassName 作用于内部内容层。内部已有间距，调整其参数时不要再叠加外层 padding 和组 margin。
-- 折叠头像账户菜单应根据 useSidebar 设置 compact，参见 SidebarAccountMenu 指南。
+- 有租户或项目切换器时，SidebarHeader 只放切换器，去掉单独的 Logo 和占位。折叠时用当前租户或项目的头像打开同一菜单，保留可访问名称。只有静态身份时可按下例展示。
+- 已登录应用把 UserAccount 放在 SidebarFooter，主题切换在账户下拉菜单内。桌面折叠时使用 compact，手机抽屉使用完整账户行。实际测量账户行与侧栏底边的距离，避免额外留白。
 
 ## 最小正确组合
 
-工作区 import 展示公开 API；消费者使用实际安装别名。以下例子完整定义业务输入，不代表已经接入后端。
+下例用单个静态工作区和 SidebarAccountMenu 展示基础槽位。需要身份切换和账户偏好时，参考 `resource-list-page-01` 与 `user-account-01`。工作区 import 展示公开 API，消费者使用实际安装别名。
 
 ```tsx
 import { useState } from "react";

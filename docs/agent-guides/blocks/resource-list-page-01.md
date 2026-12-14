@@ -19,7 +19,7 @@ related:
 
 ## Agent intent
 
-优先使用此 Block 搭建 MCP 管理工作区。它复用 Sidebar Basic 应用壳层，并按 Zentirx MCP 管理设计通过现有 `Tabs` 与 `ResourceListTable` 组合 MCP 列表和分类管理。
+这个 Block 适用于同时需要资源列表和分类管理的工作区。MCP 是示例数据。只有单一列表的页面可直接组合 `PageLayout` 与 `DataTable`，无需添加分类页签。
 
 ## Use when
 
@@ -36,7 +36,7 @@ related:
 ## Integration
 
 ```tsx
-import { ResourceListPage } from "@zeron/blocks/resource-list-page-01";
+import { ResourceListPage } from "@/components/blocks/resource-list-page-01";
 
 <ResourceListPage
   dataMode="controlled"
@@ -45,7 +45,9 @@ import { ResourceListPage } from "@zeron/blocks/resource-list-page-01";
   workspaceId={workspaceId}
   workspaces={workspaces}
   onCreate={openCreate}
-  onEdit={openResource}
+  account={{ user, theme, onThemeChange: setTheme }}
+  tableProps={{ onRowActivate: openResource }}
+  onEdit={openEditDialog}
   onRefresh={refreshResources}
   onWorkspaceChange={setWorkspaceId}
   onNavigationSelect={navigate}
@@ -54,9 +56,11 @@ import { ResourceListPage } from "@zeron/blocks/resource-list-page-01";
 
 真实业务接入必须使用 `dataMode="controlled"`，此时缺失数据会显示加载或空状态，不会回退到内置 mock。文档预览和原型才使用默认的 `dataMode="demo"`。MCP 使用稳定的 `categoryId` 关联分类；`category` 仅作为列表中的本地化展示名称，不应承担外键职责。
 
-替换 `navigation`、`workspaces`、`breadcrumb`、`accountName` 和 `accountEmail` 以匹配产品。Workspace 推荐使用 `{ id, name }`，通过 `workspaceId` 和 `onWorkspaceChange` 受控；稳定 ID 也用于在 Workspace 切换时隔离表格的选择状态。字符串 Workspace 与 `workspaceName` 仅用于兼容旧用法。
+用 `tableProps.onRowActivate(resource, records)` 打开详情。`records` 是当前表格筛选、排序后的记录，服务端分页时需从数据层获取跨页顺序。`onEdit` 用于在当前位置打开配置 Dialog。编辑和查看分别按权限接入。
 
-导航项可提供真实的 `href` 和显式 `group`，不要依赖数组位置表达 Workspace / Manage 分组。账户头像可通过 `accountAvatar` 替换；使用 `onAccountAction` 接入默认账户操作，或通过 `accountSections` 替换完整菜单。`activeNavigation` 应由真实路由状态提供。`activeSection`、`onSectionChange` 可受控同步当前 Tab，`sectionContent` 可替换 MCP 列表或分类管理内容。
+按业务提供 `navigation`、`breadcrumb` 和已授权的 `workspaces`。每项使用稳定的 `id`、`name` 和可选 `avatar`，通过 `workspaceId` 和 `onWorkspaceChange` 受控。仅切换租户时用 `scopeKind="tenant"`。菜单独占侧栏头部，折叠后用当前对象的头像继续切换。
+
+通过 `account` 接入底部 `UserAccount`，在账户菜单中提供跟随系统、浅色和深色选项。`accountSections`、`onAccountAction` 供旧接入使用。导航项使用真实的 `href` 和显式 `group`。`activeNavigation` 跟随路由，`activeSection`、`onSectionChange` 同步当前页签，`sectionContent` 可替换列表或分类管理内容。
 
 Block 默认展示 `defaultMcpResourceListItems` 与 `defaultMcpCategoryItems`，用于本页原型。每条 MCP 的 `categoryId` 关联分类，分类数量与右侧详情在 `categoryDataMode="client"` 下从完整 MCP 数据实时计算；默认 mock 覆盖办公协同、代码开发、创意设计和销售，并使用项目已有的 `@thesvg/icons` 产品标识。
 
@@ -87,10 +91,9 @@ Block 保留 Sidebar Basic demo 顶部的 Workspace 切换 dropdown、Workspace 
 
 ## Verification checklist
 
-- [ ] 桌面端显示左侧导航，折叠后可恢复。
-- [ ] Sidebar 顶部显示当前 Workspace，dropdown 可切换候选 Workspace。
-- [ ] Sidebar 底部显示个人头像、姓名和邮箱，账户 dropdown 可打开。
-- [ ] 窄屏下 Sidebar 按 Basic demo 的图标折叠模式工作。
+- [ ] 桌面用路径栏按钮收展侧栏。折叠时点击当前项目头像打开切换菜单，选择后仍保持收起。手机用同一收展按钮打开完整抽屉。
+- [ ] 账户贴近底部，主题子菜单可操作。切换范围后，顶部头像、选中项和业务数据同步变化。
+- [ ] 进入详情并返回后保留列表状态。取消编辑不修改记录。
 - [ ] 默认显示 MCP 列表，包含名称、分类、状态与可见范围。
 - [ ] MCP 列表与分类管理 Tabs 可切换并保持正确激活状态。
 - [ ] 分类管理显示分类名称与后端权威 MCP 数量。
