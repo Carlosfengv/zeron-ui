@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Registry Blocks stay framework-agnostic. */
 
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
@@ -22,6 +22,16 @@ import {
   DropdownMenu,
   DropdownTrigger,
 } from "@zeron/ui/dropdown";
+import { Empty, EmptyTitle } from "@zeron/ui/empty";
+import {
+  InfoItem,
+  InfoItemContent,
+  InfoItemDescription,
+  InfoItemGroup,
+  InfoItemLeading,
+  InfoItemTitle,
+  InfoItemTrailing,
+} from "@zeron/ui/info-item";
 import { MenuItem } from "@zeron/ui/menu-item";
 import { ResourceDetailLayout } from "@zeron/ui/resource-detail-layout";
 import {
@@ -36,12 +46,14 @@ import { useIcon } from "@zeron/ui/system/icon-context";
 import { cn } from "@zeron/ui/system/utils";
 import {
   ResourceWorkspaceShell,
+  ResourceWorkspaceTrigger,
   type ResourceWorkspaceShellProps,
 } from "../resource-workspace-shell-01";
 import feishuLogo from "./feishu.svg";
 import mcpMarketIcon from "./mcp-market.svg";
 import {
   defaultResourceDetailPageLabels,
+  type ResourceDetailFieldGroup,
   type ResourceDetailPageChange,
   type ResourceDetailPageData,
   type ResourceDetailPageLabelOverrides,
@@ -53,10 +65,16 @@ function assetUrl(asset: string | { src: string }) {
   return typeof asset === "string" ? asset : asset.src;
 }
 
+const sections = ["overview", "tools", "scope", "usage", "audit"] as const;
+
 export interface ResourceDetailPageProps
   extends Omit<ResourceWorkspaceShellProps, "children"> {
   /** Required business data. Use defaultResourceDetailPageData explicitly for demos. */
   data: ResourceDetailPageData;
+  /** Reuses an existing application shell and content surface. */
+  embedded?: boolean;
+  /** Combined host breadcrumb and record-navigation row. */
+  contentHeader?: ReactNode;
   labels?: ResourceDetailPageLabelOverrides;
   activeSection?: ResourceDetailPageSection;
   defaultSection?: ResourceDetailPageSection;
@@ -77,10 +95,11 @@ export interface ResourceDetailPageProps
   detailNavigation?: ReactNode;
   detailStatus?: ReactNode;
   recordNavigation?: ReactNode;
-  /** Pass null to remove the rail or a render function to consume editable state. */
+  /** Overview only. Other tabs use their own fields from data.sectionDetails. */
   overviewAside?:
     | ReactNode
     | ((context: ResourceDetailPageOverviewContext) => ReactNode);
+  /** Replaces a tab's primary pane. Leave overview unset to render data.markdown. */
   sectionContent?: Partial<Record<ResourceDetailPageSection, ReactNode>>;
 }
 
@@ -169,8 +188,9 @@ function DetailSwitch({
   return (
     <Switch
       checked={checked}
-      className="p-0 [&>span:last-child]:sr-only"
+      className="p-0"
       label={label}
+      labelVisibility="sr-only"
       onCheckedChange={onCheckedChange}
     />
   );
@@ -202,6 +222,7 @@ function ResourceMetadataPanel({
   labels: typeof defaultResourceDetailPageLabels;
 }) {
   const ChevronDown = useIcon("chevron-down");
+  const prefix = useId();
 
   const toggleCategory = (category: string) => {
     const next = categories.includes(category)
@@ -212,8 +233,8 @@ function ResourceMetadataPanel({
 
   return (
     <DetailList className="rounded-xl p-3">
-      <DetailListSection aria-labelledby="resource-basic-properties">
-        <DetailListSectionLabel id="resource-basic-properties">
+      <DetailListSection aria-labelledby={`${prefix}-resource-basic-properties`}>
+        <DetailListSectionLabel id={`${prefix}-resource-basic-properties`}>
           {labels.basicProperties}
         </DetailListSectionLabel>
         <DetailListItem>
@@ -283,8 +304,8 @@ function ResourceMetadataPanel({
 
       <DetailListSeparator />
 
-      <DetailListSection aria-labelledby="resource-authentication">
-        <DetailListSectionLabel id="resource-authentication">
+      <DetailListSection aria-labelledby={`${prefix}-resource-authentication`}>
+        <DetailListSectionLabel id={`${prefix}-resource-authentication`}>
           {labels.authentication}
         </DetailListSectionLabel>
         <DetailListItem className="items-start">
@@ -309,8 +330,8 @@ function ResourceMetadataPanel({
 
       <DetailListSeparator />
 
-      <DetailListSection aria-labelledby="resource-security">
-        <DetailListSectionLabel id="resource-security">
+      <DetailListSection aria-labelledby={`${prefix}-resource-security`}>
+        <DetailListSectionLabel id={`${prefix}-resource-security`}>
           {labels.securityLevel}
         </DetailListSectionLabel>
         <Select
@@ -337,8 +358,8 @@ function ResourceMetadataPanel({
 
       <DetailListSeparator />
 
-      <DetailListSection aria-labelledby="resource-protection">
-        <DetailListSectionLabel id="resource-protection">
+      <DetailListSection aria-labelledby={`${prefix}-resource-protection`}>
+        <DetailListSectionLabel id={`${prefix}-resource-protection`}>
           {labels.protection}
         </DetailListSectionLabel>
         <DetailListItem>
@@ -426,6 +447,73 @@ function MarkdownContent({ markdown }: { markdown: string }) {
   );
 }
 
+function SectionDetails({ groups }: { groups: readonly ResourceDetailFieldGroup[] }) {
+  return (
+    <DetailList>
+      {groups.map(({ title, fields }, index) => (
+        <Fragment key={title}>
+          {index > 0 && <DetailListSeparator />}
+          <DetailListSection aria-label={title}>
+            <DetailListSectionLabel>{title}</DetailListSectionLabel>
+            {fields.map(({ label, value }) => (
+              <DetailListItem key={label}>
+                <DetailListLabel className="max-w-1/2 [overflow-wrap:anywhere]">{label}</DetailListLabel>
+                <DetailListValue className="[overflow-wrap:anywhere]">{value}</DetailListValue>
+              </DetailListItem>
+            ))}
+          </DetailListSection>
+        </Fragment>
+      ))}
+    </DetailList>
+  );
+}
+
+type ListEntry = NonNullable<ResourceDetailPageData["tools"]>[number] & { type?: string };
+
+function DetailResourceRow({ resource }: { resource: ListEntry }) {
+  const Icon = useIcon(resource.iconName ?? (resource.type ? "layers" : "settings"));
+  return (
+    <InfoItem role="listitem">
+      <InfoItemLeading><Icon aria-hidden /></InfoItemLeading>
+      <InfoItemContent className="[overflow-wrap:anywhere]">
+        <InfoItemTitle className="flex flex-wrap items-baseline gap-x-2">
+          {resource.name}
+          {!resource.type && <code className="min-w-0 font-mono text-label font-normal text-fg-subtle">{resource.id}</code>}
+        </InfoItemTitle>
+        {resource.description && <InfoItemDescription>{resource.description}</InfoItemDescription>}
+      </InfoItemContent>
+      {resource.type && (
+        <InfoItemTrailing>
+          <Badge size="sm" status="neutral">{resource.type}</Badge>
+        </InfoItemTrailing>
+      )}
+    </InfoItem>
+  );
+}
+
+function DetailResourceList({ resources, title, empty }: {
+  resources: readonly ListEntry[];
+  title: string;
+  empty: string;
+}) {
+  const heading = useId();
+  return (
+    <section className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <h2 className="text-subtitle font-semibold" id={heading}>{title}</h2>
+        <Badge size="sm" status="neutral">{resources.length}</Badge>
+      </div>
+      {resources.length ? (
+        <InfoItemGroup aria-labelledby={heading} role="list">
+          {resources.map(resource => <DetailResourceRow key={resource.id} resource={resource} />)}
+        </InfoItemGroup>
+      ) : (
+        <Empty reason="no-data" density="compact"><EmptyTitle>{empty}</EmptyTitle></Empty>
+      )}
+    </section>
+  );
+}
+
 function EmptySection({
   description,
   label,
@@ -443,7 +531,9 @@ function EmptySection({
 
 export function ResourceDetailPage({
   activeSection,
+  contentHeader,
   data,
+  embedded = false,
   defaultSection = "overview",
   detailActions,
   detailNavigation,
@@ -474,6 +564,16 @@ export function ResourceDetailPage({
   const [securityLevel, setSecurityLevel] = useState(data.security.level);
   const [protection, setProtection] = useState(data.protection);
   const section = activeSection ?? uncontrolledSection;
+  const layoutRef = useRef<HTMLDivElement>(null);
+  // Start each tab at the top without remounting the tab strip or losing focus.
+  useLayoutEffect(() => {
+    const body = layoutRef.current?.querySelector('[data-slot="page-body"]');
+    if (body) body.scrollTop = 0;
+    body?.querySelectorAll('[data-slot="page-primary"], [data-slot="page-aside"]').forEach(pane => {
+      pane.scrollTop = 0;
+    });
+  }, [data.id, section]);
+
   const ChevronLeft = useIcon("chevron-left");
   const ChevronRight = useIcon("chevron-right");
   const Close = useIcon("x");
@@ -540,8 +640,17 @@ export function ResourceDetailPage({
     published,
     securityLevel,
   };
-  const resolvedOverviewAside =
-    overviewAside === undefined ? (
+  const counts: ResourceDetailPageData["sectionCounts"] = data.sectionCounts ?? {
+    tools: sectionContent?.tools == null ? data.tools?.length ?? data.toolCount : data.toolCount,
+    usage: data.callCount,
+  };
+  const scopeTitle = resolvedLabels.scopeResources ?? resolvedLabels.sections.scope;
+  let aside: ReactNode;
+  if (section !== "overview") {
+    const groups = data.sectionDetails?.[section]?.filter(group => group.fields.length);
+    if (groups?.length) aside = <SectionDetails groups={groups} />;
+  } else {
+    aside = overviewAside === undefined ? (
       <ResourceMetadataPanel
         categories={categories}
         data={data}
@@ -560,16 +669,48 @@ export function ResourceDetailPage({
     ) : (
       overviewAside
     );
+  }
 
-  return (
-    <ResourceWorkspaceShell {...shellProps}>
-      <Tabs
-        className="h-full min-w-0 flex-1"
+  function sectionBody(item: ResourceDetailPageSection) {
+    const custom = sectionContent?.[item];
+    if (custom != null) return custom;
+    if (item === "overview") return <MarkdownContent markdown={data.markdown} />;
+    if (item === "tools" && data.tools) {
+      return <DetailResourceList resources={data.tools} title={resolvedLabels.toolList ?? resolvedLabels.sections.tools}
+        empty={resolvedLabels.emptyTools ?? resolvedLabels.emptySectionDescription} />;
+    }
+    if (item === "scope" && data.scopeResources) {
+      return <DetailResourceList resources={data.scopeResources} title={scopeTitle}
+        empty={resolvedLabels.emptyScope ?? resolvedLabels.emptySectionDescription} />;
+    }
+    return <EmptySection description={resolvedLabels.emptySectionDescription} label={resolvedLabels.sections[item]} />;
+  }
+
+  const path = detailNavigation === undefined ? (
+    <nav
+      aria-label={resolvedLabels.navigationLabel}
+      className="flex min-w-0 items-center gap-2 text-label text-fg-muted"
+    >
+      {resolvedSourceIcon}
+      <span>{resolvedLabels.rootPath}</span>
+      <ChevronRight aria-hidden size={14} strokeWidth={1.5} />
+      <span className="flex h-4 w-5 items-center justify-center overflow-hidden">
+        {resolvedResourceIcon}
+      </span>
+      <span className="truncate text-fg-default">{data.name}</span>
+    </nav>
+  ) : detailNavigation;
+
+  const content = (<Tabs
+        className={cn("h-full min-h-0 min-w-0 flex-1", embedded && shellProps.className)}
         onValueChange={changeSection}
         value={section}
         variant="pill"
       >
         <ResourceDetailLayout
+          ref={layoutRef}
+          embedded={embedded}
+          contentHeader={contentHeader}
           actions={
             detailActions === undefined ? (
               <Button
@@ -583,33 +724,16 @@ export function ResourceDetailPage({
               </Button>
             ) : detailActions
           }
-          aside={
-            section === "overview" ? resolvedOverviewAside : undefined
-          }
-          asideLabel={resolvedLabels.aside}
+          aside={aside}
+          asideLabel={section === "overview" ? resolvedLabels.aside : resolvedLabels.sections[section]}
           asideSide="left"
           asideWidth="25rem"
           className="h-full"
           description={data.description}
           leading={resolvedResourceIcon}
-          navigation={
-            detailNavigation === undefined ? (
-              <nav
-                aria-label={resolvedLabels.navigationLabel}
-                className="flex min-w-0 items-center gap-2 text-label text-fg-muted"
-              >
-                {resolvedSourceIcon}
-                <span>{resolvedLabels.rootPath}</span>
-                <ChevronRight aria-hidden size={14} strokeWidth={1.5} />
-                <span className="flex h-4 w-5 items-center justify-center overflow-hidden">
-                  {resolvedResourceIcon}
-                </span>
-                <span className="truncate text-fg-default">{data.name}</span>
-              </nav>
-            ) : detailNavigation
-          }
+          navigation={embedded ? (contentHeader ? null : path) : <><ResourceWorkspaceTrigger />{path}</>}
           recordNavigation={
-            recordNavigation === undefined ? (
+            embedded && contentHeader ? null : recordNavigation === undefined ? (
               <div className="flex min-h-control-lg w-full items-center gap-3 px-3 py-2">
                 <div className="flex items-center gap-2">
                   <Button
@@ -652,7 +776,7 @@ export function ResourceDetailPage({
               </div>
             ) : recordNavigation
           }
-          scrollMode={section === "overview" ? "columns" : "body"}
+          scrollMode={aside ? "columns" : "body"}
           status={
             detailStatus === undefined ? (
               <Badge status={published ? "info" : "neutral"} size="sm" variant="strong">
@@ -661,46 +785,21 @@ export function ResourceDetailPage({
             ) : detailStatus
           }
           tabs={
-            <TabsList aria-label={resolvedLabels.tabs} className="my-0">
-              <TabItem
-                label={resolvedLabels.sections.overview}
-                value="overview"
-              />
-              <TabItem
-                badge={data.toolCount}
-                label={resolvedLabels.sections.tools}
-                value="tools"
-              />
-              <TabItem label={resolvedLabels.sections.scope} value="scope" />
-              <TabItem
-                badge={data.callCount}
-                label={resolvedLabels.sections.usage}
-                value="usage"
-              />
-              <TabItem label={resolvedLabels.sections.audit} value="audit" />
+            <TabsList aria-label={resolvedLabels.tabs} className="my-0 w-max">
+              {sections.map(item => (
+                <TabItem key={item} value={item} label={resolvedLabels.sections[item]}
+                  badge={item === "overview" ? undefined : counts[item]} />
+              ))}
             </TabsList>
           }
           title={data.name}
         >
-          <TabPanel value="overview">
-            {sectionContent?.overview ?? (
-              <MarkdownContent markdown={data.markdown} />
-            )}
-          </TabPanel>
-          {(Object.keys(resolvedLabels.sections) as ResourceDetailPageSection[])
-            .filter((item) => item !== "overview")
-            .map((item) => (
-              <TabPanel key={item} value={item}>
-                {sectionContent?.[item] ?? (
-                  <EmptySection
-                    description={resolvedLabels.emptySectionDescription}
-                    label={resolvedLabels.sections[item]}
-                  />
-                )}
-              </TabPanel>
-            ))}
+          {sections.map(item => (
+            <TabPanel key={item} value={item}>{sectionBody(item)}</TabPanel>
+          ))}
         </ResourceDetailLayout>
       </Tabs>
-    </ResourceWorkspaceShell>
   );
+
+  return embedded ? content : <ResourceWorkspaceShell {...shellProps} pageHasSidebarTrigger>{content}</ResourceWorkspaceShell>;
 }

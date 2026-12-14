@@ -3,6 +3,6 @@
     "title": "Resource Detail Page",
     "description": "A full-width generic resource detail page with shared navigation, editable metadata, protection settings, tabs, and Markdown content.",
     "guidance": "Layout boundary",
-    "guidanceBody": "The application sidebar is shared with Resource List Page through one workspace shell. The detail body has no maximum-width constraint; its 25rem metadata rail stays on the left while the primary content consumes the remaining width. Replace example data and connect mutations through the component callbacks."
+    "guidanceBody": "Detail and list pages share workspace navigation. Choose the layout from each tab’s content. A list alone fills the body. If a tab has independent key/value details, show them in a 25rem left rail with the list on the right. Narrow screens show the list first. Sample names and values are illustrative."
   }
 }

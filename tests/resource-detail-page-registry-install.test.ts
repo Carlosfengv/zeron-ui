@@ -40,6 +40,8 @@ describe("Resource Detail Page Registry installation", () => {
       expect.arrayContaining([
         "resource-detail-page-01",
         "resource-detail-layout",
+        "info-item",
+        "empty",
         "resource-workspace-shell-01",
         "sidebar",
         "tabs",
@@ -75,6 +77,8 @@ describe("Resource Detail Page Registry installation", () => {
     expect(detailFile?.expectedContent).toContain(
       'from "@/components/ui/resource-detail-layout"'
     );
+    expect(detailFile?.expectedContent).toContain('from "@/components/ui/info-item"');
+    expect(detailFile?.expectedContent).toContain('from "@/components/ui/empty"');
     expect(detailFile?.expectedContent).toContain(
       'from "@/lib/icon-context"'
     );

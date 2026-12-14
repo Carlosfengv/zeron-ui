@@ -20,6 +20,10 @@ import {
 import { cn } from "#system/utils";
 
 export interface ResourceDetailLayoutProps extends ResourcePageLayoutProps {
+  /** Reuses a host-owned PageLayout and PageContent without adding another surface. */
+  embedded?: boolean;
+  /** Host-owned content header, for example breadcrumbs and record controls in one row. */
+  contentHeader?: ReactNode;
   /** Breadcrumbs or other page-level navigation rendered above the content surface. */
   navigation?: ReactNode;
   /** Controls for closing the detail or moving between adjacent records. */
@@ -77,8 +81,11 @@ const ResourceDetailLayout = forwardRef<
       asideSide = "right",
       asideWidth = "20rem",
       children,
+      className,
       columnsAt = "xl",
+      contentHeader,
       description,
+      embedded = false,
       gutter = "default",
       leading,
       navigation,
@@ -97,15 +104,14 @@ const ResourceDetailLayout = forwardRef<
         ? independentColumnScrollClasses[columnsAt]
         : undefined;
 
-    return (
-      <PageLayout ref={ref} gutter={gutter} size={size} {...props}>
-        {navigation && (
+    const navigationHeader = navigation && (
           <PageHeader className="px-0">
             <PageHeaderContent>{navigation}</PageHeaderContent>
           </PageHeader>
-        )}
+        );
 
-        <PageContent className="rounded-2xl">
+    const content = <>
+          {contentHeader}
           {recordNavigation && (
             <PageContentHeader
               className="justify-start p-0"
@@ -172,9 +178,19 @@ const ResourceDetailLayout = forwardRef<
               )}
             </PageColumns>
           </PageBody>
-        </PageContent>
-      </PageLayout>
-    );
+        </>;
+
+    if (embedded) {
+      return <div ref={ref} className={cn("flex h-full min-h-0 min-w-0 flex-col", className)} {...props}>
+        {navigationHeader}
+        {content}
+      </div>;
+    }
+
+    return <PageLayout ref={ref} gutter={gutter} size={size} className={className} {...props}>
+      {navigationHeader}
+      <PageContent className="rounded-2xl">{content}</PageContent>
+    </PageLayout>;
   }
 );
 

@@ -189,7 +189,7 @@ const blockPreviewSources = {
     "url": "/docs-source/9a40cafdb0e389b5bc7d771ee6b93877ef19ee2bdca39e31a5143fd62b530747.txt"
   },
   "resource-detail-page-01": {
-    "url": "/docs-source/6d8b4c0c35d7064f637f67b39c39d63c5f09c9b4a031ec28bd37305cce45cd55.txt"
+    "url": "/docs-source/f4f811e1a0a57baae715ea81298d9d712dce2f16a4ca9aab43a2090d0f52c96c.txt"
   },
   "resource-list-page-01": {
     "url": "/docs-source/8ed92c7367503aa60ddb057083845ab80327b5357ceca91ec3252f930126b926.txt"

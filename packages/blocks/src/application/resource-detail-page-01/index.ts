@@ -2,6 +2,7 @@ export { ResourceDetailPage } from "./resource-detail-page";
 export {
   defaultResourceDetailPageData,
   defaultResourceDetailPageLabels,
+  type ResourceDetailFieldGroup,
   type ResourceDetailPageChange,
   type ResourceDetailPageData,
   type ResourceDetailPageLabelOverrides,
