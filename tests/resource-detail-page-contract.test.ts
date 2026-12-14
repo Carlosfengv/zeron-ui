@@ -54,6 +54,8 @@ describe("Resource Detail Page 1 block contract", () => {
         "resource-detail-layout",
         "resource-workspace-shell-01",
         "detail-list",
+        "info-item",
+        "empty",
         "select",
         "tabs",
         "switch",
@@ -62,17 +64,11 @@ describe("Resource Detail Page 1 block contract", () => {
     expect(item.files).toHaveLength(6);
   });
 
-  it("uses the shared shell, overview-only metadata rail, and unrestricted detail body", () => {
+  it("uses the shared shell, left metadata rail, and unrestricted detail body", () => {
     expect(source).toContain("<ResourceWorkspaceShell");
     expect(source).toContain("<ResourceDetailLayout");
     expect(source).toContain('asideSide="left"');
     expect(source).toContain('asideWidth="25rem"');
-    expect(source).toContain(
-      'section === "overview" ? resolvedOverviewAside : undefined'
-    );
-    expect(source).toContain(
-      'scrollMode={section === "overview" ? "columns" : "body"}'
-    );
     expect(source).toContain('variant="pill"');
     expect(source).toContain("onValueChange={onSecurityLevelChange}");
     expect(source).toContain("aria-label={labels.securityLevel}");

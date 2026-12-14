@@ -471,8 +471,11 @@ h1, h2, h3 {
   text-wrap: balance;
 }
 
-p {
-  text-wrap: pretty;
+/* Let explicit utilities such as truncate keep compact summary text on one line. */
+@layer base {
+  p {
+    text-wrap: pretty;
+  }
 }
 
 /* Theme-toggle cross-fade: ThemeProvider adds `.transitioning` around the

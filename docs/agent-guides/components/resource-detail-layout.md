@@ -17,7 +17,9 @@ related: [page-layout, resource-detail-page-01, button, tabs]
 
 ## 使用与选型
 
-用于单资源检查、配置或详情页。需要业务参考时进一步读取 resource-detail-page-01；复杂表单不应直接改写此布局源码。沿用现有应用外壳，不在详情内嵌入第二套导航外壳。
+已接入资源的详情优先使用 `resource-detail-page-01`。下例展示通用 `ResourceDetailLayout` 的可选右栏。管理详情的概览使用左侧属性与右侧说明，其他页签逐一按内容选布局。纯列表省略 `aside`，由正文滚动。有该页签独立字段时，给 `aside` 传入对应字段，并使用 `asideSide="left"`、`asideWidth="25rem"`、`columnsAt="xl"` 和 `scrollMode="columns"`。窄屏先主内容后详情。
+
+沿用现有应用外壳。配置短编辑默认从当前页打开 Dialog，保留当前记录、页签和滚动位置。
 
 ## 公共槽位
 
@@ -31,6 +33,8 @@ related: [page-layout, resource-detail-page-01, button, tabs]
 | tabs | 受控 TabsList 或路由导航；布局不自动管理激活路由 |
 | children | 主内容，读取／保存行为由调用者拥有 |
 | aside／asideLabel | 辅助事实与可访问名称；有 aside 时提供名称 |
+| embedded | 复用宿主 PageLayout／PageContent，不增加表面、描边和圆角 |
+| contentHeader | 宿主统一的内容顶部行，可组合面包屑和记录操作 |
 
 `asideSide` 默认 right，`asideWidth` 默认 20rem，`columnsAt` 默认 xl。`scrollMode="body"` 默认共享正文滚动；columns 模式在相应桌面断点让主辅栏分别滚动，堆叠时仍回到共享正文。宿主提供有界高度，不再嵌套同区域的滚动层。
 

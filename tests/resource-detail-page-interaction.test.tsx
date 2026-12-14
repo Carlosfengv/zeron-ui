@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResourceDetailPage } from "../packages/blocks/src/application/resource-detail-page-01/resource-detail-page";
 import { defaultResourceDetailPageData } from "../packages/blocks/src/application/resource-detail-page-01/resource-detail-page-data";
@@ -27,6 +27,25 @@ beforeEach(() => {
 });
 
 describe("ResourceDetailPage", () => {
+  it("keeps embedded metadata identical to the reference while using only the host navigation", () => {
+    const { rerender } = render(<ResourceDetailPage data={defaultResourceDetailPageData} />);
+    const metadataShape = () => {
+      const clone = screen.getByRole("complementary", { name: "MCP 服务属性" }).cloneNode(true) as HTMLElement;
+      for (const node of [clone, ...clone.querySelectorAll("*")]) {
+        for (const attr of ["id", "for", "aria-labelledby", "aria-describedby", "aria-controls"]) node.removeAttribute(attr);
+      }
+      return clone.innerHTML;
+    };
+    const reference = metadataShape();
+    rerender(<ResourceDetailPage embedded data={defaultResourceDetailPageData} contentHeader={<nav aria-label="Host resource navigation">MCP / 飞书套件</nav>} />);
+    expect(metadataShape()).toBe(reference);
+    expect(screen.queryByRole("complementary", { name: "管理后台导航" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "MCP 服务路径" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "关闭详情" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Host resource navigation" })).toBeTruthy();
+    expect(document.querySelector('[data-slot="page-layout"]')).toBeNull();
+  });
+
   it("uses the agent session workspace switch pattern and switches workspaces", () => {
     const onWorkspaceChange = vi.fn();
 
@@ -156,17 +175,18 @@ describe("ResourceDetailPage", () => {
 
     expect(onSectionChange).toHaveBeenCalledWith("tools");
     expect(screen.getByText("Tool inventory")).toBeTruthy();
+    expect(screen.queryByText("检索文档")).toBeNull();
     expect(screen.getByText("12 / 32 个 MCP 服务")).toBeTruthy();
-    expect(
-      screen.queryByRole("complementary", { name: "MCP 服务属性" })
-    ).toBeNull();
+    expect(document.querySelector('[data-slot="page-aside"]')).toBeNull();
 
+    fireEvent.click(screen.getByRole("tab", { name: /调用情况/ }));
+    expect(screen.queryByRole("complementary", { name: "MCP 服务属性" })).toBeNull();
     const columns = document.querySelector('[data-slot="page-columns"]');
     expect(columns?.children).toHaveLength(1);
     expect(columns?.className).not.toContain("xl:grid-rows-[minmax(0,1fr)]");
   });
 
-  it("keeps overview metadata and content in independently scrolling columns", () => {
+  it("renders a plain list at full width and shows only the active tab’s own fields", () => {
     render(<ResourceDetailPage data={defaultResourceDetailPageData} />);
 
     const body = document.querySelector('[data-slot="page-body"]');
@@ -178,6 +198,80 @@ describe("ResourceDetailPage", () => {
     expect(body?.className).toContain("xl:overflow-hidden");
     expect(primary?.className).toContain("xl:overflow-y-auto");
     expect(aside.className).toContain("xl:overflow-y-auto");
+    fireEvent.click(within(aside).getByRole("switch", { name: "发布 MCP 服务" }));
+    fireEvent.click(screen.getByRole("tab", { name: /工具/ }));
+    expect(document.querySelector('[data-slot="page-aside"]')).toBeNull();
+    expect(body?.className).not.toContain("xl:overflow-hidden");
+    const tools = screen.getByRole("list", { name: "工具列表" });
+    expect(primary?.contains(tools)).toBe(true);
+    expect(within(tools).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(tools).getByText("search_documents")).toBeTruthy();
+    expect(screen.queryByText("基本属性")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "可用范围" }));
+    const scope = screen.getByRole("complementary", { name: "可用范围" });
+    expect(within(scope).getByText("项目成员")).toBeTruthy();
+    expect(within(scope).getByText("资源类型")).toBeTruthy();
+    expect(within(scope).queryByText("认证配置")).toBeNull();
+    expect(within(scope).queryByRole("switch")).toBeNull();
+    expect(body?.className).toContain("xl:overflow-hidden");
+    expect(primary?.className).toContain("xl:overflow-y-auto");
+    expect(scope.className).toContain("xl:overflow-y-auto");
+    const resources = screen.getByRole("list", { name: "可用资源" });
+    expect(primary?.contains(resources)).toBe(true);
+    expect(within(resources).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(resources).getByText("知识库助手")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "基本信息" }));
+    expect(screen.getByText("未发布")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "可用资源" })).toBeNull();
+  });
+
+  it("binds counts only to the requested sections and preserves legacy defaults without a map", () => {
+    const original = defaultResourceDetailPageData;
+    const { rerender } = render(<ResourceDetailPage data={original} />);
+    const counts = () => screen.getAllByRole("tab").map(tab =>
+      tab.querySelector('[data-slot="counter"], [data-slot="badge"]')?.textContent ?? null);
+    expect(counts()).toEqual([null, "5", null, "32", null]);
+    const labels = { sections: { tools: "说明", scope: "第一批", usage: "统计", audit: "第二批" } };
+    rerender(<ResourceDetailPage labels={labels} data={{ ...original, sectionCounts: { scope: 0, audit: 143 } }} />);
+    expect(counts()).toEqual([null, null, "0", null, "143"]);
+    expect(screen.getByRole("tab", { name: /第二批/ }).textContent).toContain("143");
+    rerender(<ResourceDetailPage data={{ ...original, sectionCounts: { tools: 1, usage: 0 } }} />);
+    expect(counts()).toEqual([null, "1", null, "0", null]);
+    rerender(<ResourceDetailPage data={{ ...original, sectionCounts: {} }} />);
+    expect(counts()).toEqual([null, null, null, null, null]);
+    rerender(<ResourceDetailPage data={{ ...original, tools: [] }} />);
+    expect(counts()).toEqual([null, "0", null, "32", null]);
+  });
+
+  it.each(["tools", "scope", "usage", "audit"] as const)("chooses the %s layout from its fields, including zero and empty groups", section => {
+    const props = {
+      activeSection: section,
+      overviewAside: <p>只读属性</p>,
+      sectionContent: { [section]: <ul><li>示例行</li></ul> },
+    };
+    const data = { ...defaultResourceDetailPageData, sectionDetails: undefined };
+    const { rerender } = render(<ResourceDetailPage {...props} data={data} />);
+    const rail = () => document.querySelector('[data-slot="page-aside"]');
+    expect(rail()).toBeNull();
+    const fields = [{ title: "说明", fields: [{ label: "示例值", value: 0 }] }];
+    rerender(<ResourceDetailPage {...props} data={{ ...data, sectionDetails: { [section]: fields } }} />);
+    expect(screen.queryByText("只读属性")).toBeNull();
+    expect(rail()?.textContent).toContain("示例值");
+    expect(rail()?.textContent).toContain("0");
+    expect(screen.getByText("示例行").closest('[data-slot="page-primary"]')).toBeTruthy();
+    rerender(<ResourceDetailPage {...props} data={{ ...data, sectionDetails: { [section]: [{ title: "空组", fields: [] }] } }} />);
+    expect(rail()).toBeNull();
+    expect(document.querySelector('[data-slot="page-body"]')?.className).not.toContain("xl:overflow-hidden");
+  });
+
+  it("keeps independent details with an empty list and leaves a plain empty list full width", () => {
+    const data = { ...defaultResourceDetailPageData, tools: [], scopeResources: [] };
+    const { rerender } = render(<ResourceDetailPage data={data} activeSection="tools" />);
+    expect(screen.getByText("暂无工具")).toBeTruthy();
+    expect(document.querySelector('[data-slot="page-aside"]')).toBeNull();
+    rerender(<ResourceDetailPage data={data} activeSection="scope" />);
+    expect(screen.getByText("暂无可用资源")).toBeTruthy();
+    expect(screen.getByText("范围信息").closest('[data-slot="page-aside"]')).toBeTruthy();
   });
 
   it("updates the published state and reports it to the caller", () => {

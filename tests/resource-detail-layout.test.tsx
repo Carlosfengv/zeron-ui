@@ -7,6 +7,17 @@ import { ResourceDetailLayout } from "@zeron/ui/resource-detail-layout";
 afterEach(cleanup);
 
 describe("ResourceDetailLayout", () => {
+  it("embeds the same detail regions without a nested layout or content surface", () => {
+    render(<ResourceDetailLayout embedded title="Feishu" contentHeader={<nav aria-label="Host breadcrumb">Resources / Feishu</nav>}
+      aside={<p>Metadata</p>} asideLabel="Resource metadata"><article>Resource content</article></ResourceDetailLayout>);
+    expect(document.querySelector('[data-slot="page-layout"]')).toBeNull();
+    expect(document.querySelector('[data-slot="page-content"]')).toBeNull();
+    expect(document.querySelectorAll('[data-slot="page-body"]')).toHaveLength(1);
+    expect(screen.getByRole("navigation", { name: "Host breadcrumb" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Feishu" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Resource metadata" })).toBeTruthy();
+  });
+
   it("keeps the detail body full width and gives the primary column remaining space", () => {
     render(
       <ResourceDetailLayout
