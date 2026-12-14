@@ -30,8 +30,23 @@ describe("real stateless MCP HTTP adapter", () => {
     expect(tableDetail.envelope.result.structuredContent.data.sections[0].text).toContain("block:");
     const mixedSearch = await rpc("tools/call", { name: "search_components", arguments: { query: "resource list", locale: "en", catalogVersion: args.catalogVersion } });
     expect(mixedSearch.envelope.result.content[0].text).toContain("=== Recommended Blocks & Layouts (Evaluate First) ===");
+    const page = await rpc("tools/call", { name: "get_component", arguments: { id: "resource-list-page-01", catalogVersion: args.catalogVersion, sections: ["overview"] } });
+    const layout = JSON.parse(page.envelope.result.content[0].text.match(/Suggested layout · get_skill arguments: (.+)/)[1]);
+    expect(page.envelope.result.content[0].text).toContain("Page pattern · resource-list");
+    const template = JSON.parse(page.envelope.result.content[0].text.match(/Page template · get_skill arguments: (.+)/)[1]);
+    expect(template).toEqual({ ...args, reference: "references/page-templates.md", section: "resource-list" });
+    const templateRead = await rpc("tools/call", { name: "get_skill", arguments: template });
+    expect(templateRead.envelope.result.content[0].text).toContain("function Inventory");
+    for (const reference of ["references/shell-context.md", "references/page-patterns.md"]) {
+      const context = await rpc("tools/call", { name: "get_skill", arguments: { ...args, reference } });
+      expect(context.envelope.result.structuredContent.data.reference).toBe(reference);
+    }
+    expect(layout).toEqual({ ...args, reference: "references/layout-starters.md", section: "sidebar-resource-list" });
+    const starter = await rpc("tools/call", { name: "get_skill", arguments: layout });
+    expect(starter.envelope.result.content[0].text).toContain("function ResourceListSkeleton");
     const old = structuredClone(snapshots.versions.find(runtime => runtime.catalog.catalogVersion === snapshots.currentVersion)!);
     delete old.skills["zeron-page-builder"]["references/task-context.md"];
+    delete old.skills["zeron-page-builder"]["references/layout-starters.md"];
     const legacy = createAgentMcpHandler({ currentVersion: old.catalog.catalogVersion, versions: [old] }, { allowedOrigins: [] });
     const oldRead = await rpc("tools/call", { name: "search_components", arguments: { query: "sidebar" } }, false, legacy);
     expect(oldRead.envelope.result.content[0].text).not.toContain("get_skill arguments:");
@@ -73,7 +88,8 @@ describe("real stateless MCP HTTP adapter", () => {
     ["list_components", false], ["list_components", true],
     ["search_components", false], ["search_components", true],
   ] as const)("follows the complete %s continuation arguments with modern protocol=%s", async (name, modern) => {
-    let arguments_: Record<string, unknown> = { limit: 2, ...(name === "search_components" ? { query: "resource" } : {}) };
+    const limit = 2;
+    let arguments_: Record<string, unknown> = { limit, ...(name === "search_components" ? { query: "resource" } : {}) };
     const ids: string[] = [];
     let total = 0;
     let calls = 0;
@@ -83,9 +99,11 @@ describe("real stateless MCP HTTP adapter", () => {
       expect(envelope.error).toBeUndefined();
       expect(envelope.result.isError).toBe(false);
       const { meta, data } = envelope.result.structuredContent;
+      if (calls > 0) expect(data.total).toBe(total);
       total = data.total;
+      expect(data.items).toHaveLength(Math.min(limit, total - ids.length));
       ids.push(...data.items.map((item: { id: string }) => item.id));
-      expect(++calls).toBeLessThan(100);
+      expect(++calls).toBeLessThanOrEqual(Math.max(1, Math.ceil(total / limit)));
       if (!data.nextCursor) break;
       arguments_ = JSON.parse(envelope.result.content[0].text.split("these complete arguments:\n")[1]);
       expect(arguments_).toMatchObject({ cursor: data.nextCursor, catalogVersion: meta.catalogVersion });

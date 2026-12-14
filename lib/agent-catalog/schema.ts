@@ -152,7 +152,15 @@ export function exampleLinksForItem(examples: z.infer<typeof catalogExamplesSche
     verification: `${base}/${examples.verification.path}`, profiles: entry.profiles,
   }));
 }
+// Older catalogs predate the documentation's page-to-starter mappings.
+export const layoutFields = {
+  pageArchetype: registryNameSchema.optional(),
+  pagePattern: registryNameSchema.optional(),
+  layoutStarterId: registryNameSchema.optional(),
+  shell: z.enum(["sidebar", "topnav", "host", "standalone"]).optional(),
+};
 export const itemSchema = z.object({
+  ...layoutFields,
   id: idSchema,
   slug: z.string(),
   registryName: registryNameSchema.nullable(),

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { frameworkSchema, hashSchema, kindSchema, localeSchema } from "./schema";
+import { frameworkSchema, hashSchema, kindSchema, layoutFields, localeSchema } from "./schema";
 
 const common = {
   locale: localeSchema.default("zh-CN"),
@@ -37,6 +37,7 @@ export const metaSchema = z.object({
   requestedLocale: localeSchema, warnings: z.array(z.string()),
 });
 const summarySchema = z.object({
+  ...layoutFields,
   id: z.string(), registryName: z.string().nullable(), title: z.string(), summary: z.string(),
   titleLocale: localeSchema, summaryLocale: localeSchema, kind: kindSchema, collection: z.string(),
   framework: z.enum(["react", "next"]).nullable(), compatibility: z.enum(["compatible", "incompatible", "unknown"]),

@@ -20,6 +20,13 @@ function textSummary(name: ToolName, result: QueryResult, input: unknown, runtim
   if ("error" in result) return [...lines, `${result.error.code}: ${result.error.message}`, JSON.stringify(result.error.details, null, 2)].join("\n\n");
   const { data } = outputSchemas[name].parse(result);
   if (!data) throw new Error("Missing tool data");
+  const layoutHint = (section?: string, pattern?: string) => section && runtime?.skills["zeron-page-builder"]?.["references/layout-starters.md"]
+    ? (pattern && runtime.skills["zeron-page-builder"]?.["references/page-patterns.md"]
+      ? `\nPage pattern · ${pattern}. Check references/page-patterns.md and references/shell-context.md before the starter.` : "") +
+      (pattern && runtime.skills["zeron-page-builder"]?.["references/page-templates.md"]?.includes(`\n## ${pattern}\n`)
+        ? `\nPage template · get_skill arguments: ${JSON.stringify({ name: "zeron-page-builder", reference: "references/page-templates.md", section: pattern, catalogVersion: runtime.catalog.catalogVersion })}` : "") +
+      `\nSuggested layout · get_skill arguments: ${JSON.stringify({ name: "zeron-page-builder", reference: "references/layout-starters.md", section, catalogVersion: runtime.catalog.catalogVersion })}`
+    : "";
   if ((name === "search_components" || name === "list_components") && runtime) {
     const hint = taskContextHint(runtime.skills, runtime.catalog.catalogVersion, runtime.catalog.catalogUrl);
     if (hint) lines.push(hint);
@@ -27,7 +34,7 @@ function textSummary(name: ToolName, result: QueryResult, input: unknown, runtim
   if ("items" in data) {
     lines.push(`${data.items.length} of ${data.total} matching catalog items.`);
     const formatItem = (item: (typeof data.items)[number]) =>
-      `${item.id} (${item.kind}) — ${item.title}\nFramework: ${item.framework ?? "unknown"}; compatibility: ${item.compatibility}; installable: ${item.installable}; coverage: ${item.coverage}.\nMarkdown: ${item.markdown}`;
+      `${item.id} (${item.kind}) — ${item.title}\nFramework: ${item.framework ?? "unknown"}; compatibility: ${item.compatibility}; installable: ${item.installable}; coverage: ${item.coverage}.\nMarkdown: ${item.markdown}${layoutHint(item.layoutStarterId, item.pagePattern)}`;
     const highLevel = data.items.filter((item) => ["block", "page", "layout", "flow"].includes(item.kind));
     const primitives = data.items.filter((item) => !["block", "page", "layout", "flow"].includes(item.kind));
     if (highLevel.length && primitives.length) {
@@ -37,7 +44,7 @@ function textSummary(name: ToolName, result: QueryResult, input: unknown, runtim
       for (const item of data.items) lines.push(formatItem(item));
     }
   }
-  if ("item" in data) lines.push(`${data.item.id} — ${data.item.title}\nFramework: ${data.item.framework ?? "unknown"}; coverage: ${data.item.coverage}; installable: ${data.item.installable}.\nMarkdown: ${data.item.markdown}`);
+  if ("item" in data) lines.push(`${data.item.id} — ${data.item.title}\nFramework: ${data.item.framework ?? "unknown"}; coverage: ${data.item.coverage}; installable: ${data.item.installable}.\nMarkdown: ${data.item.markdown}${layoutHint(data.item.layoutStarterId, data.item.pagePattern)}`);
   if ("name" in data) lines.push(`Skill: ${data.name}; reference: ${data.reference}; version: ${data.skillVersion ?? "unavailable"}.\nFull installation guide: ${data.installationGuide}\nAllowed references: ${data.references.join(", ")}`);
   if ("contentFormat" in data && data.contentFormat) lines.push(`Source format: ${data.contentFormat}; UTF-8 bytes: ${data.sourceBytes}; SHA-256: ${data.sourceSha256}.`);
   if ("sections" in data) {

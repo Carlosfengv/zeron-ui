@@ -53,10 +53,27 @@ async function localizedTitle(doc) {
   const values = Object.values(data).filter((value) => value && typeof value === "object");
   return values.map((value) => value.title ?? value.name).find((value) => typeof value === "string") ?? null;
 }
+function layoutFields(source) {
+  return {
+    ...(source?.pageArchetype && { pageArchetype: source.pageArchetype }),
+    ...(source?.pagePattern && { pagePattern: source.pagePattern }),
+    ...(source?.layoutStarterId && { layoutStarterId: source.layoutStarterId }),
+    ...(source?.shell && { shell: source.shell }),
+  };
+}
 export function renderDetail(detail, skills = {}, examples = undefined, catalogUrl = null) {
   const { item } = detail;
   const text = `# ${item.title.en}\n\n${item.summary.en}\n\n- ID: ${item.id}\n- Registry: ${item.registryName ?? "not installable"}\n- Framework: ${item.framework ?? "unknown"}\n- Documentation coverage: ${item.coverage}\n- Source exports: ${detail.exports.join(", ") || "Consult linked documentation"}\n- Guide language: ${detail.guideLocale ?? "No detailed guide"}\n\n## Use when\n\n${item.useCases.map((value) => `- ${value}`).join("\n") || "Read the task and installed public types before adopting this item."}\n\n## Do not use when\n\n${item.whenNotToUse.map((value) => `- ${value}`).join("\n") || "Do not assume a similarly named library has the same API."}\n\n## Integration\n\nUse public props and slots. Preserve host navigation and scroll ownership. Connect real data and callbacks; demo content is not an integration. The installed source is the API authority.\n\n${detail.guide ?? "No detailed guide is maintained for this item. Check the installed source and linked documentation."}\n`;
-  const contextual = text + staticTaskContext(skills) + renderHostSources(examples, catalogUrl);
+  const starter = item.layoutStarterId && skills["zeron-page-builder"]?.["references/layout-starters.md"]
+    ? `\nSuggested layout [${item.layoutStarterId}](../skills/zeron-page-builder/references/layout-starters.md#${item.layoutStarterId}). Check the actual host and page variant.\n`
+    : "";
+  const pattern = item.pagePattern && skills["zeron-page-builder"]?.["references/page-patterns.md"]
+    ? `\nCheck [${item.pagePattern}](../skills/zeron-page-builder/references/page-patterns.md) and the host's [account and project scope](../skills/zeron-page-builder/references/shell-context.md) before applying the starter.\n`
+    : "";
+  const template = item.pagePattern && skills["zeron-page-builder"]?.["references/page-templates.md"]?.includes(`\n## ${item.pagePattern}\n`)
+    ? `\nStart with the [${item.pagePattern} page template](../skills/zeron-page-builder/references/page-templates.md#${item.pagePattern}) for the complete route.\n`
+    : "";
+  const contextual = text + staticTaskContext(skills) + pattern + template + starter + renderHostSources(examples, catalogUrl);
   return detail.examples ? `${contextual}\n## Runnable examples\n\n${renderExampleLinks(detail.examples)}` : contextual;
 }
 export async function buildAgentCatalog({ output = root, check = false, publishedInputs = undefined, writeOutputs = true } = {}) {
@@ -130,6 +147,7 @@ export async function buildAgentCatalog({ output = root, check = false, publishe
       const identity = identities.resolve("registry", item.name, [item.name, doc?.slug].filter(Boolean));
       const { id } = identity;
       const entry = {
+        ...layoutFields(artifact),
         id, slug: doc?.slug ?? item.name, registryName: item.name,
         kind: support ? "support" : artifact?.kind ?? (item.type === "registry:block" ? "block" : "component"),
         collection: doc?.collection ?? (support ? "support" : item.type === "registry:block" ? "blocks" : "components"),
@@ -166,6 +184,7 @@ export async function buildAgentCatalog({ output = root, check = false, publishe
       const identity = identities.resolve("page", page.slug, [page.slug]);
       const { id } = identity;
       const entry = { id, slug: page.slug, registryName: null, kind: page.kind, collection: page.collection,
+        ...layoutFields(page),
         title: { en: page.title, "zh-CN": null }, summary: { en: page.description, "zh-CN": null }, keywords: page.searchTerms,
         useCases: [], whenNotToUse: ["This page is a standalone demo and has no Registry installation artifact."], related: [], framework: null, react: null, tailwind: null,
         installable: false, installationKind: null, readiness: page.readiness, dataMode: page.dataMode, devices: page.devices, domains: page.domains,
