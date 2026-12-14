@@ -2,17 +2,23 @@
 
 import { useTranslations } from "next-intl";
 import { TopNavAppShell } from "@zeron/blocks/top-nav-app-shell-01";
-import { Button } from "@zeron/ui/button";
 import { BlockDetailPage, BlockDetailSection } from "@docs/components/blocks/BlockDetailPage";
+import { SlotChromePill, SlotPlaceholder } from "@docs/components/content/SlotPlaceholder";
 
-const code = `<TopNavAppShell
-  brand="Zentrix"
-  context="Capability center"
-  activeHref="#mcp"
-  navigation={[...]}
-  actions={<Button variant="neutral">Sign in</Button>}
+const code = `import { TopNavAppShell } from "@/components/blocks/top-nav-app-shell-01";
+
+<TopNavAppShell
+  brand="Product"
+  context="Workspace"
+  activeHref="#section-b"
+  navigation={[
+    { label: "Section A", href: "#section-a" },
+    { label: "Section B", href: "#section-b" },
+    { label: "Section C", href: "#section-c" },
+  ]}
+  actions={/* Header actions */}
 >
-  <section>...</section>
+  {/* Primary page content */}
 </TopNavAppShell>`;
 
 export default function TopNavAppShellBlockDoc() {
@@ -26,21 +32,25 @@ export default function TopNavAppShellBlockDoc() {
       preview={
         <TopNavAppShell
           className="border-0"
-          brand="Zentrix"
-          context="Capability center"
-          activeHref="#mcp"
-          actions={<Button type="button" size="md" variant="neutral" className="whitespace-nowrap">Sign in</Button>}
+          brand="Product"
+          context="Section"
+          activeHref="#section-b"
+          actions={<SlotChromePill>actions slot</SlotChromePill>}
           navigation={[
-            { label: "Home", href: "#home" },
-            { label: "Models", href: "#models" },
-            { label: "MCP", href: "#mcp" },
+            { label: "Section A", href: "#section-a" },
+            { label: "Section B", href: "#section-b" },
+            { label: "Section C", href: "#section-c" },
           ]}
         >
-          <section className="p-5 sm:p-6">
-            <p className="text-label text-fg-muted">MCP marketplace</p>
-            <h2 className="mt-1 text-title text-fg-default">Extend your agents with reusable capabilities.</h2>
-            <p className="mt-2 max-w-lg text-body text-fg-muted">A calm, top-led application frame for products where navigation should not compete with the working surface.</p>
-          </section>
+          <div className="h-full w-full p-3">
+            <SlotPlaceholder
+              slot="children (PageBody)"
+              label="Full-width application content surface"
+              description="Stacked AppShell with a sticky centered TopNav above a full-width PageBody scroll region."
+              specs={["AppShell: stacked", "TopNav: min-h 48px", "PageBody: full width (max-w-none)", "↕ scroll owner"]}
+              className="h-full min-h-full w-full"
+            />
+          </div>
         </TopNavAppShell>
       }
     >

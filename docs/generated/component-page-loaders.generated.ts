@@ -3,6 +3,7 @@ import "server-only";
 import type { DocPageLoader } from "./page-loader-types";
 
 export const componentPageLoaders: Record<string, DocPageLoader> = {
+  "components/resource-detail-layout": () => import("@docs/pages/components/resource-detail-layout/page"),
   "components/notification-bell": () => import("@docs/pages/components/notification-bell/page"),
   "components/counter": () => import("@docs/pages/components/counter/page"),
   "components/cited-content": () => import("@docs/pages/components/cited-content/page"),

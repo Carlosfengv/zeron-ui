@@ -8,12 +8,12 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   assertLocale(locale);
-  return generateDocMetadata({ locale, collection: "blocks", slug: "top-nav-app-shell-01" });
+  return generateDocMetadata({ locale, collection: "pages", slug: "top-nav-app-shell-01" });
 }
 
 export default async function DocumentationPage({ params }: Props) {
   const { locale } = await params;
   assertLocale(locale);
   setRequestLocale(locale);
-  return renderStaticDocPage({ locale, collection: "blocks", slug: "top-nav-app-shell-01", loadPage: () => import("@docs/pages/blocks/top-nav-app-shell-01/page") });
+  return renderStaticDocPage({ locale, collection: "pages", slug: "top-nav-app-shell-01", loadPage: () => import("@docs/pages/blocks/top-nav-app-shell-01/page") });
 }

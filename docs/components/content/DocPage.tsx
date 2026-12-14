@@ -95,9 +95,9 @@ export function DocPage({
   );
 }
 
-export function DocSection({ title, children }: { title: string; children: ReactNode }) {
+export function DocSection({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div id={id} className="flex scroll-mt-6 flex-col gap-3">
       <h2 className="text-title text-fg-default leading-none font-semibold">
         {title}
       </h2>

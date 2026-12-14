@@ -97,8 +97,8 @@ describe("business template catalog", () => {
   it("separates full pages from embeddable blocks without losing or duplicating assets", () => {
     const pages = artifactCatalog.filter(({ collection }) => collection === "pages");
     const blocks = artifactCatalog.filter(({ collection }) => collection === "blocks");
-    expect(pages).toHaveLength(26);
-    expect(blocks).toHaveLength(51);
+    expect(pages).toHaveLength(27);
+    expect(blocks).toHaveLength(50);
     expect(blocks.find(({ slug }) => slug === "agent-run-01")).toMatchObject({
       kind: "block", readiness: "adapter-required", dataMode: "controlled",
       titleEn: "Agent Run",
@@ -130,7 +130,7 @@ describe("business template catalog", () => {
   });
 
   it("redirects every moved page while retaining source messages and registry installation names", () => {
-    expect(legacyBlockRedirects).toHaveLength(26);
+    expect(legacyBlockRedirects).toHaveLength(27);
     for (const slug of pageArtifactSlugs) {
       const entry = getDocEntry("pages", slug)!;
       expect(contentKeyOf(entry)).toBe(`blocks/${slug}`);
@@ -149,6 +149,7 @@ describe("business template catalog", () => {
   it("keeps the composable shell under Layout and the operations dashboard under Pages", () => {
     expect(artifactCatalog.filter((artifact) => artifact.kind === "layout").map((artifact) => artifact.slug))
       .toEqual(["top-nav-app-shell-01"]);
+    expect(getDocEntry("pages", "top-nav-app-shell-01")).toBeDefined();
     expect(artifactCatalog.find(({ slug }) => slug === "zaiops-operations-01")?.kind).toBe("page");
   });
 });
