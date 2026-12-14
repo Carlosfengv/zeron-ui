@@ -1,5 +1,6 @@
 export {
   ResourceWorkspaceShell,
+  ResourceWorkspaceTrigger,
   defaultResourceWorkspaceNavigation,
   defaultResourceWorkspaceNavigationGroups,
   defaultResourceWorkspaces,

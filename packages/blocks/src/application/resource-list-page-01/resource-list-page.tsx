@@ -25,6 +25,7 @@ import {
 } from "./category-management";
 import {
   ResourceWorkspaceShell,
+  ResourceWorkspaceTrigger,
   type ResourceWorkspace,
   type ResourceWorkspaceAccountAction,
   type ResourceWorkspaceNavigationItem,
@@ -286,11 +287,13 @@ export function ResourceListPage({
       workspaceName={workspaceName}
       workspaces={workspaces}
       {...props}
+      pageHasSidebarTrigger
     >
       {({ workspace }) => (
         <PageLayout className="h-full min-w-0 flex-1">
           <PageHeader>
             <PageHeaderContent className="min-w-0 gap-1.5 text-label text-fg-muted">
+              <ResourceWorkspaceTrigger />
               {breadcrumb ?? (
                 <>
                   <span>{workspace.name}</span>

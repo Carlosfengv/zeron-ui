@@ -192,10 +192,10 @@ const blockPreviewSources = {
     "url": "/docs-source/6d8b4c0c35d7064f637f67b39c39d63c5f09c9b4a031ec28bd37305cce45cd55.txt"
   },
   "resource-list-page-01": {
-    "url": "/docs-source/d26ab9e1c93d179d0a2d9d7320e18c9c73b96023d224213c07302c6a70e5c801.txt"
+    "url": "/docs-source/8ed92c7367503aa60ddb057083845ab80327b5357ceca91ec3252f930126b926.txt"
   },
   "resource-list-table-01": {
-    "url": "/docs-source/a312af3eaa79119f9c5270137dd0d19b8e7143ae94cf8d557b75ebeea183da2a.txt"
+    "url": "/docs-source/64dbced44fb932e1a73153e7b51c5b832804f0dfa6ed8e3fa5cac51eb0b4412e.txt"
   },
   "resource-metric-list-01": {
     "url": "/docs-source/1f7bb72ce8204c8888883aced64553334a19376ec86aede0cee1a825eb063760.txt"

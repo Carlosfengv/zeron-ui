@@ -6,6 +6,8 @@ import {
   useMemo,
   useState,
 } from "react";
+import { AppShell, AppShellMain, AppShellSidebar } from "@zeron/ui/app-shell";
+import { Button } from "@zeron/ui/button";
 import {
   DropdownContent,
   DropdownMenu,
@@ -36,6 +38,7 @@ import {
   SidebarHeader,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@zeron/ui/sidebar";
 import {
   type IconName,
@@ -65,6 +68,7 @@ export interface ResourceWorkspace {
   id: string;
   name: string;
   description?: string;
+  avatar?: ReactNode;
 }
 
 export interface ResourceWorkspaceShellContext {
@@ -83,6 +87,10 @@ export interface ResourceWorkspaceShellProps
   /** @deprecated Prefer defaultWorkspaceId with object-based workspaces. */
   defaultWorkspaceName?: string;
   workspaces?: readonly (ResourceWorkspace | string)[];
+  /** Identity represented by the workspaces options. */
+  scopeKind?: "workspace" | "tenant";
+  /** The page renders ResourceWorkspaceTrigger inside its own path row. */
+  pageHasSidebarTrigger?: boolean;
   workspaceAvatar?: ReactNode;
   accountName?: string;
   accountEmail?: string;
@@ -248,6 +256,13 @@ function NavigationItems({
   );
 }
 
+export function ResourceWorkspaceTrigger() {
+  const { isMobile, state } = useSidebar();
+  return <SidebarTrigger size="md" label={
+    isMobile ? "打开管理后台导航" : state === "collapsed" ? "展开管理后台导航" : "收起管理后台导航"
+  } />;
+}
+
 function ResourceWorkspaceNavigation({
   account,
   accountAvatar,
@@ -260,6 +275,7 @@ function ResourceWorkspaceNavigation({
   onAccountAction,
   onNavigate,
   onWorkspaceChange,
+  scopeKind,
   workspace,
   workspaceAvatar,
   workspaces,
@@ -275,6 +291,7 @@ function ResourceWorkspaceNavigation({
   onAccountAction?: (action: ResourceWorkspaceAccountAction) => void;
   onNavigate: (value: string) => void;
   onWorkspaceChange: (workspaceId: string) => void;
+  scopeKind: "workspace" | "tenant";
   workspace: ResourceWorkspace;
   workspaceAvatar?: ReactNode;
   workspaces: readonly ResourceWorkspace[];
@@ -282,6 +299,15 @@ function ResourceWorkspaceNavigation({
   const ChevronDown = useIcon("chevron-down");
   const ProfileIcon = useIcon("user");
   const SettingsIcon = useIcon("settings");
+  const { state, isMobile, closeMobile } = useSidebar();
+  const compact = !isMobile && state === "collapsed";
+  const menuName = scopeKind === "tenant" ? "切换租户" : "切换 Workspace";
+  const label = `${menuName}，当前：${workspace.name}`;
+  const avatar = workspace.avatar ?? workspaceAvatar ?? (
+    <SidebarIdentityAvatar className="rounded-lg" tone="brand" aria-hidden>
+      {Array.from(workspace.name.trim())[0]}
+    </SidebarIdentityAvatar>
+  );
   const resolvedNavigationGroups = [...navigationGroups];
   const configuredGroupValues = new Set(
     resolvedNavigationGroups.map((group) => group.value)
@@ -302,12 +328,7 @@ function ResourceWorkspaceNavigation({
     });
     configuredGroupValues.add(groupValue);
   }
-  const workspaceOptions = workspaces.some((item) => item.id === workspace.id)
-    ? workspaces
-    : [workspace, ...workspaces];
-  const activeWorkspaceIndex = workspaceOptions.findIndex(
-    (item) => item.id === workspace.id
-  );
+  const activeWorkspaceIndex = workspaces.findIndex((item) => item.id === workspace.id);
   const resolvedAccountSections = accountSections ?? [
     {
       items: [
@@ -338,63 +359,49 @@ function ResourceWorkspaceNavigation({
 
   return (
     <>
-      <SidebarHeader className="space-y-1 px-2 py-1.5">
-        <div className="flex min-w-0 items-center gap-1">
-          <DropdownMenu>
-            <DropdownTrigger
-              render={
+      {workspaces.length > 0 && <SidebarHeader>
+        {workspaces.length === 1 ? (
+          compact ? <div className="flex size-10 items-center justify-center" role="img" aria-label={workspace.name}>{avatar}</div>
+            : <SidebarIdentityRow primary={workspace.name} description={workspace.description} leading={avatar} />
+        ) : (
+          <div className="flex" data-scope-switcher={scopeKind}>
+            <DropdownMenu>
+              <DropdownTrigger render={compact ? (
+                <Button iconOnly variant="ghost" size="xl" aria-label={label} title={label}>
+                  <span data-scope-avatar aria-hidden>{avatar}</span>
+                </Button>
+              ) : (
                 <SidebarIdentityRow
                   as="button"
-                  className="group-data-[state=collapsed]/sidebar:hidden"
-                  leading={
-                    workspaceAvatar ?? (
-                      <SidebarIdentityAvatar
-                        className="rounded-lg"
-                        tone="brand"
-                      >
-                        Z
-                      </SidebarIdentityAvatar>
-                    )
-                  }
+                  aria-label={label}
                   primary={workspace.name}
+                  description={workspace.description}
+                  leading={avatar}
+                  trailingPlacement="edge"
                   trailing={<ChevronDown aria-hidden className="size-4" />}
                 />
-              }
-            />
-            <DropdownContent
-              align="start"
-              checkedIndex={activeWorkspaceIndex}
-              className="!w-60 !min-w-60 !max-w-60"
-            >
-              {workspaceOptions.map((item, index) => (
-                <MenuItem
-                  checked={item.id === workspace.id}
-                  index={index}
-                  key={item.id}
-                  label={item.name}
-                  onSelect={() => onWorkspaceChange(item.id)}
-                />
-              ))}
-            </DropdownContent>
-          </DropdownMenu>
-          <SidebarTrigger
-            className="shrink-0 group-data-[state=collapsed]/sidebar:hidden"
-            label="收起管理后台导航"
-            size="xs"
-          />
-          <SidebarTrigger
-            className="hidden shrink-0 group-data-[state=collapsed]/sidebar:inline-flex"
-            icon={
-              workspaceAvatar ?? (
-                <SidebarIdentityAvatar className="rounded-lg" tone="brand">
-                  Z
-                </SidebarIdentityAvatar>
-              )
-            }
-            label="展开管理后台导航"
-          />
-        </div>
-      </SidebarHeader>
+              )} />
+              <DropdownContent
+                align="start"
+                side={compact ? "right" : "bottom"}
+                aria-label={menuName}
+                checkedIndex={activeWorkspaceIndex >= 0 ? activeWorkspaceIndex : undefined}
+                className={compact ? "min-w-56" : "w-[var(--anchor-width)]"}
+              >
+                {workspaces.map((item, index) => (
+                  <MenuItem
+                    checked={item.id === workspace.id}
+                    index={index}
+                    key={item.id}
+                    label={item.name}
+                    onSelect={() => { onWorkspaceChange(item.id); closeMobile(); }}
+                  />
+                ))}
+              </DropdownContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </SidebarHeader>}
 
       <SidebarContent contentClassName="gap-1 px-2 py-0">
         {resolvedNavigationGroups.map((group) => {
@@ -413,7 +420,7 @@ function ResourceWorkspaceNavigation({
                   activeNavigation={activeNavigation}
                   items={items}
                   label={group.label ?? "主要导航"}
-                  onNavigate={onNavigate}
+                  onNavigate={(value) => { onNavigate(value); closeMobile(); }}
                 />
               </SidebarGroupContent>
             </SidebarGroup>
@@ -421,12 +428,13 @@ function ResourceWorkspaceNavigation({
         })}
       </SidebarContent>
 
-      <SidebarFooter className="p-2">
+      <SidebarFooter className={compact ? "px-2" : undefined}>
         <UserAccount
           user={{ name: accountName, email: accountEmail, avatar: accountAvatar }}
           extraSections={account ? account.extraSections : accountSections ?? (onAccountAction ? resolvedAccountSections : [])}
           {...account}
-          className={cn("group-data-[state=collapsed]/sidebar:px-0 group-data-[state=collapsed]/sidebar:[&_[data-slot=sidebar-identity-content]]:hidden group-data-[state=collapsed]/sidebar:[&_[data-slot=sidebar-identity-trailing]]:hidden", account?.className)}
+          compact={compact}
+          className={cn(compact && "align-top", account?.className)}
         />
       </SidebarFooter>
     </>
@@ -451,6 +459,8 @@ export function ResourceWorkspaceShell({
   onAccountAction,
   onNavigationSelect,
   onWorkspaceChange,
+  pageHasSidebarTrigger = false,
+  scopeKind = "workspace",
   workspaceAvatar,
   workspaceId,
   workspaceName,
@@ -492,43 +502,44 @@ export function ResourceWorkspaceShell({
   };
 
   return (
-    <SidebarProvider defaultOpen breakpointBehavior="collapse">
-      <div
-        className={cn(
-          "flex h-full min-h-[42rem] w-full min-w-0 overflow-hidden bg-surface-base",
-          className
-        )}
+    <SidebarProvider defaultOpen>
+      <AppShell
+        layout="sidebar"
+        className={cn("h-full min-h-0 w-full min-w-0 overflow-hidden bg-surface-base", className)}
         {...props}
       >
-        <Sidebar
-          ariaLabel={navigationLabel}
-          className="relative !h-full"
-          collapsible="icon"
-          mobileWidth="min(280px, calc(100vw - 24px))"
-          width="280px"
-        >
-          <ResourceWorkspaceNavigation
-            account={account}
-            accountAvatar={accountAvatar}
-            accountEmail={accountEmail}
-            accountName={accountName}
-            accountSections={accountSections}
-            activeNavigation={activeNavigation}
-            navigation={navigation}
-            navigationGroups={navigationGroups}
-            onAccountAction={onAccountAction}
-            onNavigate={(value) => onNavigationSelect?.(value)}
-            onWorkspaceChange={selectWorkspace}
-            workspace={currentWorkspace}
-            workspaceAvatar={workspaceAvatar}
-            workspaces={normalizedWorkspaces}
-          />
-        </Sidebar>
-
-        {typeof children === "function"
-          ? children({ workspace: currentWorkspace })
-          : children}
-      </div>
+        <AppShellSidebar>
+          <Sidebar
+            ariaLabel={navigationLabel}
+            className="static h-full"
+            collapsible="icon"
+            mobileWidth="min(280px, calc(100vw - 24px))"
+            width="280px"
+          >
+            <ResourceWorkspaceNavigation
+              account={account}
+              accountAvatar={accountAvatar}
+              accountEmail={accountEmail}
+              accountName={accountName}
+              accountSections={accountSections}
+              activeNavigation={activeNavigation}
+              navigation={navigation}
+              navigationGroups={navigationGroups}
+              onAccountAction={onAccountAction}
+              onNavigate={(value) => onNavigationSelect?.(value)}
+              onWorkspaceChange={selectWorkspace}
+              scopeKind={scopeKind}
+              workspace={currentWorkspace}
+              workspaceAvatar={workspaceAvatar}
+              workspaces={normalizedWorkspaces}
+            />
+          </Sidebar>
+        </AppShellSidebar>
+        <AppShellMain className="flex min-h-0 flex-col" landmark={false}>
+          {!pageHasSidebarTrigger && <div className="p-3"><ResourceWorkspaceTrigger /></div>}
+          {typeof children === "function" ? children({ workspace: currentWorkspace }) : children}
+        </AppShellMain>
+      </AppShell>
     </SidebarProvider>
   );
 }

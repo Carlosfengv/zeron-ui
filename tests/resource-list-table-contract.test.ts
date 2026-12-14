@@ -111,7 +111,7 @@ describe("Resource List Table 1 block contract", () => {
     expect(source).toContain("statusFilter");
     expect(source).toContain('enableRowSelection: preset === "resource"');
     expect(source).toContain("activeRowId={activeRowId}");
-    expect(source).toContain("onRowActivate(row.original)");
+    expect(source).toContain("onRowActivate(row.original, table.getSortedRowModel().rows.map((item) => item.original))");
     expect(source).toContain("toggleAllPageRowsSelected");
     expect(source).toMatch(
       /id: "select",[\s\S]*?maxSize: 44,[\s\S]*?minSize: 44,[\s\S]*?size: 44,/

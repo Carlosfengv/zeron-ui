@@ -23,8 +23,8 @@ related: [app-shell, resource-detail-layout, button]
 
 - `size` 为 sm、md、lg、full；默认 full。`gutter` 为 default 或 none。
 - PageHeader 组合 PageHeaderContent 和 PageActions。标题与描述先放入同一个文本 div，再放入 PageHeaderContent，不能让二者成为 flex 并排兄弟。
-- PageTitle 是 h1，页面保留单一主标题。不传 className 时使用紧凑标题样式；传入 className 会启用 text-heading，不能为一点布局变化无意扩大资源标题。
-- PageContent 是受限内容容器；PageContentHeader 保留操作／子导航；PageBody 默认负责内部纵向滚动。
+- PageTitle 是 h1，页面保留单一主标题。默认 size="compact"，需要较大标题时使用 size="heading"。传入 className 不会自动切换字号预设。
+- PageContent 是受限内容容器，PageContentHeader 保留操作或子导航，PageBody 默认负责内部纵向滚动并限制正文最大宽度为 1280px。标准全宽列表的 PageBody 使用 className="max-w-none p-3"，嵌入已有正文时沿用宿主间距。
 - PageSidebar 必须与 PageContent 成为 PageLayout 的直接子项；其 width 控制桌面栏宽，lg 以下堆叠。
 - PageColumns 的直接子项是 PagePrimary、PageAside；`columnsAt` 为 lg／xl，`asideSide` 为 left／right，`asideWidth` 表示桌面辅助栏宽。辅助内容需有可访问名称。
 
@@ -44,7 +44,7 @@ export function ResourcePage({ children, canCreate, onCreate }: {
       <PageHeaderContent><div className="min-w-0"><PageTitle>资源</PageTitle><PageDescription>管理当前工作区的资源。</PageDescription></div></PageHeaderContent>
       <PageActions><Button type="button" disabled={!canCreate} onClick={onCreate}>创建资源</Button></PageActions>
     </PageHeader>
-    <PageContent><PageBody>{children}</PageBody></PageContent>
+    <PageContent><PageBody className="max-w-none p-3">{children}</PageBody></PageContent>
   </PageLayout>;
 }
 ```

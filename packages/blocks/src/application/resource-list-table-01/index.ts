@@ -1,6 +1,7 @@
 export {
   ResourceListTable,
   ResourceListItemIdentity,
+  ResourceListItemIcon,
   defaultMcpCategoryItems,
   defaultMcpResourceListItems,
   defaultResourceListItems,

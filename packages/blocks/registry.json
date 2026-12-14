@@ -2433,7 +2433,7 @@
       "description": "Shared Sidebar Basic workspace shell for resource list and detail pages.",
       "categories": ["application", "resources", "navigation"],
       "dependencies": ["tw-animate-css"],
-      "registryDependencies": ["user-account-01", "dropdown", "icon-context", "menu-item", "nav-item", "nav-menu", "sidebar", "sidebar-account-menu", "sidebar-identity-row", "utils"],
+      "registryDependencies": ["user-account-01", "app-shell", "button", "dropdown", "icon-context", "menu-item", "nav-item", "nav-menu", "sidebar", "sidebar-account-menu", "sidebar-identity-row", "utils"],
       "files": [
         {
           "path": "packages/blocks/src/application/resource-workspace-shell-01/resource-workspace-shell.tsx",
