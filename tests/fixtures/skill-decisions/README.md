@@ -12,6 +12,8 @@ These are fixed consumer inputs and review criteria for an agent evaluation, not
 
 ## Cases and outputs
 
+For the five new-page cases use the [layout evaluation](layouts/review.md) with a clean Next.js baseline. The existing migration cases below use the Vite input.
+
 | Case | Prompt | Reviewer criteria | Main failure detected |
 | --- | --- | --- | --- |
 | Scoped page | [prompt](scoped/prompt.md) | [review](scoped/review.md) | Unrequested shell or authentication replacement |
