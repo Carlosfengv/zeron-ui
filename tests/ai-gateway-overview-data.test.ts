@@ -20,6 +20,18 @@ describe("AiGatewayOverview demo data", () => {
     expect(data.timeSeries.every((point, index, points) => index === 0 || point.timestamp > points[index - 1]!.timestamp)).toBe(true);
   });
 
+  it.each(["1d", "7d", "30d", "90d"] as const)("keeps workspace totals consistent for %s", (range) => {
+    const snapshots = (["sandbox", "staging", "production"] as const).map((id) =>
+      parseAiGatewayOverviewData(createAiGatewayOverviewDemoData(range, id))
+    );
+    expect(new Set(snapshots.map(({ summary }) => summary.requests)).size).toBe(3);
+    for (const { providers, latencyDistribution, summary } of snapshots) {
+      expect(providers.reduce((sum, item) => sum + item.requestCount, 0)).toBe(summary.requests);
+      expect(providers.reduce((sum, item) => sum + item.costMicros, 0)).toBe(summary.costMicros);
+      expect(latencyDistribution.reduce((sum, item) => sum + item.count, 0)).toBe(summary.requests);
+    }
+  });
+
   it("uses stable IDs and preserves nullable telemetry", () => {
     const data = createAiGatewayOverviewDemoData("30d");
     const ids = [

@@ -89,12 +89,16 @@ export interface ResourceWorkspaceShellProps
   workspaces?: readonly (ResourceWorkspace | string)[];
   /** Identity represented by the workspaces options. */
   scopeKind?: "workspace" | "tenant";
+  /** Accessible name for the scope menu. The trigger also announces the current scope. */
+  workspaceMenuLabel?: string;
   /** The page renders ResourceWorkspaceTrigger inside its own path row. */
   pageHasSidebarTrigger?: boolean;
   workspaceAvatar?: ReactNode;
   accountName?: string;
   accountEmail?: string;
   account?: UserAccountProps;
+  /** Fixed actions immediately above the account row, outside the scrolling navigation. */
+  beforeAccount?: ReactNode;
   accountAvatar?: ReactNode;
   accountSections?: SidebarAccountMenuSection[];
   navigation?: readonly ResourceWorkspaceNavigationItem[];
@@ -270,14 +274,17 @@ function ResourceWorkspaceNavigation({
   accountName,
   accountSections,
   activeNavigation,
+  beforeAccount,
   navigation,
   navigationGroups,
+  navigationLabel,
   onAccountAction,
   onNavigate,
   onWorkspaceChange,
   scopeKind,
   workspace,
   workspaceAvatar,
+  workspaceMenuLabel,
   workspaces,
 }: {
   account?: UserAccountProps;
@@ -286,14 +293,17 @@ function ResourceWorkspaceNavigation({
   accountName: string;
   accountSections?: SidebarAccountMenuSection[];
   activeNavigation: string;
+  beforeAccount?: ReactNode;
   navigation: readonly ResourceWorkspaceNavigationItem[];
   navigationGroups: readonly ResourceWorkspaceNavigationGroup[];
+  navigationLabel: string;
   onAccountAction?: (action: ResourceWorkspaceAccountAction) => void;
   onNavigate: (value: string) => void;
   onWorkspaceChange: (workspaceId: string) => void;
   scopeKind: "workspace" | "tenant";
   workspace: ResourceWorkspace;
   workspaceAvatar?: ReactNode;
+  workspaceMenuLabel?: string;
   workspaces: readonly ResourceWorkspace[];
 }) {
   const ChevronDown = useIcon("chevron-down");
@@ -301,8 +311,8 @@ function ResourceWorkspaceNavigation({
   const SettingsIcon = useIcon("settings");
   const { state, isMobile, closeMobile } = useSidebar();
   const compact = !isMobile && state === "collapsed";
-  const menuName = scopeKind === "tenant" ? "切换租户" : "切换 Workspace";
-  const label = `${menuName}，当前：${workspace.name}`;
+  const menuName = workspaceMenuLabel ?? (scopeKind === "tenant" ? "切换租户" : "切换 Workspace");
+  const label = workspaceMenuLabel ? `${menuName} · ${workspace.name}` : `${menuName}，当前：${workspace.name}`;
   const avatar = workspace.avatar ?? workspaceAvatar ?? (
     <SidebarIdentityAvatar className="rounded-lg" tone="brand" aria-hidden>
       {Array.from(workspace.name.trim())[0]}
@@ -419,7 +429,7 @@ function ResourceWorkspaceNavigation({
                 <NavigationItems
                   activeNavigation={activeNavigation}
                   items={items}
-                  label={group.label ?? "主要导航"}
+                  label={group.label ?? navigationLabel}
                   onNavigate={(value) => { onNavigate(value); closeMobile(); }}
                 />
               </SidebarGroupContent>
@@ -428,11 +438,16 @@ function ResourceWorkspaceNavigation({
         })}
       </SidebarContent>
 
+      {beforeAccount}
       <SidebarFooter className={compact ? "px-2" : undefined}>
         <UserAccount
           user={{ name: accountName, email: accountEmail, avatar: accountAvatar }}
           extraSections={account ? account.extraSections : accountSections ?? (onAccountAction ? resolvedAccountSections : [])}
           {...account}
+          onOpenSettings={account?.onOpenSettings && (() => {
+            closeMobile();
+            account.onOpenSettings?.();
+          })}
           compact={compact}
           className={cn(compact && "align-top", account?.className)}
         />
@@ -449,6 +464,7 @@ export function ResourceWorkspaceShell({
   accountName = "carlos",
   accountSections,
   activeNavigation = "mcp-services",
+  beforeAccount,
   children,
   className,
   defaultWorkspaceId,
@@ -463,6 +479,7 @@ export function ResourceWorkspaceShell({
   scopeKind = "workspace",
   workspaceAvatar,
   workspaceId,
+  workspaceMenuLabel,
   workspaceName,
   workspaces = defaultResourceWorkspaces,
   ...props
@@ -511,7 +528,7 @@ export function ResourceWorkspaceShell({
         <AppShellSidebar>
           <Sidebar
             ariaLabel={navigationLabel}
-            className="static h-full"
+            className="relative h-full"
             collapsible="icon"
             mobileWidth="min(280px, calc(100vw - 24px))"
             width="280px"
@@ -523,14 +540,17 @@ export function ResourceWorkspaceShell({
               accountName={accountName}
               accountSections={accountSections}
               activeNavigation={activeNavigation}
+              beforeAccount={beforeAccount}
               navigation={navigation}
               navigationGroups={navigationGroups}
+              navigationLabel={navigationLabel}
               onAccountAction={onAccountAction}
               onNavigate={(value) => onNavigationSelect?.(value)}
               onWorkspaceChange={selectWorkspace}
               scopeKind={scopeKind}
               workspace={currentWorkspace}
               workspaceAvatar={workspaceAvatar}
+              workspaceMenuLabel={workspaceMenuLabel}
               workspaces={normalizedWorkspaces}
             />
           </Sidebar>

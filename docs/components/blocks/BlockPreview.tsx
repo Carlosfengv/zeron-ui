@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import type { FileManagerItem } from "@zeron/blocks/file-manager-01";
 import { PreviewToolbarProvider } from "@docs/components/content/PreviewToolbar";
 
@@ -139,35 +139,8 @@ const previewLoaders: Record<string, PreviewLoader> = {
   "signup-01": () => import("@zeron/blocks/signup-01").then(({ Signup01 }) => ({
     default: () => <ResponsivePreview canvasHeight={600} canvasWidth={1024}><Signup01 className="h-full min-h-0" landmark={false} /></ResponsivePreview>,
   })),
-  "ai-gateway-overview-01": () => import("@zeron/blocks/ai-gateway-overview-01").then(({ AiGatewayOverview, createAiGatewayOverviewDemoData }) => ({
-    default: function AiGatewayOverviewPreview() {
-      const [range, setRange] = useState<"1d" | "7d" | "30d" | "90d">("30d");
-      const [refreshCount, setRefreshCount] = useState(0);
-      const data = useMemo(() => {
-        const next = createAiGatewayOverviewDemoData(range);
-        return {
-          ...next,
-          window: {
-            ...next.window,
-            generatedAt: new Date(Date.parse(next.window.generatedAt) + refreshCount * 1000).toISOString(),
-          },
-        };
-      }, [range, refreshCount]);
-
-      return (
-        <ResponsivePreview canvasHeight={1200} canvasWidth={1728}>
-          <AiGatewayOverview
-            actions={{
-              onRangeChange: setRange,
-              onRefresh: () => setRefreshCount((value) => value + 1),
-            }}
-            className="h-full min-h-0"
-            data={data}
-            range={range}
-          />
-        </ResponsivePreview>
-      );
-    },
+  "ai-gateway-overview-01": () => import("@docs/pages/blocks/ai-gateway-overview-01/AiGatewayOverviewDemo").then(({ AiGatewayOverviewDemo }) => ({
+    default: () => <ResponsivePreview canvasHeight={972} canvasWidth={1728}><AiGatewayOverviewDemo /></ResponsivePreview>,
   })),
   "ai-gateway-session-list-01": () => import("@zeron/blocks/ai-gateway-session-list-01").then(({ AiGatewaySessionList, aiGatewaySessionListDemoData, aiGatewaySessionListDemoQuery }) => ({
     default: () => (

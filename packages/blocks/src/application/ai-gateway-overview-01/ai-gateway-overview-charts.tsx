@@ -31,16 +31,19 @@ function chartDateFormatter(locale: string, timeZone: string, data?: readonly { 
 function compactNumberFormatter(locale: string) {
   return createChartNumberFormatter(locale, { notation: "compact", maximumFractionDigits: 1 });
 }
-function chartTable(caption: string, rows: readonly { id: string; label: string; values: string[] }[], columns: string[]): ChartDataTableProps {
-  return { caption, summary: "查看数据 / View data", columns, rows };
+function dataSummary(locale: string) {
+  return locale.startsWith("zh") ? "查看数据" : "View data";
+}
+function chartTable(locale: string, caption: string, rows: readonly { id: string; label: string; values: string[] }[], columns: string[]): ChartDataTableProps {
+  return { caption, summary: dataSummary(locale), columns, rows };
 }
 function timeTable(data: readonly { timestamp: string }[], caption: string, locale: string, timeZone: string, values: (index: number) => string[], columns: string[]) {
   const time = createChartTimeFormatter(locale, timeZone, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
-  return chartTable(caption, data.map((point, index) => ({ id: `${point.timestamp}-${index}`, label: time(point.timestamp), values: values(index) })), [timeZone, ...columns]);
+  return chartTable(locale, caption, data.map((point, index) => ({ id: `${point.timestamp}-${index}`, label: time(point.timestamp), values: values(index) })), [timeZone, ...columns]);
 }
 
 export function RequestsAreaChart({ data, label, locale, timeZone }: { data: AiGatewayTimeSeriesPoint[]; label: string; locale: string; timeZone: string }) {
-  return <TimeSeriesChart className="h-64" data={data.map((point) => ({ timestamp: Date.parse(point.timestamp), values: { requests: point.requestCount } }))} series={[{ id: "requests", label, color: primaryColor }]} label={label} locale={locale} timeZone={timeZone} dataSummary="查看数据 / View data" />;
+  return <TimeSeriesChart className="h-64" data={data.map((point) => ({ timestamp: Date.parse(point.timestamp), values: { requests: point.requestCount } }))} series={[{ id: "requests", label, color: primaryColor }]} label={label} locale={locale} timeZone={timeZone} dataSummary={dataSummary(locale)} />;
 }
 
 export function CostBarChart({ data, formatCost, label, locale, timeZone }: { data: AiGatewayTimeSeriesPoint[]; formatCost: (micros: number) => string; label: string; locale: string; timeZone: string }) {
@@ -84,7 +87,7 @@ export function ProviderRequestsChart({ data, label, locale }: { data: AiGateway
       <BarYAxis /><Bar dataKey="requestCount" fill={primaryColor} lineCap={5} animate={false} /><ProviderCountLabels formatValue={compactNumberFormatter(locale)} />
       <ChartTooltip showDatePill={false} showDots={false} content={({ point }) => <TooltipContent title={String(point.name)} rows={[{ label, color: primaryColor, value: number(point.requestCount) }]} />} />
     </BarChart>
-    <ChartDataTable {...chartTable(label, data.map(provider => ({ id: provider.id, label: provider.name, values: [number(provider.requestCount)] })), ["Provider", label])} />
+    <ChartDataTable {...chartTable(locale, label, data.map(provider => ({ id: provider.id, label: provider.name, values: [number(provider.requestCount)] })), [locale.startsWith("zh") ? "服务商" : "Provider", label])} />
   </div>;
 }
 
@@ -134,7 +137,7 @@ function percentileBucket(buckets: AiGatewayLatencyBucket[], value: number | nul
   if (value === null) return null;
   return buckets.find(bucket => value >= bucket.lowerMs && (bucket.upperMs === null || value < bucket.upperMs))?.id ?? null;
 }
-export function LatencyDistributionChart({ buckets, percentiles, requestLabel }: { buckets: AiGatewayLatencyBucket[]; percentiles: { p50: number | null; p95: number | null; p99: number | null }; requestLabel: string }) {
+export function LatencyDistributionChart({ buckets, percentiles, requestLabel, locale = "en-US" }: { buckets: AiGatewayLatencyBucket[]; percentiles: { p50: number | null; p95: number | null; p99: number | null }; requestLabel: string; locale?: string }) {
   const chartData = buckets.map(bucket => ({ ...bucket, label: latencyBucketLabel(bucket) }));
   const markers = [{ key: "p50", value: percentileBucket(buckets, percentiles.p50), color: chartColor(1) }, { key: "p95", value: percentileBucket(buckets, percentiles.p95), color: chartColor(2) }, { key: "p99", value: percentileBucket(buckets, percentiles.p99), color: chartColor(3) }];
   return <div className="min-w-0" aria-label={requestLabel}>
@@ -143,7 +146,7 @@ export function LatencyDistributionChart({ buckets, percentiles, requestLabel }:
       {markers.map(marker => marker.value ? <ReferenceLine key={marker.key} x={chartData.find(bucket => bucket.id === marker.value)?.label} stroke={marker.color} label={marker.key} /> : null)}
       <ChartTooltip showDatePill={false} showDots={false} content={({ point }) => <TooltipContent title={`${point.lowerMs}ms–${point.upperMs ?? "∞"}ms`} rows={[{ label: requestLabel, color: primaryColor, value: String(point.count ?? "—") }]} />} />
     </BarChart>
-    <ChartDataTable {...chartTable(requestLabel, chartData.map(bucket => ({ id: bucket.id, label: `${bucket.lowerMs}ms–${bucket.upperMs ?? "∞"}ms`, values: [String(bucket.count)] })), ["Latency", requestLabel])} />
+    <ChartDataTable {...chartTable(locale, requestLabel, chartData.map(bucket => ({ id: bucket.id, label: `${bucket.lowerMs}ms–${bucket.upperMs ?? "∞"}ms`, values: [String(bucket.count)] })), [locale.startsWith("zh") ? "延迟" : "Latency", requestLabel])} />
   </div>;
 }
 

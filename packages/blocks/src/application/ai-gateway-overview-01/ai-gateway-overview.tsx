@@ -91,6 +91,9 @@ const defaultLabels: AiGatewayOverviewLabels = {
   retry: "Retry",
   unavailable: "Unavailable",
   requestsUnit: "requests",
+  errorsUnit: "errors",
+  locationLabel: "Current location",
+  loadingLabel: "Loading gateway overview",
   lastWindow: "Selected window",
   peakPerDay: "Peak per interval",
   refreshing: "Refreshing metrics. The previous results remain visible.",
@@ -198,9 +201,9 @@ function MetricPanel({
   );
 }
 
-function LoadingDashboard() {
+function LoadingDashboard({ label }: { label?: string }) {
   return (
-    <div aria-label="Loading gateway overview" className="grid gap-4" role="status">
+    <div aria-label={label} className="grid gap-4" role="status">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
         {Array.from({ length: 5 }, (_, index) => (
           <div className="rounded-2xl bg-hover p-4" key={index}>
@@ -317,6 +320,7 @@ export function AiGatewayOverview({
   locale = "en-US",
   range,
   sidebar: sidebarProp,
+  sidebarTrigger,
   status = "ready",
   stale = false,
   statusMessage,
@@ -404,7 +408,7 @@ export function AiGatewayOverview({
   );
 
   const dashboard = requestBusy && !data ? (
-    <LoadingDashboard />
+    <LoadingDashboard label={labels.loadingLabel} />
   ) : !data && failed ? (
     <div className="flex min-w-0 w-full items-center justify-center min-h-[min(60vh,36rem)] px-6 py-12 sm:px-10 sm:py-16"><Alert status="danger" role={Boolean(currentError) ? "alert" : "group"} className="w-full max-w-xl"><AlertTitle>{labels.errorTitle}</AlertTitle><AlertDescription>{currentError ?? error}</AlertDescription><AlertAction>{retryAction}</AlertAction></Alert></div>
   ) : data ? (
@@ -423,7 +427,7 @@ export function AiGatewayOverview({
         <SummaryTile icon="currency" label={labels.totalCost} meta={data.window.currency} value={formatCost(data.summary.costMicros)} />
         <SummaryTile icon="clock" label={labels.p95Latency} meta={labels.lastWindow} value={formatLatency(data.summary.p95LatencyMs)} />
         <SummaryTile icon="hash" label={labels.tokens} meta={`${labels.inputTokens} + ${labels.outputTokens}`} value={compact.format(data.summary.inputTokens + data.summary.outputTokens)} />
-        <SummaryTile icon="circle-x" label={labels.errorRate} meta={`${compact.format(data.summary.errors)} errors`} tone={data.summary.errorRate > 0.1 ? "critical" : "default"} value={percent.format(data.summary.errorRate)} />
+        <SummaryTile icon="circle-x" label={labels.errorRate} meta={`${compact.format(data.summary.errors)} ${labels.errorsUnit}`} tone={data.summary.errorRate > 0.1 ? "critical" : "default"} value={percent.format(data.summary.errorRate)} />
       </div>
 
       <DashboardCard description={`${compact.format(data.summary.requests)} ${labels.requestsUnit}`} title={labels.requestsOverTime}>
@@ -465,6 +469,7 @@ export function AiGatewayOverview({
           <ContainerBody>
             <LatencyDistributionChart
               buckets={data.latencyDistribution}
+              locale={locale}
               percentiles={{ p50: data.summary.p50LatencyMs, p95: data.summary.p95LatencyMs, p99: data.summary.p99LatencyMs }}
               requestLabel={labels.requests}
             />
@@ -530,9 +535,9 @@ export function AiGatewayOverview({
       >
         <PageHeader className="h-control-sm py-0 max-sm:flex-row">
           <div className="flex h-full min-w-0 items-center gap-2">
-            {sidebarConfig ? <SidebarTrigger className="shrink-0 xl:hidden" label="Open AI gateway navigation" size="xs" /> : null}
+            {sidebarConfig ? <SidebarTrigger className="shrink-0 xl:hidden" label="Open AI gateway navigation" size="xs" /> : sidebarTrigger}
             <PageHeaderContent className="h-full" icon={OverviewIcon}>
-              <nav aria-label="Current location" className="text-body font-medium text-fg-default">{labels.title}</nav>
+              <nav aria-label={labels.locationLabel} className="text-body font-medium text-fg-default">{labels.title}</nav>
             </PageHeaderContent>
           </div>
         </PageHeader>
