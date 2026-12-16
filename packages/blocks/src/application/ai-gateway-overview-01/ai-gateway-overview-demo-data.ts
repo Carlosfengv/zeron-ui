@@ -9,6 +9,12 @@ import type {
 
 const DAY_MS = 86_400_000;
 
+const workloads = {
+  sandbox: { volume: 1, peak: 0.84 },
+  staging: { volume: 8, peak: 0.32 },
+  production: { volume: 120, peak: 0.62 },
+};
+
 const rangeDays: Record<AiGatewayOverviewRange, number> = {
   "1d": 1,
   "7d": 7,
@@ -31,6 +37,7 @@ function round(value: number, digits = 0) {
 function buildTimeSeries(
   range: AiGatewayOverviewRange,
   to: Date,
+  { volume, peak }: typeof workloads.sandbox,
 ): AiGatewayTimeSeriesPoint[] {
   const days = rangeDays[range];
   const points = range === "1d" ? 24 : range === "7d" ? 28 : range === "30d" ? 30 : 45;
@@ -39,8 +46,8 @@ function buildTimeSeries(
   return Array.from({ length: points }, (_, index) => {
     const progress = index / Math.max(1, points - 1);
     const wave = Math.sin(index * 0.78) * 0.18 + Math.cos(index * 0.31) * 0.1;
-    const launchPeak = Math.exp(-((progress - 0.84) ** 2) / 0.012) * 2.8;
-    const requestCount = Math.max(0, Math.round(3 + days / 8 + wave * 8 + launchPeak * 8));
+    const launchPeak = Math.exp(-((progress - peak) ** 2) / 0.012) * 2.8;
+    const requestCount = Math.max(0, Math.round((3 + days / 8 + wave * 8 + launchPeak * 8) * volume));
     const errorCount = index % 9 === 3 ? Math.max(1, Math.round(requestCount * 0.18)) : 0;
     const inputTokens = Math.round(requestCount * (1680 + (index % 5) * 210));
     const outputTokens = Math.round(requestCount * (760 + (index % 4) * 140));
@@ -62,21 +69,26 @@ function buildTimeSeries(
   });
 }
 
+// Round cumulative shares so the displayed breakdown always adds up to its summary.
+function distribute(total: number, weights: number[]) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  let cumulative = 0;
+  let allocated = 0;
+  return weights.map((weight) => {
+    cumulative += weight;
+    const next = Math.round(total * cumulative / sum);
+    const value = next - allocated;
+    allocated = next;
+    return value;
+  });
+}
+
 function buildProviders(requests: number, costMicros: number): AiGatewayProviderUsage[] {
-  return providerProfiles.map((provider, index) => ({
-    id: provider.id,
-    name: provider.name,
-    requestCount:
-      index === providerProfiles.length - 1
-        ? Math.max(
-            0,
-            requests -
-              providerProfiles
-                .slice(0, -1)
-                .reduce((sum, item) => sum + Math.round(requests * item.share), 0),
-          )
-        : Math.round(requests * provider.share),
-    costMicros: Math.round(costMicros * provider.share),
+  const shares = providerProfiles.map((provider) => provider.share);
+  const counts = distribute(requests, shares);
+  const costs = distribute(costMicros, shares);
+  return providerProfiles.map(({ id, name }, index) => ({
+    id, name, requestCount: counts[index], costMicros: costs[index],
   }));
 }
 
@@ -125,11 +137,13 @@ const latencyDistribution: AiGatewayLatencyBucket[] = [
 
 export function createAiGatewayOverviewDemoData(
   range: AiGatewayOverviewRange = "30d",
+  workload: keyof typeof workloads = "sandbox",
 ): AiGatewayOverviewData {
   const to = new Date("2026-09-10T10:00:00.000Z");
   const days = rangeDays[range];
-  const timeSeries = buildTimeSeries(range, to);
+  const timeSeries = buildTimeSeries(range, to, workloads[workload]);
   const requests = timeSeries.reduce((sum, point) => sum + point.requestCount, 0);
+  const bucketCounts = distribute(requests, latencyDistribution.map((bucket) => bucket.count));
   const costMicros = timeSeries.reduce((sum, point) => sum + point.costMicros, 0);
   const inputTokens = timeSeries.reduce((sum, point) => sum + point.inputTokens, 0);
   const outputTokens = timeSeries.reduce((sum, point) => sum + point.outputTokens, 0);
@@ -162,7 +176,7 @@ export function createAiGatewayOverviewDemoData(
     },
     timeSeries,
     providers: buildProviders(requests, costMicros),
-    latencyDistribution,
+    latencyDistribution: latencyDistribution.map((bucket, index) => ({ ...bucket, count: bucketCounts[index] })),
     metrics: buildMetrics(timeSeries),
     slowestOperations: [
       { id: "chat-completions", name: "Chat completions", kind: "OpenAI", p95LatencyMs: 8482 },

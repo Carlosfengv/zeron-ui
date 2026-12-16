@@ -126,7 +126,7 @@ const blockPreviewSources = {
     "url": "/docs-source/0fe9f53d9cb1abbda9a7fc355c5f23f350a98010dc5e8be5b96f9ab632e7ada3.txt"
   },
   "ai-gateway-overview-01": {
-    "url": "/docs-source/c20a778d823a9ad1e53c713a91487bf43e43202f60c01080a595b21b073fb6ed.txt"
+    "url": "/docs-source/fd62d6b9b0f5348d078d4eb9014102d8c3994b67bd664e4fbd3d23704ff93bbe.txt"
   },
   "ai-gateway-session-list-01": {
     "url": "/docs-source/18a761fdc9c0aeb916584f93ecd0448591bc751b7b7f0b7b79a4c1c3dbc11fdf.txt"

@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type {
   AiGatewaySidebarActions,
   AiGatewaySidebarOptions,
@@ -138,6 +138,9 @@ export interface AiGatewayOverviewLabels {
   retry: string;
   unavailable: string;
   requestsUnit: string;
+  errorsUnit?: string;
+  locationLabel?: string;
+  loadingLabel?: string;
   lastWindow: string;
   peakPerDay: string;
   refreshing?: string;
@@ -172,4 +175,6 @@ export interface AiGatewayOverviewProps
   timeZone?: string;
   /** Complete Figma-matched application navigation. Pass false only when embedding inside an existing shell. */
   sidebar?: AiGatewaySidebarOptions | false;
+  /** Place the host shell's navigation toggle in the path row when sidebar is false. */
+  sidebarTrigger?: ReactNode;
 }

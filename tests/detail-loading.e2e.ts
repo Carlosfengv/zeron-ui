@@ -73,6 +73,24 @@ test("standalone AI gateway retains viewport-height sidebar", async ({ page }) =
   }
 });
 
+test("AI gateway alerts open above the sidebar entry and return focus on Escape", async ({ page }) => {
+  await page.goto("/en/block-demo/ai-gateway-overview-01");
+  await expect(page.locator(chartSurface).first()).toBeAttached();
+  if (page.viewportSize()!.width < 1280) {
+    await page.getByRole("button", { name: "Open AI gateway navigation" }).click();
+  }
+  const alerts = page.getByRole("button", { name: /^Alerts/ });
+  await alerts.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Alerts", exact: true });
+  await expect(panel).toHaveAttribute("data-side", "top");
+  await panel.getByRole("button", { name: "Mark all as read" }).click();
+  await expect(panel).toContainText("All read");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(alerts).toBeFocused();
+  await expect(alerts).toHaveAccessibleName("Alerts");
+});
+
 test("AI documentation is available while its demo code is held", async ({ page }) => {
   const manifest = JSON.parse(readFileSync(".next/react-loadable-manifest.json", "utf8")) as Record<string, { files: string[] }>;
   const demo = "docs/pages/blocks/ai-gateway-overview-01/AiGatewayOverviewBlockDocClient.tsx -> ./AiGatewayOverviewDemo";

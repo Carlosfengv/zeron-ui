@@ -159,6 +159,8 @@ const response = await fetch(
 
 通过 `sidebar` 覆盖 workspace、account、activeItem 或完整导航分组。未传入时使用设计稿中的 Overview、Traces、Sessions、Logs、MCP、Setup、API keys 和 Settings 结构。已有产品外壳时使用 `sidebar={false}`，Block 将只渲染右侧 PageLayout。
 
+交互示例额外使用 `resource-workspace-shell-01`。向 `ResourceWorkspaceShell` 传入 `workspaces`、`workspaceId`、`onWorkspaceChange`、导航分组和 `account`（UserAccountProps），并设置 `pageHasSidebarTrigger`。在主区使用 `<AiGatewayOverview sidebar={false} sidebarTrigger={<ResourceWorkspaceTrigger />} ... />`，将外壳的收展按钮放在路径栏。通过 `beforeAccount` 在账户上方放置告警入口，折叠时使用 `NotificationBell`。告警通过 `Popover` 默认向上展开，各工作区独立记录已读状态。示例资料与退出只影响模拟会话。
+
 ## Localization
 
 通过 `locale` 和 `timeZone` 控制数字、货币、日期和延迟格式。通过 `labels` 局部覆盖页面与图表文案；业务术语与后端 ID 不要混入标签配置。
