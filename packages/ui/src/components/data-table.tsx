@@ -1155,7 +1155,7 @@ function DataTablePagination<TData>({
   className,
   disabled = false,
   labels: providedLabels,
-  pageSizeOptions = [10, 20, 30, 40, 50],
+  pageSizeOptions: providedPageSizeOptions = [10, 20, 30, 40, 50],
   table,
   ...props
 }: DataTablePaginationProps<TData>) {
@@ -1167,6 +1167,10 @@ function DataTablePagination<TData>({
   const hasSelectionCheckbox = table
     .getAllLeafColumns()
     .some((column) => column.id === "select");
+  // Removing a temporary option mid-selection can make Base UI restore the
+  // initial page size. Keep the opening options mounted until the popup closes.
+  const [openPageSizeOptions, setOpenPageSizeOptions] = React.useState<number[] | null>(null);
+  const pageSizeOptions = openPageSizeOptions ?? providedPageSizeOptions;
   const resolvedPageSizeOptions = pageSizeOptions.includes(pageSize)
     ? pageSizeOptions
     : [...pageSizeOptions, pageSize].sort((left, right) => left - right);
@@ -1200,8 +1204,8 @@ function DataTablePagination<TData>({
           <Select
             disabled={disabled}
             itemDensity="compact"
+            onOpenChange={(open) => setOpenPageSizeOptions(open ? resolvedPageSizeOptions : null)}
             onValueChange={(value) => {
-              // Removing a temporary page size can clear the open select.
               const size = Number(value);
               if (Number.isInteger(size) && size > 0) table.setPageSize(size);
             }}
@@ -1214,14 +1218,11 @@ function DataTablePagination<TData>({
               placeholder={`${pageSize}`}
             />
             <SelectContent>
-            {resolvedPageSizeOptions.map((option) => (
-              <SelectItem
-                key={option}
-                value={`${option}`}
-              >
-                {option}
-              </SelectItem>
-            ))}
+              {resolvedPageSizeOptions.map((option) => (
+                <SelectItem key={option} value={`${option}`}>
+                  {option}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>

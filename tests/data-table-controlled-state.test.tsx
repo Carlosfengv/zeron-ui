@@ -45,13 +45,13 @@ function ControlledTable({
   );
 }
 
-function PaginationControls({ disabled = false }: { disabled?: boolean }) {
+function PaginationControls({ disabled = false, pageSize = 10 }) {
   const { table } = useDataTable({
     columns,
     data: [{ name: "Atlas" }],
     manualPagination: true,
     rowCount: 30,
-    state: { pagination: { pageIndex: 0, pageSize: 10 } },
+    state: { pagination: { pageIndex: 0, pageSize } },
   });
 
   return (
@@ -108,6 +108,16 @@ describe("useDataTable controlled state", () => {
       />
     );
     expect(screen.getByRole("button").textContent).toBe("Page 2");
+  });
+
+  it("keeps the temporary option mounted while the open select receives a new page size", async () => {
+    const { rerender } = render(<PaginationControls pageSize={5} />);
+    fireEvent.click(screen.getByRole("combobox", { name: "每页行数" }));
+    const temporary = await screen.findByRole("option", { name: "5" });
+
+    rerender(<PaginationControls pageSize={20} />);
+    expect(screen.getByRole("option", { name: "5" })).toBe(temporary);
+    expect(screen.getByRole("option", { name: "20", selected: true })).toBeTruthy();
   });
 
   it("disables and localizes the built-in pagination controls", () => {
