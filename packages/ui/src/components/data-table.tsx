@@ -1200,7 +1200,11 @@ function DataTablePagination<TData>({
           <Select
             disabled={disabled}
             itemDensity="compact"
-            onValueChange={(value) => table.setPageSize(Number(value))}
+            onValueChange={(value) => {
+              // Removing a temporary page size can clear the open select.
+              const size = Number(value);
+              if (Number.isInteger(size) && size > 0) table.setPageSize(size);
+            }}
             size="sm"
             value={`${pageSize}`}
           >
