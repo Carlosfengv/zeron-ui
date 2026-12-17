@@ -47,21 +47,30 @@ async function renderFixture(page, fixture, { asModule = false, extraSources = "
   await page.addScriptTag({ content: script.outputFiles[0].text, type: asModule ? "module" : "text/javascript" });
 }
 
-it.each(["Initial page size", "Restored page size"])("keeps the chosen page size after removing a temporary option (%s)", async (scenario) => {
+it.each(["Initial page size", "Restored page size", "Restore while open"])("keeps the chosen page size after removing a temporary option (%s)", async (scenario) => {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   try {
     await renderFixture(page, "table-resource-switcher");
-    const region = page.getByRole("region", { name: scenario });
+    const restoreWhileOpen = scenario === "Restore while open";
+    const region = page.getByRole("region", { name: restoreWhileOpen ? "Restored page size" : scenario });
     const size = region.getByRole("combobox", { name: "Rows per page" });
     const rows = region.locator("tbody tr");
-    if (scenario === "Restored page size") {
+    if (scenario !== "Initial page size") {
       expect(await size.textContent()).toBe("10");
-      await region.getByRole("button", { name: "Restore saved page size" }).click();
+      const restore = region.getByRole("button", { name: "Restore saved page size" });
+      if (restoreWhileOpen) {
+        await size.click();
+        await page.getByRole("listbox").waitFor();
+        // Simulate a saved preference arriving without moving focus out of the popup.
+        await restore.evaluate((button) => button.click());
+      } else {
+        await restore.click();
+      }
     }
     expect(await size.textContent()).toBe("5");
     expect(await rows.count()).toBe(5);
-    await size.click();
+    if (!restoreWhileOpen) await size.click();
     const temporaryOption = page.getByRole("option", { name: "5", exact: true });
     await temporaryOption.waitFor();
     await page.getByRole("option", { name: "20", exact: true }).click();
@@ -71,6 +80,15 @@ it.each(["Initial page size", "Restored page size"])("keeps the chosen page size
     await size.click();
     await page.getByRole("option", { name: "20", exact: true, selected: true }).waitFor();
     expect(await temporaryOption.count()).toBe(0);
+    if (scenario !== "Initial page size") {
+      const updates = region.getByLabel("Pagination updates");
+      expect(await updates.textContent()).toBe("1");
+      await page.getByRole("option", { name: "10", exact: true }).click();
+      await page.getByRole("listbox").waitFor({ state: "hidden" });
+      expect(await updates.textContent()).toBe("2");
+      expect(await size.textContent()).toBe("10");
+      expect(await rows.count()).toBe(10);
+    }
   } finally {
     await page.close();
   }

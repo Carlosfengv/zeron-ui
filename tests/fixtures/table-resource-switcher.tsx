@@ -13,11 +13,15 @@ function Example() {
     initialState: { pagination: { pageIndex: 0, pageSize: 5 } },
   });
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
+  const [changes, setChanges] = useState(0);
   const { table: controlledTable } = useDataTable({
     columns,
     data,
     state: { pagination },
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => {
+      setChanges((count) => count + 1);
+      setPagination(updater);
+    },
   });
 
   return (
@@ -33,6 +37,7 @@ function Example() {
         <button type="button" onClick={() => setPagination({ pageIndex: 0, pageSize: 5 })}>
           Restore saved page size
         </button>
+        <output aria-label="Pagination updates">{changes}</output>
         <DataTable table={controlledTable} />
       </section>
     </main>

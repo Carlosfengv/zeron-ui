@@ -1168,12 +1168,16 @@ function DataTablePagination<TData>({
     .getAllLeafColumns()
     .some((column) => column.id === "select");
   // Removing a temporary option mid-selection can make Base UI restore the
-  // initial page size. Keep the opening options mounted until the popup closes.
+  // initial page size. Retain every displayed size until the popup closes.
   const [openPageSizeOptions, setOpenPageSizeOptions] = React.useState<number[] | null>(null);
   const pageSizeOptions = openPageSizeOptions ?? providedPageSizeOptions;
   const resolvedPageSizeOptions = pageSizeOptions.includes(pageSize)
     ? pageSizeOptions
     : [...pageSizeOptions, pageSize].sort((left, right) => left - right);
+  // A controlled parent can restore a saved size after the popup has opened.
+  if (openPageSizeOptions && !openPageSizeOptions.includes(pageSize)) {
+    setOpenPageSizeOptions(resolvedPageSizeOptions);
+  }
   const labels = {
     ...defaultDataTablePaginationLabels,
     ...providedLabels,
