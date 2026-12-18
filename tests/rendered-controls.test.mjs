@@ -47,6 +47,81 @@ async function renderFixture(page, fixture, { asModule = false, extraSources = "
   await page.addScriptTag({ content: script.outputFiles[0].text, type: asModule ? "module" : "text/javascript" });
 }
 
+it.each(["Initial page size", "Restored page size", "Restore while open"])("keeps the chosen page size after removing a temporary option (%s)", async (scenario) => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  try {
+    await renderFixture(page, "table-resource-switcher");
+    const restoreWhileOpen = scenario === "Restore while open";
+    const region = page.getByRole("region", { name: restoreWhileOpen ? "Restored page size" : scenario });
+    const size = region.getByRole("combobox", { name: "Rows per page" });
+    const rows = region.locator("tbody tr");
+    if (scenario !== "Initial page size") {
+      expect(await size.textContent()).toBe("10");
+      const restore = region.getByRole("button", { name: "Restore saved page size" });
+      if (restoreWhileOpen) {
+        await size.click();
+        await page.getByRole("listbox").waitFor();
+        // Simulate a saved preference arriving without moving focus out of the popup.
+        await restore.evaluate((button) => button.click());
+      } else {
+        await restore.click();
+      }
+    }
+    expect(await size.textContent()).toBe("5");
+    expect(await rows.count()).toBe(5);
+    if (!restoreWhileOpen) await size.click();
+    const temporaryOption = page.getByRole("option", { name: "5", exact: true });
+    await temporaryOption.waitFor();
+    await page.getByRole("option", { name: "20", exact: true }).click();
+    await page.getByRole("listbox").waitFor({ state: "hidden" });
+    expect(await size.textContent()).toBe("20");
+    expect(await rows.count()).toBe(12);
+    await size.click();
+    await page.getByRole("option", { name: "20", exact: true, selected: true }).waitFor();
+    expect(await temporaryOption.count()).toBe(0);
+    if (scenario !== "Initial page size") {
+      const updates = region.getByLabel("Pagination updates");
+      expect(await updates.textContent()).toBe("1");
+      await page.getByRole("option", { name: "10", exact: true }).click();
+      await page.getByRole("listbox").waitFor({ state: "hidden" });
+      expect(await updates.textContent()).toBe("2");
+      expect(await size.textContent()).toBe("10");
+      expect(await rows.count()).toBe(10);
+    }
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
+it("keeps a hover-open breadcrumb switcher usable after a mouse click", async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  try {
+    await renderFixture(page, "table-resource-switcher");
+    const trigger = page.getByRole("button", { name: "Project A" });
+    const menu = page.getByRole("menu");
+    await trigger.hover();
+    await menu.waitFor();
+    await trigger.click();
+    expect(await trigger.getAttribute("aria-expanded")).toBe("true");
+    await page.getByRole("menuitemradio", { name: "Project B" }).click();
+    await menu.waitFor({ state: "hidden" });
+    const selected = page.getByRole("button", { name: "Project B" });
+    await selected.hover();
+    await menu.waitFor();
+    await selected.click();
+    await selected.click();
+    await menu.waitFor({ state: "hidden" });
+    await selected.press("Enter");
+    await menu.waitFor();
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
 it("keeps the inline caret and cancels a pending save across a real grid reopen", async () => {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
