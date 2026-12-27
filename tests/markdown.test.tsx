@@ -15,6 +15,42 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("shared chat Markdown", () => {
+  it("keeps measurements together in prose and leaves code and table cells alone", () => {
+    const text = [
+      "耗时 250 ms，缓存 12.5 GB，示例 `250 ms`。",
+      "",
+      "- Wait 60 s",
+      "",
+      "| Time |",
+      "| --- |",
+      "| 250 ms |",
+      "",
+      "    250 ms",
+    ].join("\n");
+    const { container } = render(<Markdown text={text} codeVariant="plain" />);
+    expect(container.querySelector("p")?.textContent).toBe("耗时 250 ms，缓存 12.5 GB，示例 250 ms。");
+    expect(Array.from(container.querySelectorAll("span.whitespace-nowrap"), (el) => el.textContent))
+      .toEqual(["250 ms", "12.5 GB", "60 s"]);
+    expect(container.querySelector("p code")?.classList.contains("text-ui")).toBe(true);
+    expect(container.querySelector("pre")?.classList.contains("text-code")).toBe(true);
+    expect(container.querySelector("table")?.classList.contains("text-body")).toBe(true);
+    expect(container.querySelector("td")?.textContent).toBe("250 ms");
+    expect(container.querySelector("td span, code span")).toBeNull();
+  });
+
+  it("defers pretty wrapping until streaming finishes and allows a compact preview", () => {
+    const { container, rerender } = render(<Markdown text="Generating" streaming />);
+    const root = container.querySelector('[data-slot="markdown"]')!;
+    expect(root.classList.contains("text-reading")).toBe(true);
+    expect(root.classList.contains("[&_p]:text-wrap")).toBe(true);
+    expect(root.classList.contains("[&_p]:text-pretty")).toBe(false);
+    rerender(<Markdown text="Done" className="text-body" />);
+    expect(root.classList.contains("[&_p]:text-wrap")).toBe(false);
+    expect(root.classList.contains("[&_p]:text-pretty")).toBe(true);
+    expect(root.classList.contains("text-reading")).toBe(false);
+    expect(root.classList.contains("text-body")).toBe(true);
+  });
+
   it.each([["Reply with **emphasis**", "p"], ["- A\n- Another", "li"], ["> Quote", "p"]])(
     "puts a steady cursor at the inline end of %s without changing the text",
     (text, parent) => {

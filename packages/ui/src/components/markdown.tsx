@@ -43,6 +43,19 @@ function streamingCursor() {
 
 const streamingPlugins = [streamingCursor];
 
+// Keep short measurements on one line without changing the copied text.
+// Only inspect prose strings, leaving code, links and table cells intact.
+const measurement = /(\b\d{1,6}(?:[.,]\d{1,3}){0,2} (?:ms|s|min|px|KB|MB|GB|TB|KiB|MiB|GiB|TiB|MHz|GHz|°C)\b)/;
+
+function prose(children: ReactNode) {
+  return Children.map(children, (child) => {
+    if (typeof child !== "string" || !measurement.test(child)) return child;
+    return child.split(measurement).map((part, i) =>
+      i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part
+    );
+  });
+}
+
 function taskText(children: ReactNode): string {
   return Children.toArray(children).map((child) => {
     if (typeof child === "string" || typeof child === "number") return String(child);
@@ -52,7 +65,7 @@ function taskText(children: ReactNode): string {
 
 function MarkdownTaskCheckbox({ checked }: { checked?: boolean }) {
   const label = useContext(TaskLabel);
-  return <span className="mr-2 inline-flex align-middle"><Checkbox checked={Boolean(checked)} readOnly tabIndex={-1} aria-label={label || "Task"} /></span>;
+  return <span className="mr-2 inline-flex align-middle text-body [text-autospace:no-autospace]"><Checkbox checked={Boolean(checked)} readOnly tabIndex={-1} aria-label={label || "Task"} /></span>;
 }
 
 function MarkdownPre({ children }: { children?: ReactNode }) {
@@ -61,18 +74,18 @@ function MarkdownPre({ children }: { children?: ReactNode }) {
 
 const markdownComponents: Components = {
   h1: ({ children, id }) => <h1 id={id} className="mt-8 mb-3 text-heading font-semibold first:mt-0">{children}</h1>,
-  h3: ({ children }) => <h3 className="mt-5 mb-2 text-subtitle font-semibold first:mt-0">{children}</h3>,
-  h4: ({ children }) => <h4 className="mt-4 mb-2 text-body font-medium first:mt-0">{children}</h4>,
+  h3: ({ children }) => <h3 className="mt-5 mb-2 font-semibold first:mt-0">{children}</h3>,
+  h4: ({ children }) => <h4 className="mt-4 mb-2 font-medium first:mt-0">{children}</h4>,
   h5: ({ children }) => <h5 className="mt-4 mb-2 text-label font-semibold first:mt-0">{children}</h5>,
   h6: ({ children }) => <h6 className="mt-4 mb-2 text-label font-medium text-fg-muted first:mt-0">{children}</h6>,
-  p: ({ children }) => <p className="my-3 first:mt-0 last:mb-0">{children}</p>,
+  p: ({ children }) => <p className="my-3 first:mt-0 last:mb-0 [&:lang(zh)]:[text-autospace:normal]">{prose(children)}</p>,
   strong: ({ children }) => <strong className="font-semibold text-fg-default">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   ul: ({ children, className }) => <ul className={cn("my-3 list-disc space-y-1 pl-5 marker:text-fg-muted first:mt-0 last:mb-0", className?.includes("contains-task-list") && "list-none pl-0")}>{children}</ul>,
   ol: ({ children, start }) => <ol start={start} className="my-3 list-decimal space-y-1 pl-5 marker:text-fg-muted first:mt-0 last:mb-0">{children}</ol>,
   li: ({ children, className, id }) => {
     const task = className?.includes("task-list-item");
-    const item = <li id={id} className={cn("pl-1 [&>p]:my-1 [&>ul]:my-1 [&>ol]:my-1", task && "list-none pl-0")}>{children}</li>;
+    const item = <li id={id} className={cn("pl-1 [&:lang(zh)]:[text-autospace:normal] [&>p]:my-1 [&>ul]:my-1 [&>ol]:my-1", task && "list-none pl-0")}>{prose(children)}</li>;
     return task ? <TaskLabel.Provider value={taskText(children)}>{item}</TaskLabel.Provider> : item;
   },
   input: MarkdownTaskCheckbox,
@@ -85,7 +98,7 @@ const markdownComponents: Components = {
   th: ({ children, style }) => <TableHead style={style}>{children}</TableHead>,
   td: ({ children, style }) => <TableCell style={style}>{children}</TableCell>,
   pre: MarkdownPre,
-  code: ({ children, className }) => <code className={cn("rounded bg-surface-raised px-1 py-0.5 font-mono text-code text-fg-default", className)}>{children}</code>,
+  code: ({ children, className }) => <code className={cn("rounded bg-surface-raised px-1 py-0.5 font-mono text-ui text-fg-default [text-autospace:no-autospace] [pre_&]:text-code [table_&]:text-code", className)}>{children}</code>,
   // Images stay in the message column, including intrinsic-width remote images.
   // eslint-disable-next-line @next/next/no-img-element
   img: ({ node: _node, alt, ...props }) => <img {...props} alt={alt ?? ""} loading="lazy" className="my-4 inline-block h-auto max-w-full rounded-md" />,
@@ -99,7 +112,7 @@ function MarkdownCodeBlock({ children }: { children?: ReactNode }) {
     const language = code.props.className?.match(/(?:^|\s)language-(\S+)/)?.[1];
     const filename = code.props.node?.data?.meta?.match(/(?:^|\s)(?:filename|title)="([^"]+)"/)?.[1];
     return (
-      <div className="my-4 w-full min-w-0 max-w-full">
+      <div className="my-4 w-full min-w-0 max-w-full text-body [text-autospace:no-autospace]">
         <CodeBlock
           messages={messages}
           file={{
@@ -156,7 +169,16 @@ export function Markdown({
     ...components,
   }), [codeVariant, components, references]);
   return (
-    <div data-slot="markdown" className={cn("w-full min-w-0 max-w-full whitespace-normal break-words text-body text-fg-default", className)} {...props}>
+    <div
+      data-slot="markdown"
+      className={cn(
+        "w-full min-w-0 max-w-full whitespace-normal break-words text-reading text-fg-default",
+        // Override the host's paragraph wrapping while the last line is changing.
+        streaming ? "[&_p]:text-wrap" : "[&_p]:text-pretty",
+        className
+      )}
+      {...props}
+    >
       <CodeMessages.Provider value={codeMessages}>
         <ReactMarkdown
           remarkPlugins={remarkPlugins}

@@ -43,11 +43,11 @@ Registry 消费项目改用 `@/components/blocks/chat-markdown-01` 与 `@/compon
 | 内容 | 规范 |
 | --- | --- |
 | 阅读区域 | max-w-3xl，居中，min-w-0；宿主拥有滚动与页面边距 |
-| 正文 | text-body 配套字号与行高（14px / 20px）、fg-default；段落间距 12px，首尾无额外段落外边距 |
-| 标题 | H1 heading / semibold；H2 title / semibold；H3 body / semibold；H4 body / medium；H5 label / semibold；H6 label / medium / muted |
+| 正文 | text-reading（14px / 22px）、fg-default，段落之间留 12px，首尾无额外外边距 |
+| 标题 | H1 heading / semibold；H2 title / semibold；H3 reading / semibold；H4 reading / medium；H5 label / semibold；H6 label / medium / muted |
 | 标题间距 | H1 顶部 32px；H2 24px；H3 20px；H4–H6 16px；首标题无顶部间距 |
 | 强调 | strong semibold；em italic；删除线保留语义 |
-| 行内代码 | label 等宽字体、raised 背景、小圆角；允许在长行中换行 |
+| 行内代码 | 正文使用 text-ui 等宽字体（13px / 18px）、raised 背景、小圆角，表格与 plain 围栏内保留 text-code |
 | 围栏代码 | CodeBlock 自带工具栏、语法高亮、复制与换行；外部间距 16px |
 | 表格 | Table bordered / md，表头与正文使用 text-body / --font-size-body（14px）；外部间距 16px；列对齐透传，横向滚动留在表格内 |
 | 列表 | 保留起始编号、嵌套结构；条目间距 4px；嵌套列表间距 4px |
@@ -65,3 +65,4 @@ Registry 消费项目改用 `@/components/blocks/chat-markdown-01` 与 `@/compon
 不启用原始 HTML，沿用 react-markdown 默认 URL 协议过滤。自定义 components 需自行保证安全。演示初始为完整回复，重播逐步追加本地文本，停止保留内容，显示全文恢复完整内容。用户上滚后暂停跟随，点击回到最新内容恢复。该入口复用 ChatScrollToLatest：tertiary / sm 描边按钮、向下箭头，底部居中、间距 16px，使用共享的 24px 最新位置阈值。演示不调用模型、请求搜索或保存会话；真实请求与取消由宿主接入。
 
 演示使用 ResizeObserver 观测正文与阅读区；代码高亮、内容加载或窗口变化后，保持跟随时继续停留在底部，暂停时不主动滚动。已完成内容同样保持该规则，不依赖模拟计时器是否运行。点击回到最新内容后将焦点交还阅读区。模拟播放是否完成由播放状态和当前文本长度直接计算，卸载时清理计时器与布局观测。代码高亮语言来自围栏标记，并优先于展示文件名的扩展名，保留 python、c++、c# 等语言标记。
+| 断行与混排 | 生成期间段落使用普通换行，完成后启用 pretty。中文段落和列表启用自动间距，数值和单位尽量同排，复制保留原文 |

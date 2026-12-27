@@ -3,7 +3,7 @@ import type { PreviewSourceReference } from "./preview-source";
 
 const blockPreviewSources = {
   "cited-answer-01": {
-    "url": "/docs-source/87a99d1f4a0dfa40a0e1838571a2205dc22581305f1e905a5156c334b6bfc8fc.txt"
+    "url": "/docs-source/f7943b24cbb3e5767123f9e980e9ede02d74d3b76aed6dc966b1af43e4303263.txt"
   },
   "agent-queue-01": {
     "url": "/docs-source/a5b091d2833c7cc9772588257e4a287f0039fbba4c163f227d4ead85f6a9a2c9.txt"

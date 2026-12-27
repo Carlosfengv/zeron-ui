@@ -52,7 +52,7 @@ export function CitedAnswer({
       locale={locale}
       labels={labels}
       onOpenSource={onOpenSource}
-      render={<Container data-block="cited-answer" role="region" aria-label={labels.title} className={cn("w-full", className)} />}
+      render={<Container data-block="cited-answer" data-ai-response="" role="region" aria-label={labels.title} className={cn("w-full", className)} />}
     >
       {({ body, preview, sourceList, selectedSource, activeSource, highlighting }) => {
         const footerText = activeSource

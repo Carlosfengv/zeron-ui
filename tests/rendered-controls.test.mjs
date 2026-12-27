@@ -47,6 +47,42 @@ async function renderFixture(page, fixture, { asModule = false, extraSources = "
   await page.addScriptTag({ content: script.outputFiles[0].text, type: asModule ? "module" : "text/javascript" });
 }
 
+it("keeps documentation and assistant prose at 14/22 without changing embedded controls or table cells", async () => {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  try {
+    await renderFixture(page, {
+      entryPoints: [fileURLToPath(new URL("./fixtures/reading-typography.tsx", import.meta.url))],
+      // The inline fixture has no module URL for Markdown's optional code worker.
+      define: { "import.meta.url": "location.href" },
+    });
+    const typography = locator => locator.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.fontSize, style.lineHeight];
+    });
+    for (const text of [
+      "Documentation paragraph", "Nested documentation", "Plain reply", "String children",
+      "Streaming reply", "Partial reply", "Interrupted reply", "Review complete",
+      "Processed 3 tasks", "Draft", "ready for review", "Reviewed 2 drafts", "this phrase",
+    ]) {
+      expect(await typography(page.getByText(text, { exact: true }))).toEqual(["14px", "22px"]);
+    }
+    for (const root of ['[data-slot="chat-message-body"]', '[data-block="cited-answer"]']) {
+      expect(await typography(page.locator(`${root} [data-sentence]`).first())).toEqual(["14px", "22px"]);
+      expect(await page.locator(`${root} [data-citation-group] button`).first().evaluate(el => el.offsetHeight)).toBe(24);
+    }
+    expect(await typography(page.locator("#standalone [data-sentence]").first())).toEqual(["14px", "20px"]);
+    for (const text of ["Embedded preview", "Question", "Connection lost", "Saved locally", "No content yet."]) {
+      expect(await typography(page.getByText(text, { exact: true }))).toEqual(["14px", "20px"]);
+    }
+    expect(await typography(page.getByText("Action label", { exact: true }))).toEqual(["12px", "16px"]);
+    expect(await page.getByRole("button", { name: "Open draft" }).evaluate(el => el.offsetHeight)).toBe(32);
+    expect(await typography(page.getByRole("cell", { name: "Value" }))).toEqual(["14px", "20px"]);
+    expect(await page.getByRole("button", { name: "Action" }).evaluate(el => el.offsetHeight)).toBe(32);
+  } finally {
+    await page.close();
+  }
+}, 30000);
+
 it.each(["Initial page size", "Restored page size", "Restore while open"])("keeps the chosen page size after removing a temporary option (%s)", async (scenario) => {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);

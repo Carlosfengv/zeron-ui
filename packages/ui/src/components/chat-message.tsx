@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, type ReactNode } from "react";
+import { Children, Fragment, forwardRef, isValidElement, type ReactNode } from "react";
 import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import { cn } from "#system/utils";
 import { spring } from "#system/springs";
@@ -36,6 +36,31 @@ interface ChatMessageProps
   children?: ReactNode;
 }
 
+const replyTypography = "text-reading [&:lang(zh)]:[text-autospace:normal]";
+const inlineTextTags = new Set(["a", "b", "br", "del", "em", "i", "mark", "s", "span", "strong", "u"]);
+
+// JSX interpolations produce arrays. Keep continuous prose in one line box,
+// but don't pass its typography through to controls or custom components.
+function isInlineReply(node: ReactNode): boolean {
+  if (Array.isArray(node)) return node.every(isInlineReply);
+  if (node == null || typeof node !== "object") return true;
+  if (!isValidElement<{ children?: ReactNode; role?: string }>(node)) return false;
+  return (node.type === Fragment ||
+    (typeof node.type === "string" && inlineTextTags.has(node.type) && !node.props.role)) &&
+    isInlineReply(node.props.children);
+}
+
+function renderMixedReply(children: ReactNode): ReactNode {
+  return Children.map(children, (child) => {
+    if (child == null || child === "") return child;
+    if (isInlineReply(child)) return <span className={replyTypography}>{child}</span>;
+    if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+      return <Fragment>{renderMixedReply(child.props.children)}</Fragment>;
+    }
+    return child;
+  });
+}
+
 // ─── ChatMessage ──────────────────────────────────────────────────────────
 // A single transcript entry with baked-in entrance + layout motion. Pairs with
 // InputMessage's onSend: render one per sent/received message. `layout="position"`
@@ -51,6 +76,7 @@ const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(
     ref
   ) => {
     const isUser = from === "user";
+    const inlineReply = !isUser && isInlineReply(children);
     // Hover-reveal is unreachable on touch — keep the meta row visible there.
     const isTouch = useTouchPrimary();
     const reduceMotion = useReducedMotion();
@@ -81,8 +107,10 @@ const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(
         {children != null && children !== "" && (
           <div
             data-slot="chat-message-body"
+            data-ai-response={isUser ? undefined : ""}
             className={cn(
-              "min-w-0 max-w-full py-2 text-body whitespace-pre-wrap break-words",
+              "min-w-0 max-w-full py-2 whitespace-pre-wrap break-words",
+              inlineReply ? replyTypography : "text-body",
               // User keeps the bubble chrome (rounded fill + horizontal padding);
               // the assistant reply is flush-left plain text with no background.
               isUser
@@ -99,7 +127,7 @@ const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(
                 : "w-full text-fg-default"
             )}
           >
-            {children}
+            {isUser || inlineReply ? children : renderMixedReply(children)}
           </div>
         )}
         {(showTime || actions != null || meta != null) && (
