@@ -68,8 +68,10 @@ describe("AiGatewayOverview contract", () => {
     expect(source).toContain('<div className="grid gap-4 pb-20" id="overview">');
     expect(source).toContain('<RefreshIcon aria-hidden />');
     expect(source).toContain('sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]');
-    expect(source).toContain('contentClassName="px-2 pt-2"');
-    expect(source).toContain('className="grid min-w-0 gap-2 lg:grid-cols-2 xl:grid-cols-3"');
+    // The metric grid shares the Container frame and gutters of its neighbors.
+    expect(source).toContain('<Container className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">');
+    expect(source).toContain('<ContainerHeader className="col-span-full py-1.5">');
+    expect(source).toContain('<ContainerBody className="flex flex-col gap-2 p-3">');
     expect(source).toContain('labelClassName="text-label font-medium"');
     expect(source).toContain("leading={");
     expect(source).not.toContain("[&_[data-slot=metric-card-label]]");

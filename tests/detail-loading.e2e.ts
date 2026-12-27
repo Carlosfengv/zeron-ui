@@ -2,11 +2,14 @@ import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { getPreviewSourceAssetUrls } from "../docs/lib/block-preview-sources.generated";
+import gatewayEn from "../docs/content/en/blocks/ai-gateway-overview-01.json";
+import gatewayZh from "../docs/content/zh-CN/blocks/ai-gateway-overview-01.json";
 
 // Discover the native AreaChart dependency rather than pinning a content hash.
 const chartChunks = readdirSync(".next/static/chunks").filter((file) => file.endsWith(".js") && readFileSync(`.next/static/chunks/${file}`, "utf8").includes('"data-slot":"area-chart"'));
 const chartSurface = '[data-slot="area-chart"] svg';
 const aiPath = "/en/docs/pages/ai-gateway-overview-01";
+const gatewayTitle = { en: gatewayEn.aiGatewayOverviewBlock.title, zh: gatewayZh.aiGatewayOverviewBlock.title };
 
 // A minimum height alone does not establish the containing block required by
 // the gateway's h-full sidebar. Assert geometry, not just rendered navigation.
@@ -110,7 +113,7 @@ test("AI documentation is available while its demo code is held", async ({ page 
     await page.goto("/en/docs/pages");
     holdDemo = true;
     await page.locator(`a[href="${aiPath}"]`).first().click();
-    await expect(page.locator("#artifact-title")).toHaveText("AI Gateway Overview 1");
+    await expect(page.locator("#artifact-title")).toHaveText(gatewayTitle.en);
     await expect(page.getByRole("heading", { name: "Data integration", exact: true })).toBeAttached();
     await expect.poll(() => held).toBeGreaterThan(0);
     await expect(page.locator(chartSurface)).toHaveCount(0);
@@ -194,7 +197,7 @@ for (const locale of ["en", "zh"] as const) {
       return route.continue();
     });
     await page.goto(locale === "en" ? aiPath : "/docs/pages/ai-gateway-overview-01");
-    await expect(page.locator("#artifact-title")).toHaveText(locale === "en" ? "AI Gateway Overview 1" : "AI 网关总览 1");
+    await expect(page.locator("#artifact-title")).toHaveText(gatewayTitle[locale]);
     await expect(page.getByRole("heading", { name: locale === "en" ? "Installation" : "安装", exact: true })).toBeAttached();
     await page.getByRole("tab", { name: locale === "en" ? "Code" : "代码", exact: true }).click();
     await expect(page.getByText(locale === "en" ? "Source code unavailable" : "源码加载失败", { exact: true })).toBeVisible();
@@ -216,7 +219,7 @@ test("failed AI demo import leaves visible recovery without blocking documentati
     return route.continue();
   });
   await page.goto(aiPath);
-  await expect(page.locator("#artifact-title")).toHaveText("AI Gateway Overview 1");
+  await expect(page.locator("#artifact-title")).toHaveText(gatewayTitle.en);
   await expect(page.getByText("Preview unavailable", { exact: true })).toBeVisible();
   await expect.poll(() => page.locator("[data-detail-demo]").evaluate((node) => Math.round(node.getBoundingClientRect().height))).toBe(1000);
   const retry = page.locator("[data-detail-demo]").getByRole("button", { name: "Retry", exact: true });
@@ -261,7 +264,7 @@ test("leaving a loading AI demo does not replace newer content when its chunk ar
   });
   try {
     await page.goto(aiPath, { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#artifact-title")).toHaveText("AI Gateway Overview 1");
+    await expect(page.locator("#artifact-title")).toHaveText(gatewayTitle.en);
     await expect.poll(() => held).toBeGreaterThan(0);
     await page.locator('[data-slot="app-shell-header"] a[href="/en/docs/components"]').last().click();
     await expect(page).toHaveURL(/\/en\/docs\/components$/);
@@ -271,7 +274,7 @@ test("leaving a loading AI demo does not replace newer content when its chunk ar
     await expect(page.locator("#component-gallery-title")).toBeVisible();
     await expect(page.locator("#artifact-title")).toHaveCount(0);
     await page.goBack();
-    await expect(page.locator("#artifact-title")).toHaveText("AI Gateway Overview 1");
+    await expect(page.locator("#artifact-title")).toHaveText(gatewayTitle.en);
     await expect(page.locator(chartSurface).first()).toBeAttached();
   } finally {
     release();

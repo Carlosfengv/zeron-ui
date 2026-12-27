@@ -114,24 +114,20 @@ function formatter(locale: string, options?: Intl.NumberFormatOptions) {
 
 function DashboardCard({
   children,
-  className,
-  contentClassName,
   description,
   title,
 }: {
   children: ReactNode;
-  className?: string;
-  contentClassName?: string;
   description?: ReactNode;
   title: string;
 }) {
   return (
-    <Card className={cn("min-w-0 rounded-2xl bg-hover pb-2", className)}>
+    <Card className="min-w-0 rounded-2xl bg-hover pb-2">
       <CardHeader className="gap-1 px-4 pt-4">
         <h2 className="text-body font-medium text-fg-default">{title}</h2>
         {description ? <div className="text-label text-fg-muted">{description}</div> : null}
       </CardHeader>
-      <CardContent className={cn("min-w-0 px-4 pt-4", contentClassName)}>{children}</CardContent>
+      <CardContent className="min-w-0 px-4 pt-4">{children}</CardContent>
     </Card>
   );
 }
@@ -184,20 +180,16 @@ function MetricPanel({
     : `${formatter(locale, { maximumFractionDigits: 1 }).format(metric.currentValue)}${metric.unit}`;
 
   return (
-    <Card className="min-w-0 rounded-xl bg-surface-floating pb-3">
-      <CardHeader className="px-3 pt-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate text-label font-medium text-fg-default">{metric.label}</h3>
-            <p className="mt-0.5 text-label text-fg-subtle">{metric.aggregation}</p>
-          </div>
-          <span className="shrink-0 text-body font-medium tabular-nums text-fg-default">{value}</span>
+    <ContainerBody className="flex flex-col gap-2 p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="truncate text-label font-medium text-fg-default">{metric.label}</h3>
+          <p className="mt-0.5 text-label text-fg-subtle">{metric.aggregation}</p>
         </div>
-      </CardHeader>
-      <CardContent className="px-3 pt-2">
-        <MetricSeriesChart locale={locale} metric={metric} timeZone={timeZone} />
-      </CardContent>
-    </Card>
+        <span className="shrink-0 text-body font-medium tabular-nums text-fg-default">{value}</span>
+      </div>
+      <MetricSeriesChart locale={locale} metric={metric} timeZone={timeZone} />
+    </ContainerBody>
   );
 }
 
@@ -455,11 +447,15 @@ export function AiGatewayOverview({
         </DashboardCard>
       </div>
 
-      <DashboardCard contentClassName="px-2 pt-2" description={labels.metricSeriesDescription} title={labels.metricSeries}>
-        <div className="grid min-w-0 gap-2 lg:grid-cols-2 xl:grid-cols-3">
-          {data.metrics.map((metric) => <MetricPanel key={metric.id} locale={locale} metric={metric} timeZone={resolvedTimeZone} />)}
-        </div>
-      </DashboardCard>
+      <Container className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+        <ContainerHeader className="col-span-full py-1.5">
+          <div className="grid min-w-0 gap-1">
+            <h2 className="text-body font-medium text-fg-default">{labels.metricSeries}</h2>
+            <div className="text-label text-fg-muted">{labels.metricSeriesDescription}</div>
+          </div>
+        </ContainerHeader>
+        {data.metrics.map((metric) => <MetricPanel key={metric.id} locale={locale} metric={metric} timeZone={resolvedTimeZone} />)}
+      </Container>
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <Container>

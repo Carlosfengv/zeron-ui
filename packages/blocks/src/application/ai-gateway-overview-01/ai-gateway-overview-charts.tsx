@@ -121,7 +121,8 @@ export function MetricSeriesChart({ metric, locale, timeZone }: { metric: AiGate
   const formatValue = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? `${createChartNumberFormatter(locale, { maximumFractionDigits: 1 })(value)}${metric.unit}` : "—";
   const valueAxisWidth = metric.unit === "ms" ? 64 : metric.unit === "%" ? 50 : 54;
   return <div className="min-w-0" aria-label={metric.label}>
-    <AreaChart className="h-36" aspectRatio="auto" data={metric.points.map(point => ({ ...point, timestamp: Date.parse(point.timestamp) }))} xDataKey="timestamp" margin={{ left: valueAxisWidth, right: 8, top: 12, bottom: 36 }} animationDuration={0} yDomainTween={false} yDomain={["dataMin", "dataMax"]}>
+    {/* The last date is centered on the plot edge, independent of the panel padding. */}
+    <AreaChart className="h-36" aspectRatio="auto" data={metric.points.map(point => ({ ...point, timestamp: Date.parse(point.timestamp) }))} xDataKey="timestamp" margin={{ left: valueAxisWidth, right: 28, top: 12, bottom: 36 }} animationDuration={0} yDomainTween={false} yDomain={["dataMin", "dataMax"]}>
       <Grid horizontal /><XAxis numTicks={3} formatDate={(value) => date(value.getTime())} /><YAxis numTicks={3} formatValue={formatValue} />
       <Area dataKey="value" fill={primaryColor} stroke={primaryColor} fillOpacity={0.22} curve={curveLinear} animate={false} showMarkers={metric.points.length === 1} />
       <ChartTooltip showDatePill={false} content={({ point }) => <TooltipContent title={date(Number(point.timestamp))} rows={[{ label: metric.label, color: primaryColor, value: formatValue(point.value) }]} />} />
