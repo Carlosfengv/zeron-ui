@@ -2088,9 +2088,17 @@ const tokenData = {
       "usage": "默认正文"
     },
     {
+      "name": "reading",
+      "size": "0.875rem",
+      "px": 14,
+      "lineHeight": "1.375rem",
+      "linePx": 22,
+      "usage": "文档段落、Markdown 与 AI 回复"
+    },
+    {
       "name": "subtitle",
-      "size": "0.9375rem",
-      "px": 15,
+      "size": "0.875rem",
+      "px": 14,
       "lineHeight": "1.375rem",
       "linePx": 22,
       "usage": "对话框、卡片与分区副标题"

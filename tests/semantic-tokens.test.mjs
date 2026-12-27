@@ -83,6 +83,22 @@ describe("token contrast helper", () => {
 });
 
 describe("semantic token generation", () => {
+  it("keeps UI text, reading text and subtitles at 14px with independent line heights", () => {
+    for (const [name, linePx] of [["body", 20], ["reading", 22], ["subtitle", 22]]) {
+      expect(tokenByName(typographyTokens, name)).toMatchObject({ size: "0.875rem", px: 14, linePx });
+    }
+    expect(typographyTokens.map(({ px }) => px)).not.toContain(15);
+    expect(registryCssVars().light).toMatchObject({
+      "line-height-body": "1.25rem",
+      "line-height-reading": "1.375rem",
+      "line-height-code": "1.5rem",
+    });
+    expect(registryCssVars().theme).toMatchObject({
+      "text-reading": "var(--font-size-reading)",
+      "text-reading--line-height": "var(--line-height-reading)",
+    });
+  });
+
   it("publishes five series slots plus neutral and danger chart slots independently from brand tokens", () => {
     const pairs = [["#0060D2", "#1483FD"], ["#06B6D4", "#22D3EE"], ["#F59E0B", "#FBBF24"], ["#10B981", "#34D399"], ["#8B5CF6", "#A78BFA"], ["#D4D4D4", "#A3A3A3"], ["#EF4444", "#F87171"]];
     const { theme, light, dark } = registryCssVars();
