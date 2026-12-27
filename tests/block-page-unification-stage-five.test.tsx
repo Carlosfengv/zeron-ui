@@ -70,7 +70,10 @@ describe("图表与原有交互", () => {
     render(<ModelDetail02 data={data} defaultSection="pricing" />);
     const toggle = screen.getByRole("button", { name: "New Provider" });
     expect(toggle.querySelector<HTMLElement>("[style]")?.style.backgroundColor).toBe(chartSeriesColor(provider.id));
-    const table = screen.getByRole("table", { hidden: true, name: /effective input price history/ });
+    for (const name of ["Effective", "Input"]) {
+      expect(screen.getByRole("tab", { name }).getAttribute("aria-selected")).toBe("true");
+    }
+    const table = screen.getByRole("table", { hidden: true, name: "effective input price history ($ / 1M tokens)" });
     expect(within(table).getAllByRole("cell", { hidden: true }).map((cell) => cell.textContent)).toEqual(["$0", "—"]);
     fireEvent.click(toggle); expect(toggle.getAttribute("aria-pressed")).toBe("false");
   });

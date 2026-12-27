@@ -121,6 +121,7 @@ describe("documentation IA", () => {
     expect(field.value).toBe('const Icon = useIcon("chevron-down");');
     fireEvent.click(action);
     expect(await screen.findByText(copied)).toBeTruthy();
+    expect(writeText).toHaveBeenNthCalledWith(2, 'const Icon = useIcon("chevron-down");');
     expect(screen.queryByRole("textbox", { name: manual })).toBeNull();
   });
 
@@ -189,6 +190,7 @@ describe("documentation IA", () => {
     const filter = screen.getByRole("button", { name: "AI Gateway & Models" });
     expect(filter.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByText("AI Gateway & Models")).toHaveLength(2);
+    expect(document.querySelector('a[href="/en/docs/pages/ai-gateway-overview-01"]')).toBeTruthy();
     expect(document.querySelector('a[href="/en/docs/pages/provider-create-form-01"]')).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "All Scenarios" }));
     expect(window.location.search).toBe("");
