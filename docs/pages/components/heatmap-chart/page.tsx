@@ -45,7 +45,7 @@ import api from "./api.json";
 export default function HeatmapChartDoc() {
   const t = useTranslations("heatmapchart");
   return <DocPage title="HeatmapChart" slug="heatmap-chart" installSlug="heatmap-chart chart-primitives button" description={t("description")}>
-    <DocSection title={t("application")}><div className="space-y-2 text-body text-fg-muted"><p>{t("applicationDescription")}</p><Link className="rounded-sm text-fg-brand underline underline-offset-4 outline-none focus-visible:ring-1 focus-visible:ring-focus-ring" href="/updates">{t("applicationLink")}</Link></div></DocSection>
+    <DocSection title={t("application")}><div className="space-y-2 text-body text-fg-muted"><p className="doc-prose">{t("applicationDescription")}</p><Link className="rounded-sm text-fg-brand underline underline-offset-4 outline-none focus-visible:ring-1 focus-visible:ring-focus-ring" href="/updates">{t("applicationLink")}</Link></div></DocSection>
     <DocSection title={t("basic") }><figure aria-label={t("basic")} className="min-w-0 w-full"><ComponentPreview code={basicCode} padding="responsive" preservePreview><BasicDemo /></ComponentPreview></figure></DocSection>
     <DocSection title={t("quarters") }><figure aria-label={t("quarters")} className="min-w-0 w-full"><ComponentPreview code={quartersCode} padding="responsive" preservePreview><QuartersDemo /></ComponentPreview></figure></DocSection>
     <DocSection title={t("sizing") }><figure aria-label={t("sizing")} className="min-w-0 w-full"><ComponentPreview code={sizingCode} padding="responsive" preservePreview><SizingDemo /></ComponentPreview></figure></DocSection>
@@ -54,7 +54,7 @@ export default function HeatmapChartDoc() {
     <DocSection title={t("range") }><figure aria-label={t("range")} className="min-w-0 w-full"><ComponentPreview code={rangeCode} padding="responsive" preservePreview><RangeDemo /></ComponentPreview></figure></DocSection>
     <DocSection title={t("loading") }><figure aria-label={t("loading")} className="min-w-0 w-full"><ComponentPreview code={loadingCode} padding="responsive" preservePreview><LoadingDemo /></ComponentPreview></figure></DocSection>
     <ChartDataTable caption={t("dataCaption")} summary={t("viewData")} columns={["Date","Count"]} rows={data.flatMap(column => column.bins).map((bin,index) => ({id:String(index),label:bin.date.toISOString(),values:[bin.count]}))} />
-    <DocSection title={t("behavior")}><div className="space-y-2 text-body text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-2 doc-prose text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={api} /></DocSection>
   </DocPage>;
 }

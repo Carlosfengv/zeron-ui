@@ -129,13 +129,13 @@ export function BlockDetailPageView({
                     description={typeof description === "string" ? description : artifact?.description}
                   />
                 </div>
-                <h1 id="artifact-title" className="mt-5 text-heading font-bold text-fg-default">{title}</h1>
-                <p className="mt-2 max-w-3xl text-body text-fg-muted">{description}</p>
+                <h1 id="artifact-title" className="mt-5 text-heading font-bold text-fg-default wrap-anywhere">{title}</h1>
+                <p className="doc-prose mt-2 text-fg-muted">{description}</p>
                 <BlockUsedComponentsBar registryName={artifact?.registryName ?? registryName} />
               </div>
 
               <section className="border-t border-border py-6">
-                <h2 className="mb-3 text-title font-semibold leading-none text-fg-default">
+                <h2 className="mb-3 text-title font-semibold text-fg-default">
                   {installationLabel}
                 </h2>
                 <InstallCommand value={`npx zeron-ui add ${registryName}`} />
@@ -152,8 +152,8 @@ export function BlockDetailPageView({
 
 export function BlockDetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-title font-semibold leading-none text-fg-default">{title}</h2>
+    <section className="doc-section flex flex-col gap-2">
+      <h2 className="text-title font-semibold text-fg-default">{title}</h2>
       {children}
     </section>
   );

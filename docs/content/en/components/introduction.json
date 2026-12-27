@@ -7,7 +7,7 @@
     "hoverTitle": "Hover as preview",
     "hoverBody": "The interaction starts before you click. The closest interactive thing to your cursor gets a faint highlight; buttons gain a little weight as you approach. By the time your finger lands, you've had a moment to reconsider, which is mostly the point.",
     "springTitle": "Spring physics, not durations",
-    "springBody": "Animations use springs, not fixed-duration eases. Toggle a switch and immediately toggle it back: the spring picks up wherever it was and reverses, instead of finishing the first animation before starting the second. Three presets, named fast, moderate, and slow, cover most of the library.",
+    "springBody": "Animations use springs, not fixed-duration eases. Toggle a switch and immediately toggle it back: the spring picks up wherever it was and reverses, instead of finishing the first animation before starting the second. Three presets, named <code>fast</code>, <code>moderate</code>, and <code>slow</code>, cover most of the library.",
     "compatibilityTitle": "Drop-in compatible",
     "compatibilityBody": "Built on shadcn/ui and Base UI. Your theme tokens (colors, radii, fonts) work as-is. One CLI command installs a component along with whatever it needs.",
     "customizeTitle": "Customize using the right panel",

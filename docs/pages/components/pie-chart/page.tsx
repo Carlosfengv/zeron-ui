@@ -218,7 +218,7 @@ export default function PieChartDoc() {
     <DocSection title={t("scrub") }><figure aria-label={t("scrub")} className="min-w-0 w-full"><ComponentPreview code={scrubCode} padding="responsive" preservePreview><ScrubDemo locale={locale} totalLabel={t("total")} changeLabel={t("changeGeometry")} /></ComponentPreview></figure></DocSection>
     <DocSection title={t("center") }><figure aria-label={t("center")} className="min-w-0 w-full"><ComponentPreview code={centerCode} padding="responsive" preservePreview><CenterDemo /></ComponentPreview></figure></DocSection>
     <ChartDataTable caption={t("dataCaption")} summary={t("viewData")} columns={["Source","Value"]} rows={data.map((row,index) => ({id:String(index),label:row.label,values:[row.value]}))} />
-    <DocSection title={t("behavior")}><div className="space-y-2 text-body text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-2 doc-prose text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={api} /></DocSection>
   </DocPage>;
 }

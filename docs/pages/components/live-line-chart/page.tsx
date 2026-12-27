@@ -44,7 +44,7 @@ export default function LiveLineChartDoc() {
     <DocSection title={t("basic") }><figure aria-label={t("basic")} className="min-w-0 w-full"><ComponentPreview code={basicCode} padding="responsive" preservePreview><BasicDemo /></ComponentPreview></figure></DocSection>
     <DocSection title={t("window") }><figure aria-label={t("window")} className="min-w-0 w-full"><ComponentPreview code={windowCode} padding="responsive" preservePreview><WindowDemo /></ComponentPreview></figure></DocSection>
     <DocSection title={t("style") }><figure aria-label={t("style")} className="min-w-0 w-full"><ComponentPreview code={styleCode} padding="responsive" preservePreview><StyleDemo /></ComponentPreview></figure></DocSection>
-    <DocSection title={t("behavior")}><div className="space-y-2 text-body text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-2 doc-prose text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={api} /></DocSection>
   </DocPage>;
 }

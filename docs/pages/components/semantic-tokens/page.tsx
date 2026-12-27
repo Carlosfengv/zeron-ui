@@ -245,7 +245,7 @@ function RecipeTable({ rows }: { rows: Array<{ scenario: string; tokens: string 
 }
 
 function SectionDescription({ children }: { children: React.ReactNode }) {
-  return <p className="max-w-[72ch] text-body text-fg-muted">{children}</p>;
+  return <p className="doc-prose text-fg-muted">{children}</p>;
 }
 
 const fontWeightRows = [
@@ -448,7 +448,7 @@ export default function SemanticTokensPage() {
       <div className="-mt-2 flex flex-col gap-8">
         <section className="border-y border-border py-5">
           <p className="text-label uppercase tracking-widest text-fg-subtle">{t("quickStart")}</p>
-          <p className="mt-2 max-w-[68ch] text-body text-fg-default">{t("quickStartBody")}</p>
+          <p className="doc-prose mt-2 text-fg-default">{t("quickStartBody")}</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <ChoiceCard title={t("backgroundsChoice")} body={t("backgroundsChoiceBody")} token="surface/*" />
             <ChoiceCard title={t("textChoice")} body={t("textChoiceBody")} token="color/fg/*" />
@@ -501,7 +501,7 @@ export default function SemanticTokensPage() {
         <DocSection title={t("foreground")}>
           <SectionDescription>{t("foregroundBody")}</SectionDescription>
           <div className="border-y border-border px-3 py-3.5 text-body text-fg-muted">
-            <p className="max-w-[68ch]">{t("onPairBody")}</p>
+            <p className="doc-prose">{t("onPairBody")}</p>
           </div>
           <TokenTable rows={foregroundRows} includeTheme />
         </DocSection>
@@ -596,7 +596,7 @@ export default function SemanticTokensPage() {
           <div className="border-y border-border px-3 py-3.5">
             <p className="text-body font-medium text-fg-default">{t("naming")}</p>
             <TokenCode>surface/floating</TokenCode>
-            <p className="mt-2 max-w-[62ch] text-body text-fg-muted">{t("namingBody")}</p>
+            <p className="doc-prose mt-2 text-fg-muted">{t("namingBody")}</p>
           </div>
         </DocSection>
       </div>

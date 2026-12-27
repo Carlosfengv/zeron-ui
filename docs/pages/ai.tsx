@@ -52,8 +52,8 @@ export default function AiContent({ text, mode }: { text: typeof messages; mode:
     <PageLayout size="md" gutter="default" className="h-auto gap-10 py-12 sm:py-20">
       <PageHeader>
         <PageHeaderContent>
-          <div className="min-w-0">
-            <PageTitle className="font-semibold">{text.title}</PageTitle>
+          <div className="doc-section min-w-0">
+            <PageTitle size="heading" className="font-bold">{text.title}</PageTitle>
             <PageDescription>{text.description}</PageDescription>
           </div>
         </PageHeaderContent>
@@ -65,7 +65,7 @@ export default function AiContent({ text, mode }: { text: typeof messages; mode:
         </div>
         <section aria-labelledby="ai-connect-title" className="flex min-w-0 flex-col gap-4">
           <h2 id="ai-connect-title" className="text-title font-semibold text-fg-default">{text.connectTitle}</h2>
-          <p className="text-body text-fg-muted">{text.connectBody}</p>
+          <p className="doc-prose text-fg-muted">{text.connectBody}</p>
           <InputCopy label={text.endpointLabel} value={endpoint ?? "/api/mcp"} disabled={!endpoint} />
           {isLocal && <p className="text-label text-fg-muted">{text.localNotice}</p>}
           <div><Button variant="secondary" onClick={checkConnection} disabled={!endpoint || connection === "checking"}>{connection === "checking" ? text.checkingConnection : text.checkConnection}</Button></div>
@@ -73,11 +73,11 @@ export default function AiContent({ text, mode }: { text: typeof messages; mode:
             {connection === "passed" ? text.connectionPassed : connection === "failed" ? text.connectionFailed : null}
           </p>
           <p className="text-label text-fg-subtle">{text.clientStatus}</p>
-          <h3 className="text-body font-medium text-fg-default">{text.clientSetupTitle}</h3>
+          <h3 className="text-subtitle font-semibold text-fg-default">{text.clientSetupTitle}</h3>
           <details className="min-w-0">
             <summary className="cursor-pointer text-body font-medium text-fg-default">Codex</summary>
             <div className="flex min-w-0 flex-col gap-3 pt-3">
-              <p className="text-body text-fg-muted">{text.codexSetup}</p>
+              <p className="doc-prose text-fg-muted">{text.codexSetup}</p>
               <InputCopy label={text.codexCommand} value={endpoint ? `codex mcp add zeron --url ${endpoint}` : ""} disabled={!endpoint} />
               <a className="text-body text-brand underline" href="https://developers.openai.com/learn/docs-mcp">{text.clientDocs}</a>
             </div>
@@ -85,7 +85,7 @@ export default function AiContent({ text, mode }: { text: typeof messages; mode:
           <details className="min-w-0">
             <summary className="cursor-pointer text-body font-medium text-fg-default">Cursor</summary>
             <div className="flex min-w-0 flex-col gap-3 pt-3">
-              <p className="text-body text-fg-muted">{text.cursorSetup}</p>
+              <p className="doc-prose text-fg-muted">{text.cursorSetup}</p>
               <pre className="overflow-x-auto rounded-lg bg-surface-raised p-4 text-body text-fg-default"><code>{JSON.stringify({ mcpServers: { zeron: { url: endpoint ?? "/api/mcp" } } }, null, 2)}</code></pre>
               <InputCopy label={text.cursorConfig} value={endpoint ? JSON.stringify({ mcpServers: { zeron: { url: endpoint } } }, null, 2) : ""} disabled={!endpoint} />
               <a className="text-body text-brand underline" href="https://cursor.com/docs/mcp">{text.clientDocs}</a>
@@ -94,7 +94,7 @@ export default function AiContent({ text, mode }: { text: typeof messages; mode:
         </section>
         <section aria-labelledby="ai-skills-title" className="flex flex-col gap-4">
           <h2 id="ai-skills-title" className="text-title font-semibold text-fg-default">{text.skillsTitle}</h2>
-          <p className="text-body text-fg-muted">{text.skillsBody}</p>
+          <p className="doc-prose text-fg-muted">{text.skillsBody}</p>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="secondary"><a href="/skills/install.md">{text.skillGuide}</a></Button>
             <Button asChild variant="ghost"><a href="/skills/zeron-skills.zip" download>{text.download}</a></Button>
@@ -102,7 +102,7 @@ export default function AiContent({ text, mode }: { text: typeof messages; mode:
         </section>
         <section aria-labelledby="ai-docs-title" className="flex flex-col gap-4">
           <h2 id="ai-docs-title" className="text-title font-semibold text-fg-default">{text.docsTitle}</h2>
-          <p className="text-body text-fg-muted">{text.docsBody}</p>
+          <p className="doc-prose text-fg-muted">{text.docsBody}</p>
           <div className="flex flex-wrap gap-2">
             {[{ href: "/llms-small.txt", label: text.shortIndex }, { href: "/ai/catalog.json", label: text.catalog }, { href: "/llms-full.txt", label: text.fullContext }, { href: "/ai/instructions.md", label: text.rules }].map((link) => <Button key={link.href} asChild variant="secondary"><a href={link.href}>{link.label}</a></Button>)}
           </div>
@@ -110,13 +110,13 @@ export default function AiContent({ text, mode }: { text: typeof messages; mode:
         <section aria-labelledby="ai-prompts-title" className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h2 id="ai-prompts-title" className="text-title font-semibold text-fg-default">{text.promptsTitle}</h2>
-            <p className="text-body text-fg-muted">{text.promptsBody}</p>
+            <p className="doc-prose text-fg-muted">{text.promptsBody}</p>
           </div>
-          {prompts.map((prompt) => <div key={prompt.title} className="flex min-w-0 flex-col gap-3"><h3 className="text-body font-medium text-fg-default">{prompt.title}</h3><CopyPrompt value={prompt.value} label={text.copyPrompt} /></div>)}
+          {prompts.map((prompt) => <div key={prompt.title} className="flex min-w-0 flex-col gap-3"><h3 className="text-subtitle font-semibold text-fg-default">{prompt.title}</h3><CopyPrompt value={prompt.value} label={text.copyPrompt} /></div>)}
         </section>
         <section aria-labelledby="ai-help-title" className="flex flex-col gap-4 border-t-hairline border-border-subtle pt-8">
           <h2 id="ai-help-title" className="text-title font-semibold text-fg-default">{text.troubleshootingTitle}</h2>
-          <dl className="flex flex-col gap-5">{troubleshooting.map(([title, body]) => <div key={title} className="flex flex-col gap-1"><dt className="text-body font-medium text-fg-default">{title}</dt><dd className="text-body text-fg-muted">{body}</dd></div>)}</dl>
+          <dl className="flex flex-col gap-5">{troubleshooting.map(([title, body]) => <div key={title} className="flex flex-col gap-1"><dt className="text-subtitle font-semibold text-fg-default">{title}</dt><dd className="doc-prose text-fg-muted">{body}</dd></div>)}</dl>
         </section>
       </div>
     </PageLayout>

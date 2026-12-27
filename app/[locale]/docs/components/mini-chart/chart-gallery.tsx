@@ -218,7 +218,7 @@ export function MiniChartGallery({ locale }: { locale: AppLocale }) {
         <PageHeaderContent>
           <div className="min-w-0">
             <PageTitle className={styles.title}>{t("Mini charts", "迷你图表")}</PageTitle>
-            <PageDescription className={styles.description}>
+            <PageDescription className="mt-3 text-reading">
               {t("Compact charts for cloud infrastructure, AI inference, and operations.", "适用于云资源、AI 推理和运维的紧凑图表。")}
             </PageDescription>
           </div>

@@ -170,7 +170,7 @@ export default function FilterQueryInputDoc() {
       </DocSection>
 
       <DocSection title={t("reuse")}>
-        <div className="max-w-3xl space-y-2 text-body text-fg-muted">
+        <div className="space-y-2 doc-prose text-fg-muted">
           <p>{t("reuseBody")}</p>
           <p>{t("codecBody")}</p>
         </div>

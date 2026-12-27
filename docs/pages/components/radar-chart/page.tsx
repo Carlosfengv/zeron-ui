@@ -50,7 +50,7 @@ export default function RadarChartDoc() {
     <DocSection title={t("basic")}><figure className="w-full min-w-0" aria-label={t("basic")}><ComponentPreview code={basicCode} padding="responsive" preservePreview><RadarDemo mode="basic" labels={labels} /></ComponentPreview></figure></DocSection>
     <DocSection title={t("comparison")}><figure className="w-full min-w-0" aria-label={t("comparison")}><ComponentPreview code={comparisonCode} padding="responsive" preservePreview><RadarDemo mode="comparison" labels={labels} /></ComponentPreview></figure></DocSection>
     <DocSection title={t("style")}><figure className="w-full min-w-0" aria-label={t("style")}><ComponentPreview code={styleCode} padding="responsive" preservePreview><RadarDemo mode="style" labels={labels} /></ComponentPreview></figure></DocSection>
-    <DocSection title={t("behavior")}><div className="space-y-2 text-body text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-2 doc-prose text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={api} /></DocSection>
   </DocPage>;
 }

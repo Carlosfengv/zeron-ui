@@ -172,7 +172,7 @@ export default function FunnelChartDoc() {
       </DocSection>
 
       <DocSection title={t("behavior")}>
-        <div className="space-y-2 text-body text-fg-muted"><p>{t("percentageBehavior")}</p><p>{t("keyboardBehavior")}</p><p>{t("dataBehavior")}</p><p>{t("motionBehavior")}</p><p>{t("stageBehavior")}</p><p>{t("stackedBehavior")}</p></div>
+        <div className="space-y-2 doc-prose text-fg-muted"><p>{t("percentageBehavior")}</p><p>{t("keyboardBehavior")}</p><p>{t("dataBehavior")}</p><p>{t("motionBehavior")}</p><p>{t("stageBehavior")}</p><p>{t("stackedBehavior")}</p></div>
       </DocSection>
       <DocSection title={t("api")}><PropsTable props={props.map((prop, index) => ({ ...prop, description: t(`p${index}`) }))} /></DocSection>
     </DocPage>

@@ -575,7 +575,7 @@ export default function AreaChartDoc() {
     </DocSection>
     <DocSection title={t("brush")}><ComponentPreview code={brushCode} padding="responsive" preservePreview><BrushDemo /></ComponentPreview>
     </DocSection>
-    <DocSection title={t("behavior")}><div className="space-y-2 text-body text-fg-muted"><p>{t("dataBehavior")}</p><p>{t("keyboardBehavior")}</p><p>{t("motionBehavior")}</p><p>{t("brushBehavior")}</p><p>{t("compatibility")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-2 doc-prose text-fg-muted"><p>{t("dataBehavior")}</p><p>{t("keyboardBehavior")}</p><p>{t("motionBehavior")}</p><p>{t("brushBehavior")}</p><p>{t("compatibility")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={props.map((prop, index) => ({ ...prop, description: t(`p${index}`) }))} /></DocSection>
   </DocPage>;
 }

@@ -85,7 +85,7 @@ export default function LineChartDoc() {
     <DocSection title={t("loading") }><figure aria-label={t("loading")} className="min-w-0 w-full"><ComponentPreview code={loadingCode} padding="responsive" preservePreview><LoadingDemo /></ComponentPreview></figure></DocSection>
     <DocSection title={t("brush") }><figure aria-label={t("brush")} className="min-w-0 w-full"><ComponentPreview code={brushCode} padding="responsive" preservePreview><BrushDemo /></ComponentPreview></figure></DocSection>
     <ChartDataTable caption={t("dataCaption")} summary={t("viewData")} columns={["Date","Requests","Comparison","Latency (ms)"]} rows={data.map((row,index) => ({id:String(index),label:row.date,values:[row.requests,row.comparison,row.latency]}))} />
-    <DocSection title={t("behavior")}><div className="space-y-2 text-body text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-2 doc-prose text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={api} /></DocSection>
   </DocPage>;
 }

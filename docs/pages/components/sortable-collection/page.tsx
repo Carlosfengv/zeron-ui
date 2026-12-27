@@ -275,7 +275,7 @@ export default function SortableCollectionDoc() {
       </DocSection>
 
       <DocSection title={t("dragBehavior")}>
-        <div className="max-w-2xl space-y-2 text-body text-fg-muted">
+        <div className="space-y-2 doc-prose text-fg-muted">
           <p>{t("dragBehaviorBody")}</p>
           <p>{t("previewBody")}</p>
           <p>{t("keyboardBody")}</p>

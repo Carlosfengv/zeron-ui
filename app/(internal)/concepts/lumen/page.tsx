@@ -71,7 +71,7 @@ function Cite({ n }: { n: number }) {
 function Answer() {
   return (
     <ChatMessage from="assistant" className="max-w-full">
-      <div className="flex flex-col gap-3 text-body text-fg-default">
+      <div className="flex flex-col gap-3 text-reading text-fg-default">
         <p>
           The Stoics drew a sharp line between what is{" "}
           <span className="font-semibold">

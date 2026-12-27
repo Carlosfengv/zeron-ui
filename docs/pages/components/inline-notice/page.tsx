@@ -191,7 +191,7 @@ export default function InlineNoticeDoc() {
       </DocSection>
 
       <DocSection title={t("usageGuidance")}>
-        <div className="flex max-w-2xl flex-col gap-3 text-body text-fg-muted">
+        <div className="flex flex-col gap-3 doc-prose text-fg-muted">
           <p>{t("usageBody")}</p>
           <p>{t("emphasizedBody")}</p>
           <p>{t("alertBody")}</p>
@@ -199,7 +199,7 @@ export default function InlineNoticeDoc() {
       </DocSection>
 
       <DocSection title={t("accessibility")}>
-        <div className="flex max-w-2xl flex-col gap-3 text-body text-fg-muted">
+        <div className="flex flex-col gap-3 doc-prose text-fg-muted">
           <p>{t("accessibilityBody")}</p>
           <p>{t("liveRegionBody")}</p>
         </div>

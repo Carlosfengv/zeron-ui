@@ -12,16 +12,16 @@ export function SkillInstall() {
     <section id="skills" aria-labelledby="skills-title" className="flex min-w-0 flex-col gap-4 scroll-mt-32 sm:scroll-mt-20">
       <div className="flex flex-col gap-2">
         <h2 id="skills-title" className="text-title font-semibold text-fg-default">{t("title")}</h2>
-        <p className="text-body text-fg-muted">{t("description")}</p>
+        <p className="doc-prose text-fg-muted">{t("description")}</p>
       </div>
       <dl className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
-          <dt className="text-body font-medium text-fg-default">Zeron Page Builder</dt>
-          <dd className="text-body text-fg-muted">{t("builder")}</dd>
+          <dt className="text-subtitle font-semibold text-fg-default">Zeron Page Builder</dt>
+          <dd className="doc-prose text-fg-muted">{t("builder")}</dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-body font-medium text-fg-default">Swap to Zeron UI</dt>
-          <dd className="text-body text-fg-muted">{t("migration")}</dd>
+          <dt className="text-subtitle font-semibold text-fg-default">Swap to Zeron UI</dt>
+          <dd className="doc-prose text-fg-muted">{t("migration")}</dd>
         </div>
       </dl>
       <CopyPrompt value={prompt} label={t("copy")}>
@@ -32,8 +32,8 @@ export function SkillInstall() {
           <a href="/skills/install.md">{t("guide")}</a>
         </Button>
       </CopyPrompt>
-      <p className="text-body text-fg-muted">{t("hint")}</p>
-      <p className="text-body text-fg-muted">{t("next")}</p>
+      <p className="doc-prose text-fg-muted">{t("hint")}</p>
+      <p className="doc-prose text-fg-muted">{t("next")}</p>
     </section>
   );
 }
