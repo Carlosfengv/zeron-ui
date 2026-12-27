@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { StatusOverview, type StatusOverviewContent } from "../packages/ui/src/components/status-overview";
 
 afterEach(cleanup);
@@ -36,6 +38,33 @@ function renderOverview(content: StatusOverviewContent = timelineContent, varian
 }
 
 describe("StatusOverview", () => {
+  it("keeps the keyboard selection tied to existing cells after hydration with a different ID prefix", async () => {
+    const content = { ...timelineContent, items: [...timelineContent.items, {
+      id: "hour 4", ariaLabel: "03:00 available", status: "operational" as const,
+    }] };
+    const view = <StatusOverview ariaLabel="Timeline" label="Service" content={content} emptyContent="No samples" />;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(view, { identifierPrefix: "server-" });
+    document.body.append(container);
+    const last = container.querySelectorAll('[role="gridcell"]')[3];
+    const grid = container.querySelector('[role="grid"]')!;
+    // The intentional attribute mismatch produces a development warning.
+    const warning = vi.spyOn(console, "error").mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(async () => { root = hydrateRoot(container, view); });
+      fireEvent.keyDown(grid, { key: "End" });
+      expect(last.id).not.toMatch(/\s/);
+      expect(document.getElementById(grid.getAttribute("aria-activedescendant")!)).toBe(last);
+      fireEvent.keyDown(grid, { key: "Home" });
+      expect(document.getElementById(grid.getAttribute("aria-activedescendant")!)).toBe(container.querySelector('[role="gridcell"]'));
+    } finally {
+      warning.mockRestore();
+      await act(async () => root?.unmount());
+      container.remove();
+    }
+  });
+
   it("uses chart tokens for known statuses while preserving unknown and empty data distinctions", () => {
     renderOverview({ type: "nodes", items: (["operational", "degraded", "down", "maintenance", "unknown", "empty"] as const).map(status => ({ id: status, status, ariaLabel: status })) }, "chart");
     const cells = screen.getAllByRole("gridcell");

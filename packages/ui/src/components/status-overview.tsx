@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -142,7 +143,13 @@ function StatusSegmentRail({
   const activity = variant === "activity";
   const chart = variant === "chart";
   const items = content.items;
-  const railId = useId();
+  const generatedId = useId();
+  const [railId, setRailId] = useState(generatedId);
+  // Hydration can retain the server's IDs. Keep subsequent active descendant
+  // updates in the same namespace as the cells already in the document.
+  const bindGrid = useCallback((grid: HTMLDivElement | null) => {
+    if (grid && grid.id !== generatedId) setRailId(grid.id);
+  }, [generatedId]);
   const viewportRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef(new Map<string, HTMLDivElement>());
   const [activeId, setActiveId] = useState<string | undefined>(() => items[0]?.id);
@@ -157,7 +164,7 @@ function StatusSegmentRail({
 
   const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeId));
   const activeItem = items[activeIndex];
-  const cellId = (item: StatusOverviewSegment) => `${railId}-segment-${item.id}`;
+  const cellId = (item: StatusOverviewSegment) => `${railId}-segment-${encodeURIComponent(item.id)}`;
   const activeCellId = activeItem ? cellId(activeItem) : undefined;
   const minimumCanvasWidth = Math.max(0, activity ? items.length * 5 - 1 : items.length * 4 - 2);
   const markerRangeValid = isFiniteTimelineRange(content) && items.length > 0;
@@ -272,6 +279,8 @@ function StatusSegmentRail({
           aria-label={ariaLabel}
           aria-rowcount={1}
           data-slot="status-overview-rail"
+          id={railId}
+          ref={bindGrid}
           onBlur={() => setGridFocused(false)}
           onFocus={() => {
             setGridFocused(true);
