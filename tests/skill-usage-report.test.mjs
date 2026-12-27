@@ -135,8 +135,8 @@ describe("skill component and style reporting", () => {
     expect(broken.counts.lintCheckedFiles).toBe(0);
   });
 
-  it("writes a readable CLI report and refuses missing scope or overwriting source inputs", async () => {
-    const { cwd, options } = await fixture();
+  it("writes and refreshes a readable CLI report", async () => {
+    const { cwd } = await fixture();
     const args = [script, "--cwd", cwd, "--file", "src/Page.tsx", "--ui-root", "src/ui", "--output", "reports/usage"];
     const result = JSON.parse((await execute(process.execPath, args)).stdout);
     expect(result.counts.jsxUses).toBe(4);
@@ -147,10 +147,24 @@ describe("skill component and style reporting", () => {
     expect(markdown).toContain("未检查完整");
     expect(JSON.parse(await readFile(path.join(cwd, "reports/usage.json"), "utf8")).inventory.components[0].source).toBe("src/ui/button.tsx");
     await execute(process.execPath, args);
+    expect(await readFile(path.join(cwd, "reports/usage.md"), "utf8")).toBe(markdown);
+  });
+
+  it("rejects empty, out-of-scope and missing input files", async () => {
+    const { options } = await fixture();
     await expect(generateUsageReport({ ...options, files: [] })).rejects.toThrow("in-scope");
     await expect(generateUsageReport({ ...options, files: ["../outside.tsx"] })).rejects.toThrow("inside");
     await expect(generateUsageReport({ ...options, files: ["src/Missing.tsx"] })).rejects.toThrow();
+  });
+
+  it("protects CLI input files and unrelated outputs from being overwritten", async () => {
+    const { cwd, put } = await fixture();
+    const input = "# Component and style usage report\nExisting report\n";
+    await put("reports/usage.md", input);
+    const config = await readFile(path.join(cwd, "tsconfig.json"), "utf8");
     await expect(execute(process.execPath, [script, "--cwd", cwd, "--file", "reports/usage.md", "--output", "reports/usage"])).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining("overwrite an input") });
     await expect(execute(process.execPath, [script, "--cwd", cwd, "--file", "src/Page.tsx", "--output", "tsconfig"])).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining("unrelated output") });
+    expect(await readFile(path.join(cwd, "reports/usage.md"), "utf8")).toBe(input);
+    expect(await readFile(path.join(cwd, "tsconfig.json"), "utf8")).toBe(config);
   });
 });
