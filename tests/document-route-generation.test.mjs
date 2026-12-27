@@ -21,7 +21,7 @@ async function fixture() {
     await writeFile(path.join(cwd, file), content);
   };
   await put("docs/manifest.ts", '  entry({ slug: "button" }),\n  blockEntry({ slug: "login-01" }),\n');
-  await put("docs/catalog/artifact-collections.ts", '  "login-01",\n');
+  await put("docs/catalog/artifact-collections.ts", 'export const pageArtifactSlugs = [\n  "login-01",\n] as const;\n');
   await put("docs/generated/component-page-loaders.generated.ts", '  "components/button": () => import("@docs/pages/components/button/page"),\n');
   await put("docs/generated/block-page-loaders.generated.ts", '  "blocks/login-01": () => import("@docs/pages/blocks/login-01/page"),\n');
   const run = (...args) => execute(process.execPath, [script, ...args], { cwd });
@@ -51,6 +51,16 @@ it("refuses to overwrite a handwritten page before writing other generated route
   await expect(run()).rejects.toMatchObject({ stderr: expect.stringContaining("handwritten") });
   expect(await readFile(path.join(cwd, page), "utf8")).toBe(source);
   await expect(readFile(path.join(cwd, "app/[locale]/docs/components/(detail)/button/page.tsx"))).rejects.toMatchObject({ code: "ENOENT" });
+});
+
+it("does not move pages to blocks if the collection declaration is missing", async () => {
+  const { cwd, put, run } = await fixture();
+  await run();
+  const page = path.join(cwd, "app/[locale]/docs/pages/(detail)/login-01/page.tsx");
+  const source = await readFile(page, "utf8");
+  await put("docs/catalog/artifact-collections.ts", 'export const movedToBlockSlugs = [\n  "login-01",\n];\n');
+  await expect(run()).rejects.toMatchObject({ stderr: expect.stringContaining("Missing pageArtifactSlugs") });
+  expect(await readFile(page, "utf8")).toBe(source);
 });
 
 it("rejects an unrecognized manifest instead of accepting an empty route set", async () => {
