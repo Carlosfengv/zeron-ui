@@ -69,6 +69,18 @@ test("desktop: NavMenu gives its moving indicator only to a visible primary trig
   await projects.click();
   await expect(indicator).toHaveCount(0);
 
+  // A hydrated row can still carry its server ID. Focus and roving must
+  // resolve the mounted row even when its client registration ID differs.
+  await nav.locator("[data-nav-item-id]").evaluateAll(rows => {
+    rows.forEach((row, index) => row.setAttribute("data-nav-item-id", `server-${index}`));
+  });
+  const reports = nav.getByRole("link", { name: "Reports" });
+  await projects.press("End");
+  await expect(reports).toBeFocused();
+  await expect(indicator).toHaveCount(1);
+  await reports.press("Home");
+  await expect(projects).toBeFocused();
+
   await tabTo(page, options);
   expect(await options.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
   await expect(indicator).toHaveCount(0);

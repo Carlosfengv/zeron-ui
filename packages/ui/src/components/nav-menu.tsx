@@ -168,6 +168,13 @@ const NavMenu = forwardRef<HTMLElement, NavMenuProps>(
     const activeRect = activeIndex >= 0 ? itemRects[activeIndex] ?? null : null;
     const focusRect = focusIndex >= 0 ? itemRects[focusIndex] ?? null : null;
 
+    // Hydration can leave a server-generated data-nav-item-id on the row.
+    // The mounted element is shared by the event and the current registration.
+    function itemIndexFor(target: HTMLElement) {
+      const row = target.closest("[data-slot=nav-item]");
+      return orderedItems.findIndex((item) => item.element === row);
+    }
+
     const focusByOffset = (startIndex: number, direction: 1 | -1) => {
       const enabled = orderedItems.filter((item) => !item.disabled);
       if (!enabled.length) return;
@@ -206,9 +213,7 @@ const NavMenu = forwardRef<HTMLElement, NavMenuProps>(
           onMouseLeave={handlers.onMouseLeave}
           onFocusCapture={(event) => {
             const target = event.target as HTMLElement;
-            const id = target
-              .closest<HTMLElement>("[data-nav-item-id]")
-              ?.dataset.navItemId;
+            const id = orderedItems[itemIndexFor(target)]?.id;
             const syncFocusedId = () => {
               const isPrimaryTrigger = target.matches(
                 '[data-slot="nav-item-trigger"]'
@@ -248,10 +253,7 @@ const NavMenu = forwardRef<HTMLElement, NavMenuProps>(
           onKeyDown={(event) => {
             onKeyDown?.(event);
             if (event.defaultPrevented || keyboardNavigation !== "roving") return;
-            const currentId = (event.target as HTMLElement)
-              .closest<HTMLElement>("[data-nav-item-id]")
-              ?.dataset.navItemId;
-            const currentIndex = orderedItems.findIndex((item) => item.id === currentId);
+            const currentIndex = itemIndexFor(event.target as HTMLElement);
             if (currentIndex < 0) return;
 
             const forwardKey = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
