@@ -275,13 +275,17 @@ export const shadowTokens = [
   },
 ];
 
+// Keep the base size shared while allowing each role to set its own line height.
+const bodyFontSize = { size: "0.875rem", px: 14 };
+
 export const typographyTokens = [
   { name: "micro", size: "0.6875rem", px: 11, lineHeight: "1rem", linePx: 16, usage: "键帽、微标签和分组眉标" },
   { name: "label", size: "0.75rem", px: 12, lineHeight: "1rem", linePx: 16, usage: "紧凑控件标签和徽标" },
   { name: "ui", size: "0.8125rem", px: 13, lineHeight: "1.125rem", linePx: 18, usage: "高密度桌面工作台导航、列表与紧凑控件" },
   { name: "code", size: "0.8125rem", px: 13, lineHeight: "1.5rem", linePx: 24, usage: "代码块内容" },
-  { name: "body", size: "0.875rem", px: 14, lineHeight: "1.25rem", linePx: 20, usage: "默认正文" },
-  { name: "subtitle", size: "0.9375rem", px: 15, lineHeight: "1.375rem", linePx: 22, usage: "对话框、卡片与分区副标题" },
+  { name: "body", ...bodyFontSize, lineHeight: "1.25rem", linePx: 20, usage: "默认正文" },
+  { name: "reading", ...bodyFontSize, lineHeight: "1.375rem", linePx: 22, usage: "文档段落、Markdown 与 AI 回复" },
+  { name: "subtitle", ...bodyFontSize, lineHeight: "1.375rem", linePx: 22, usage: "对话框、卡片与分区副标题" },
   { name: "title", size: "1.125rem", px: 18, lineHeight: "1.625rem", linePx: 26, usage: "卡片或面板标题" },
   { name: "heading", size: "1.5rem", px: 24, lineHeight: "2rem", linePx: 32, usage: "页面标题" },
   { name: "display", size: "2.5rem", px: 40, lineHeight: "3rem", linePx: 48, usage: "突出金额与关键数值" },

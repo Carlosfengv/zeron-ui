@@ -170,7 +170,9 @@
   --line-height-code: 1.5rem;
   --font-size-body: 0.875rem;
   --line-height-body: 1.25rem;
-  --font-size-subtitle: 0.9375rem;
+  --font-size-reading: 0.875rem;
+  --line-height-reading: 1.375rem;
+  --font-size-subtitle: 0.875rem;
   --line-height-subtitle: 1.375rem;
   --font-size-title: 1.125rem;
   --line-height-title: 1.625rem;
@@ -372,6 +374,8 @@
   --text-code--line-height: var(--line-height-code);
   --text-body: var(--font-size-body);
   --text-body--line-height: var(--line-height-body);
+  --text-reading: var(--font-size-reading);
+  --text-reading--line-height: var(--line-height-reading);
   --text-subtitle: var(--font-size-subtitle);
   --text-subtitle--line-height: var(--line-height-subtitle);
   --text-title: var(--font-size-title);

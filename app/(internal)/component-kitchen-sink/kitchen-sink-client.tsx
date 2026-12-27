@@ -248,8 +248,9 @@ export function KitchenSinkClient() {
                 <div className="text-label text-fg-muted">label (12px/16px) — Field labels & compact controls</div>
                 <div className="text-ui text-fg-default">ui (13px/18px) — High-density Linear workspace list & sidebar</div>
                 <div className="font-mono text-code text-fg-default">code (13px/24px) — const ratio = 4.5;</div>
-                <div className="text-body text-fg-default">body (14px/20px) — Default prose & form values</div>
-                <div className="text-subtitle font-semibold text-fg-default">subtitle (15px/22px) — Dialog & section titles</div>
+                <div className="text-body text-fg-default">body (14px/20px) — Default UI text & form values</div>
+                <div className="text-reading text-fg-default">reading (14px/22px) — Documentation & AI replies</div>
+                <div className="text-subtitle font-semibold text-fg-default">subtitle (14px/22px) — Dialog & section titles</div>
                 <div className="text-title font-semibold text-fg-default">title (18px/26px) — Panel heading</div>
                 <div className="text-heading font-semibold text-fg-default">heading (24px/32px) — Page heading</div>
                 <div className="text-display font-semibold tabular-nums text-fg-default">display (40px) — 12,840.50</div>

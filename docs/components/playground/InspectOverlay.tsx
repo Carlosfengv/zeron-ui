@@ -12,6 +12,7 @@ import {
 import { motion } from "motion/react";
 import { spring } from "@zeron/ui/system/springs";
 import { Tooltip } from "@zeron/ui/tooltip";
+import { typographyTokens } from "@zeron/ui/tokens/semantic-tokens.mjs";
 
 // ---------------------------------------------------------------------------
 // Inspect overlay — a design-inspector layer for ComponentPreview. It sits
@@ -174,13 +175,18 @@ function valueWithToken(value: string, token: string | null) {
   return token ? `${value} · ${token}` : value;
 }
 
-const typographyTokenByMetrics = new Map<string, string>([
-  ["12px / 16px", "--font-size-label · --line-height-label"],
-  ["13px / 24px", "--font-size-code · --line-height-code"],
-  ["14px / 20px", "--font-size-body · --line-height-body"],
-  ["18px / 26px", "--font-size-title · --line-height-title"],
-  ["24px / 32px", "--font-size-heading · --line-height-heading"],
-]);
+function typographyTokenFor(element: HTMLElement, size: number, lineHeight: string) {
+  const matches = typographyTokens.filter(({ px, linePx }) => px === size && `${linePx}px` === lineHeight);
+  if (!matches.length) return null;
+  // Reading text and subtitles share metrics. Resolve the nearest explicit utility.
+  const owner = matches.length > 1
+    ? element.closest(matches.map(({ name }) => `.text-${name}`).join(","))
+    : null;
+  const token = matches.length === 1
+    ? matches[0]
+    : matches.find(({ name }) => owner?.classList.contains(`text-${name}`));
+  return token ? `--font-size-${token.name} · --line-height-${token.name}` : null;
+}
 
 function cssVariableInValue(value: string): string | null {
   return /var\(\s*(--[\w-]+)/.exec(value)?.[1] ?? null;
@@ -440,7 +446,7 @@ export function InspectOverlay({
           weight,
           tracking,
           color: rgbToHex(cs.color),
-          typeToken: typographyTokenByMetrics.get(`${sizePx}px / ${lh}`) ?? null,
+          typeToken: typographyTokenFor(el, sizePx, lh),
           colorToken: tokenFromUtility(el, "text", true),
         };
       }
