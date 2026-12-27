@@ -46,4 +46,4 @@ export function Example() {
 - className 与原生 div 属性只用于布局和无障碍命名，避免覆盖内部语义颜色。
 
 
-Chat Markdown Block 组合单条回复、身份与复制操作。统一正文使用 text-body 的配套字号与行高（14px / 20px），表格使用 bordered / md（14px）。完整排版规范见 chat-markdown-01 指南。
+正文使用 text-reading（14px / 22px），行内代码使用 text-ui（13px / 18px），表格保留 bordered / md 的 text-body（14px / 20px）。流式段落使用普通换行，完成后启用 text-wrap: pretty。中文段落与列表通过 text-autospace 调整中西文间距，短数值和单位尽量同排，复制时保留原文。单条回复、身份与复制操作的组合见 chat-markdown-01 指南。

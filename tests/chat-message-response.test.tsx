@@ -9,6 +9,36 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("ChatMessage response composition", () => {
+  it("keeps the reading size on inline replies without changing user or control typography", () => {
+    const { container, rerender } = render(<ChatMessage from="assistant">Reply</ChatMessage>);
+    const body = () => container.querySelector('[data-slot="chat-message-body"]')!;
+    expect(body().classList.contains("text-reading")).toBe(true);
+    rerender(<ChatMessage from="assistant"><>Processed {3} <strong>tasks</strong></></ChatMessage>);
+    expect(body().classList.contains("text-reading")).toBe(true);
+    expect(body().textContent).toBe("Processed 3 tasks");
+    rerender(<ChatMessage from="user">Question {1}</ChatMessage>);
+    expect(body().classList.contains("text-body")).toBe(true);
+    expect(body().querySelector(".text-reading")).toBeNull();
+    rerender(<ChatMessage from="assistant"><button type="button">Open</button></ChatMessage>);
+    expect(body().classList.contains("text-body")).toBe(true);
+  });
+
+  it("keeps controls, labels and tables outside the reading text in mixed replies", () => {
+    const { container } = render(
+      <ChatMessage from="assistant">
+        <>Saved <em>successfully</em><button type="button">Undo</button></>
+        <span role="status">Synced</span>
+        <table><tbody><tr><td>Row</td></tr></tbody></table>
+      </ChatMessage>
+    );
+    expect(container.textContent).toBe("Saved successfullyUndoSyncedRow");
+    expect(screen.getByText("Saved").closest(".text-reading")).not.toBeNull();
+    expect(screen.getByText("successfully").closest(".text-reading")).not.toBeNull();
+    for (const role of ["button", "status", "cell"]) {
+      expect(screen.getByRole(role).closest(".text-reading")).toBeNull();
+    }
+  });
+
   it("keeps response identity separate from actions without forwarding slot props to the DOM", () => {
     const { container, rerender } = render(<ChatMessage from="assistant" header={<ChatMessageAuthor model="Model" provider="Provider" />} actionsVisibility="always" actions={<button type="button">Action</button>}>Reply</ChatMessage>);
     const author=screen.getByText("Model").closest('[data-slot="chat-message-author"]')!;

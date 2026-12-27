@@ -72,7 +72,7 @@ export function CitedContent<TSource extends CitationSource>({
   }
 
   const body = (
-    <div className="space-y-3 break-words text-body text-fg-muted">
+    <div className="space-y-3 break-words text-body text-fg-muted [[data-ai-response]_&]:text-reading">
       {hasSentences ? paragraphs.map((paragraph) => (
         <p key={paragraph.id}>
           {paragraph.sentences.map((sentence, index) => {
@@ -118,7 +118,7 @@ export function CitedContent<TSource extends CitationSource>({
             );
           })}
         </p>
-      )) : <p>{labels.empty}</p>}
+      )) : <p className="text-body">{labels.empty}</p>}
     </div>
   );
   const preview = (

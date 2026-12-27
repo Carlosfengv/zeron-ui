@@ -182,7 +182,7 @@ export function ChatThread({
         label: entry.text || labels.conversation,
         bookmarked: bookmarks.has(entry.id),
         description: next?.role === "assistant" && next.text
-          ? <Markdown text={next.text.slice(0, 640).split(/\n\s*\n/, 1)[0]} codeVariant="plain" /> : undefined,
+          ? <Markdown className="text-body" text={next.text.slice(0, 640).split(/\n\s*\n/, 1)[0]} codeVariant="plain" /> : undefined,
       }];
     });
   }, [entries, bookmarkedIds, labels.conversation]);
