@@ -18,6 +18,7 @@ import { AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
 import { figmaCaptureToast } from "@docs/components/content/FigmaCaptureToaster";
 import { InspectOverlay } from "@docs/components/playground/InspectOverlay";
+import { PreviewSpacing } from "@docs/components/playground/PreviewSpacing";
 import {
   copyElementToFigma,
   getFigmaCaptureBusy,
@@ -290,13 +291,13 @@ export function ComponentPreview({
         className={cn(
           "relative z-overlay flex shrink-0 items-center justify-between gap-1",
           browserFrame
-            ? "h-11 border-b border-border-subtle bg-surface-floating px-3 sm:grid sm:grid-cols-[minmax(6rem,1fr)_auto_minmax(6rem,1fr)] sm:px-4"
+            ? "@container/preview-bar h-11 border-b border-border-subtle bg-surface-floating px-2 sm:grid sm:grid-cols-[minmax(3.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] sm:px-4"
             : "px-1.5 py-1",
         )}
       >
         <div className={cn("flex min-w-0 items-center gap-1", browserFrame && "sm:justify-self-start")}>
           {browserFrame && (
-            <div aria-hidden="true" className="flex shrink-0 items-center gap-2">
+            <div aria-hidden="true" className="hidden shrink-0 items-center gap-2 @md/preview-bar:flex">
               <span className="size-2.5 rounded-full bg-[#ff5f57]" />
               <span className="size-2.5 rounded-full bg-[#ffbd2e]" />
               <span className="size-2.5 rounded-full bg-[#28c840]" />
@@ -322,16 +323,16 @@ export function ComponentPreview({
             <span className="truncate">block preview / {title.replace(/\.tsx$/, "")}</span>
           </div>
         )}
-        <div className={cn("ml-auto flex shrink-0 items-center gap-1", browserFrame && "sm:ml-0 sm:justify-self-end")}>
+        <div className={cn("ml-auto flex shrink-0 items-center gap-1", browserFrame && "max-w-full overflow-x-auto [scrollbar-width:none] @max-xs/preview-bar:gap-0 sm:ml-0 sm:justify-self-end")}>
           {browserFrame && (
-            <Tabs value={String(tab)} onValueChange={(value) => setTab(Number(value))} variant="segment">
+            <Tabs value={String(tab)} onValueChange={(value) => setTab(Number(value))} variant="segment" className="shrink-0">
               <TabsList activationMode="manual">
-                <TabItem value="0" label={t("preview")} />
-                <TabItem value="1" label={t("code")} {...codeIntentProps} />
+                <TabItem value="0" label={t("preview")} className="@max-xs/preview-bar:px-1.5" />
+                <TabItem value="1" label={t("code")} className="@max-xs/preview-bar:px-1.5" {...codeIntentProps} />
               </TabsList>
             </Tabs>
           )}
-          {!isFullscreen && <PreviewToolbarSlot className="flex items-center empty:hidden" />}
+          {!isFullscreen && <PreviewToolbarSlot className="flex items-center empty:hidden @xs/preview-bar:gap-1" />}
           {inspectable && tab === 0 && (
             <Switch
               label={t("inspect")}
@@ -442,6 +443,7 @@ export function ComponentPreview({
       <div
         className={cn(
           "overflow-hidden",
+          browserFrame && "relative",
           browserFrame || isFullscreen ? "rounded-none border-0" : "rounded-2xl border-hairline border-border",
           (isFullscreen || fill) && "flex min-h-0 flex-1 flex-col",
         )}
@@ -474,6 +476,15 @@ export function ComponentPreview({
           >
             {children}
           </div>
+        )}
+        {browserFrame && (
+          <PreviewSpacing
+            key={title}
+            contentRef={previewRef}
+            active={tab === 0}
+            inspecting={inspecting}
+            onActivate={() => setInspect(false)}
+          />
         )}
         {tab === 1 && (CodeBlock && source.source !== undefined ? (
           <div
