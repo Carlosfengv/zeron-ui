@@ -7,6 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AppProviders } from "@/app/app-providers";
 import { assertLocale } from "@/app/_i18n/locale";
 import { routing } from "@/app/_i18n/routing";
+import { interFontPreload } from "@/app/site-font.mjs";
 import { themeBootstrapScript } from "@/app/theme-bootstrap";
 
 type Props = Readonly<{
@@ -54,6 +55,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
+        <link {...interFontPreload} />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body>

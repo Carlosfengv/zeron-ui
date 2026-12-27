@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compile } from "tailwindcss";
+import { interFontPreload } from "../app/site-font.mjs";
 import {
   registryCssRules,
   registryCssVars,
@@ -182,6 +184,24 @@ describe("semantic token generation", () => {
     const styles = read("app/globals.css");
     expect(styles).toContain('@import "tailwindcss" source(none);\n@import "tw-animate-css";');
     expect(read("package.json")).toContain('"tw-animate-css": "^1.4.0"');
+  });
+
+  it("uses the preloaded, content-versioned Inter file for the full variable weight range", () => {
+    const bytes = readFileSync(join(ROOT, "public", interFontPreload.href));
+    const version = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    expect(bytes.toString("ascii", 0, 4)).toBe("wOF2");
+    expect(interFontPreload).toMatchObject({
+      href: `/fonts/InterVariable.${version}.woff2`,
+      rel: "preload",
+      as: "font",
+      type: "font/woff2",
+      crossOrigin: "anonymous",
+    });
+    const face = renderGlobalsBlock().match(/@font-face\s*\{[^}]*\}/)?.[0];
+    expect(face).toContain('font-family: "Inter"');
+    expect(face).toContain(`src: url("${interFontPreload.href}") format("woff2");`);
+    expect(face).toContain("font-weight: 100 900");
+    expect(face).toContain("font-display: swap");
   });
 
   it("sets a 14px document default without changing the rem-based type scale", () => {

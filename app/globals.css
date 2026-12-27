@@ -15,7 +15,7 @@
 
 @font-face {
   font-family: "Inter";
-  src: url("/fonts/InterVariable.ttf") format("truetype");
+  src: url("/fonts/InterVariable.0a41e5d057a6.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }

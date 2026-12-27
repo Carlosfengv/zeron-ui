@@ -4,6 +4,7 @@ import "../globals.css";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AppProviders } from "@/app/app-providers";
+import { interFontPreload } from "@/app/site-font.mjs";
 import { themeBootstrapScript } from "@/app/theme-bootstrap";
 import messages from "@docs/content/zh-CN/common.json";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        <link {...interFontPreload} />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       {/* Font smoothing (antialiased/grayscale) is set globally in globals.css */}
