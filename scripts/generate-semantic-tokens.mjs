@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { interFontPreload } from "../app/site-font.mjs";
 import {
   colorTokens,
   foregroundColorTokens,
@@ -236,7 +237,7 @@ export function renderGlobalsBlock() {
 
 @font-face {
   font-family: "Inter";
-  src: url("/fonts/InterVariable.ttf") format("truetype");
+  src: url("${interFontPreload.href}") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }

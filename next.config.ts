@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { interFontPreload } from "./app/site-font.mjs";
 import { legacyBlockRedirects, legacyDocRedirects, pathnameOf } from "./docs/manifest";
 import { resolveBuildVersion } from "./docs/components/shell/site/build-version.server";
 import { readCommitArtifactAdditions } from "./docs/lib/commit-artifact-history.server";
@@ -46,6 +47,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   async headers() {
     return [
+      {
+        source: interFontPreload.href,
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       ...getPreviewSourceAssetUrls().map((source) => ({
         source,
         headers: [
