@@ -168,7 +168,7 @@ const blockPreviewSources = {
     "url": "/docs-source/5d71ed4fdbf6bbc67732350640a2839cd6622918a9387e60772b80bd10e4ad13.txt"
   },
   "model-detail-02": {
-    "url": "/docs-source/c360f7ebd939098d342fafccafc0b9b06a461b4b174104128751962a8eddd0f9.txt"
+    "url": "/docs-source/098246701e77c3d8cf75fd83b71608a21768bd349940afa233f7d846ab1e5b80.txt"
   },
   "monitoring-alert-list-01": {
     "url": "/docs-source/1169f7237576c6db4c2ac1359be7d3d8d100d631a57c9045361567bca51b0f30.txt"

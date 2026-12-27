@@ -70,12 +70,20 @@ const overviewStates = {
   unavailable: "down",
 } as const;
 
-const defaultTimelineFormatter = new Intl.DateTimeFormat("en-US", {
-  day: "numeric",
-  hour: "numeric",
-  month: "short",
-  timeZone: "Asia/Shanghai",
-});
+function availabilityFormatter(locale: string, timeZone: string, withMinutes = false) {
+  const date = { month: "short", day: "numeric", timeZone } as const;
+  const time = { hour: "numeric", minute: withMinutes ? "2-digit" : undefined, timeZone } as const;
+  // WebKit and Node join the same US date and time with different literals
+  // ("at" vs a comma). Keep the server and client labels identical.
+  if (locale === "en-US") {
+    const day = new Intl.DateTimeFormat(locale, date);
+    const clock = new Intl.DateTimeFormat(locale, time);
+    return (timestamp: number) => `${day.format(timestamp)}, ${clock.format(timestamp)}`;
+  }
+  return new Intl.DateTimeFormat(locale, { ...date, ...time }).format;
+}
+
+const defaultTimelineFormatter = availabilityFormatter("en-US", "Asia/Shanghai");
 
 const degradedTimelineIndexes = new Set([22, 26, 27, 32]);
 
@@ -83,7 +91,7 @@ const defaultTimeline = Array.from({ length: 72 }, (_, index) => {
   const timestamp = Date.UTC(2026, 8, 5, 1) + index * 60 * 60 * 1000;
 
   return {
-    label: defaultTimelineFormatter.format(timestamp),
+    label: defaultTimelineFormatter(timestamp),
     state: degradedTimelineIndexes.has(index) ? ("degraded" as const) : ("available" as const),
   };
 });
@@ -159,7 +167,7 @@ function TimelineCard({
 }) {
   const end = Math.max(1, timeline.length);
   const items = timeline.map((segment, index) => ({
-    id: `${index}-${segment.label}`,
+    id: String(index),
     status: overviewStates[segment.state],
     ariaLabel: `${segment.label}: ${segment.state}`,
   }));
@@ -213,17 +221,7 @@ function TrendCard({
       }),
     [locale, timeZone]
   );
-  const tooltipFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        month: "short",
-        timeZone,
-      }),
-    [locale, timeZone]
-  );
+  const formatTimestamp = useMemo(() => availabilityFormatter(locale, timeZone, true), [locale, timeZone]);
 
   const series = [
     {
@@ -251,9 +249,9 @@ function TrendCard({
             <LineChart className="h-[320px]" aspectRatio="auto" data={chartData.filter(point => Number.isFinite(point.timestamp)).map(point => ({ ...point, routed: point.routed !== null && Number.isFinite(point.routed) ? point.routed : null, direct: point.direct !== null && Number.isFinite(point.direct) ? point.direct : null }))} xDataKey="timestamp" yDomain={[75, 100]} margin={{ bottom: 36, left: 48, right: 8, top: 12 }} animationDuration={0} yDomainTween={false}>
               <Grid horizontal rowTickValues={[75, 82, 89, 96, 100]} /><XAxis numTicks={7} formatDate={date => axisFormatter.format(date)} /><YAxis tickValues={[75, 82, 89, 96, 100]} formatValue={value => `${value}%`} />
               {series.filter(item => visibleSeries[item.key]).map(item => <Line key={item.key} dataKey={item.key} stroke={chartConfig[item.key].color} strokeWidth={2} curve={curveMonotoneX} fadeEdges={false} animate={false} showMarkers={chartData.length === 1} />)}
-              <ChartTooltip showDatePill={false} indicatorDasharray="3 3" content={({ point }) => <TooltipContent title={tooltipFormatter.format(Number(point.timestamp))} rows={series.filter(item => visibleSeries[item.key]).map(item => ({ label: item.label, color: chartConfig[item.key].color, value: formatPercent(typeof point[item.key] === "number" ? point[item.key] as number : null) }))} />} />
+              <ChartTooltip showDatePill={false} indicatorDasharray="3 3" content={({ point }) => <TooltipContent title={formatTimestamp(Number(point.timestamp))} rows={series.filter(item => visibleSeries[item.key]).map(item => ({ label: item.label, color: chartConfig[item.key].color, value: formatPercent(typeof point[item.key] === "number" ? point[item.key] as number : null) }))} />} />
             </LineChart>
-            <ChartDataTable caption={`Availability (%) · ${timeZone}`} columns={["Time", ...series.map(item => item.label)]} rows={chartData.map((point, index) => ({ id: String(index), label: Number.isFinite(point.timestamp) ? tooltipFormatter.format(point.timestamp) : "—", values: [formatPercent(point.routed), formatPercent(point.direct)] }))} />
+            <ChartDataTable caption={`Availability (%) · ${timeZone}`} columns={["Time", ...series.map(item => item.label)]} rows={chartData.map((point, index) => ({ id: String(index), label: Number.isFinite(point.timestamp) ? formatTimestamp(point.timestamp) : "—", values: [formatPercent(point.routed), formatPercent(point.direct)] }))} />
           </div>
 
           <ChartLegend aria-label="Chart series" className="mt-3" items={series.map((item) => ({ id: item.key, label: item.label, color: chartConfig[item.key].color, value: formatPercent(item.value), pressed: visibleSeries[item.key] }))} onSelect={(id) => {
