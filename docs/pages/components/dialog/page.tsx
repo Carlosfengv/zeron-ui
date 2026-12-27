@@ -245,7 +245,7 @@ export default function DialogDoc() {
       </DocSection>
 
       <DocSection title={t("nestedDialogs")}>
-        <p>{t("nestedBackdropDescription")}</p>
+        <p className="doc-prose">{t("nestedBackdropDescription")}</p>
         <ComponentPreview code={nestedCode}>
           <Dialog>
             <DialogTrigger render={<Button>{t("openParentDialog")}</Button>} />

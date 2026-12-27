@@ -16,12 +16,6 @@
   line-height: 1.06;
 }
 
-.description {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
 .pageContent,
 .body {
   max-width: none;

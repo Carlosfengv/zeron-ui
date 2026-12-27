@@ -53,7 +53,7 @@ export default function SankeyChartDoc() {
     <DocSection title={t("basic")}><ComponentPreview code={code} padding="responsive" preservePreview coverSource fullScreenable standaloneHref={`${locale === "en" ? "/en" : ""}/chart-demo/sankey`}><SankeyDemo /></ComponentPreview></DocSection>
     <DocSection title={t("multiStage")}><ComponentPreview code={multiStageCode} padding="responsive" preservePreview><SankeyDemo multiStage solid /></ComponentPreview></DocSection>
     <DocSection title={t("states")}><ComponentPreview code={'<SankeyChart nodes={[]} links={[]} label="Empty flow" height={160} />'} padding="responsive"><div className="w-full"><SankeyChart nodes={[]} links={[]} label={t("emptyLabel")} height={160} labels={locale !== "en" ? sankeyChartZhLabels : undefined} /></div></ComponentPreview></DocSection>
-    <DocSection title={t("behavior")}><div className="space-y-3 text-body text-fg-muted"><p>{t("dataBehavior")}</p><p>{t("keyboardBehavior")}</p><p>{t("styleBehavior")}</p><p>{t("layering")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-3 doc-prose text-fg-muted"><p>{t("dataBehavior")}</p><p>{t("keyboardBehavior")}</p><p>{t("styleBehavior")}</p><p>{t("layering")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={[
       { name: "nodes / links", type: "readonly SankeyChartNode[] / readonly SankeyChartLink[]", description: t("dataProp") },
       { name: "label / description", type: "string / string?", description: t("labelProp") },

@@ -51,7 +51,7 @@ export default function RingChartDoc() {
     <DocSection title={t("basic")}><figure className="w-full min-w-0" aria-label={t("basic")}><ComponentPreview code={basicCode} padding="responsive" preservePreview><RingDemo mode="basic" labels={labels} locale={locale} /></ComponentPreview></figure></DocSection>
     <DocSection title={t("caps")}><figure className="w-full min-w-0" aria-label={t("caps")}><ComponentPreview code={capsCode} padding="responsive" preservePreview><RingDemo mode="caps" labels={labels} locale={locale} /></ComponentPreview></figure></DocSection>
     <DocSection title={t("geometry")}><figure className="w-full min-w-0" aria-label={t("geometry")}><ComponentPreview code={geometryCode} padding="responsive" preservePreview><RingDemo mode="geometry" labels={labels} locale={locale} /></ComponentPreview></figure></DocSection>
-    <DocSection title={t("behavior")}><div className="space-y-2 text-body text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
+    <DocSection title={t("behavior")}><div className="space-y-2 doc-prose text-fg-muted"><p>{t("contract")}</p><p>{t("keyboard")}</p><p>{t("compatibility")}</p></div></DocSection>
     <DocSection title={t("api")}><PropsTable props={api} /></DocSection>
   </DocPage>;
 }

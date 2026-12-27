@@ -266,7 +266,7 @@ export default function BadgeDoc() {
 
       <DocSection title={t("accessibility")}>
         <div className="flex flex-col gap-3">
-          <p className="max-w-2xl text-body text-fg-muted">
+          <p className="doc-prose text-fg-muted">
             {t("accessibilityDescription")}
           </p>
           <ComponentPreview code={announcedStatusCode}>

@@ -21,7 +21,7 @@ export function DocDetailLoading({
         <span className="sr-only" role="status">{loadingLabel}</span>
         <div aria-busy="true" className="flex flex-col gap-8 px-6">
           <div>
-            <h1 className="text-heading font-bold leading-none text-fg-default">{name}</h1>
+            <h1 className="text-heading font-bold text-fg-default wrap-anywhere">{name}</h1>
             <div aria-hidden="true" className="mt-3 h-4 w-full max-w-2xl animate-pulse rounded bg-surface-raised" />
           </div>
           <div aria-hidden="true" className="space-y-3">

@@ -7,7 +7,7 @@
     "hoverTitle": "将悬停作为预览",
     "hoverBody": "交互在点击前就已开始。离光标最近的可交互元素会获得淡淡的高亮；靠近按钮时，它会略微加重。手指落下前，你已有片刻重新考虑——这正是重点所在。",
     "springTitle": "弹簧物理，而非固定时长",
-    "springBody": "动画使用弹簧，而不是固定时长的缓动。切换开关后立即切回：弹簧会从当前状态接续并反向，而不会先完成第一段动画。`fast`、`moderate` 和 `slow` 三个预设覆盖了组件库的大多数场景。",
+    "springBody": "动画使用弹簧，而不是固定时长的缓动。切换开关后立即切回：弹簧会从当前状态接续并反向，而不会先完成第一段动画。<code>fast</code>、<code>moderate</code> 和 <code>slow</code> 三个预设覆盖了组件库的大多数场景。",
     "compatibilityTitle": "开箱即用的兼容性",
     "compatibilityBody": "基于 shadcn/ui 和 Base UI 构建。你的主题令牌（颜色、圆角、字体）无需改动即可使用。一条 CLI 命令便可安装组件及其所需内容。",
     "customizeTitle": "通过右侧面板自定义",

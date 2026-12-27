@@ -16,7 +16,7 @@ export default async function IconsCollectionPage({ params }: { params: Promise<
       <h1 id="collection-title" className="mt-2 text-heading font-semibold text-fg-default">
         {isEn ? "Multi-Style Semantic Icons" : "多风格语义图标系统"}
       </h1>
-      <p className="mt-2 max-w-2xl text-body text-fg-muted">
+      <p className="mt-2 max-w-2xl text-reading text-fg-muted">
         {isEn
           ? "Use semantic icon slots to keep product code independent of the icon pack. Stroke Rounded is included. Projects with a licensed Pro provider can also enable Bulk and Duotone."
           : "使用语义槽位引用图标，默认提供 Stroke Rounded 线条风格。接入已授权的 Pro Provider 后，项目还可启用填充与双色风格。"}

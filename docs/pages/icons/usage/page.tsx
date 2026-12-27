@@ -13,7 +13,7 @@ export default function IconUsagePage() {
       <DocSection title={t("exampleTitle")}>
         <div className="flex items-center gap-3 rounded-lg border border-border p-4">
           <Search size={20} className="text-fg-default" />
-          <p className="text-body text-fg-muted">{t("exampleDescription")}</p>
+          <p className="doc-prose text-fg-muted">{t("exampleDescription")}</p>
         </div>
       </DocSection>
     </DocPage>

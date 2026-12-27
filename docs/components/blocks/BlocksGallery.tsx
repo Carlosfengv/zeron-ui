@@ -195,7 +195,7 @@ export function BlocksGallery({ localePrefix = "", collection = "blocks" }: { lo
           <PageBody className="h-auto max-w-[1620px] overflow-visible p-4 sm:px-[18px] sm:py-5">
             <header className="border-b border-border pb-5">
               <h1 id="artifact-gallery-title" className="text-heading font-semibold text-fg-default">{text.galleryTitle}</h1>
-              <p className="mt-2 max-w-3xl text-body text-fg-muted">{text.galleryDescription}</p>
+              <p className="mt-2 max-w-3xl text-reading text-fg-muted">{text.galleryDescription}</p>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 <button
                   type="button"

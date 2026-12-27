@@ -116,12 +116,12 @@ export default async function DataGridDoc({ locale }: { locale: AppLocale }) {
       </DocSection>
 
       <DocSection title={t("interactionModel")}>
-        <div className="grid gap-3 text-body text-fg-muted sm:grid-cols-2">
+        <div className="grid gap-3 text-fg-muted sm:grid-cols-2">
           <div className="border border-border-subtle bg-surface-raised p-4 rounded-xl">
-            {t("moveAndEdit")}
+            <p className="doc-prose">{t("moveAndEdit")}</p>
           </div>
           <div className="border border-border-subtle bg-surface-raised p-4 rounded-xl">
-            {t("rangeControls")}
+            <p className="doc-prose">{t("rangeControls")}</p>
           </div>
         </div>
       </DocSection>

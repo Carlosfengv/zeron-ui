@@ -264,7 +264,7 @@ export default function EmptyDoc() {
       </DocSection>
 
       <DocSection title={t("usage")}>
-        <div id="usage" className="flex max-w-2xl flex-col gap-3 text-body text-fg-muted">
+        <div id="usage" className="flex flex-col gap-3 doc-prose text-fg-muted">
           <p>{t("usageBody")}</p>
           <p>{t("loadingBody")}</p>
           <p>{t("actionBody")}</p>
@@ -272,7 +272,7 @@ export default function EmptyDoc() {
       </DocSection>
 
       <DocSection title={t("accessibility")}>
-        <div className="flex max-w-2xl flex-col gap-3 text-body text-fg-muted">
+        <div className="flex flex-col gap-3 doc-prose text-fg-muted">
           <p>{t("accessibilityBody")}</p>
           <p>{t("announcementBody")}</p>
           <p>{t("mediaAccessibilityBody")}</p>

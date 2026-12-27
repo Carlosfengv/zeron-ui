@@ -114,10 +114,10 @@ export function RelatedBlocksSection({ componentSlug }: { componentSlug: string 
   return (
     <section className="flex flex-col gap-3 border-t border-border pt-6">
       <div>
-        <h2 className="text-title font-semibold leading-none text-fg-default">
+        <h2 className="text-title font-semibold text-fg-default">
           {isEn ? "Used in Pages & Blocks" : "真实成品页面与模块参考"}
         </h2>
-        <p className="mt-1.5 text-body text-fg-muted">
+        <p className="doc-prose mt-2 text-fg-muted">
           {isEn
             ? "See how this component is composed with surrounding surfaces and controls in production templates."
             : "查看该组件在真实产品页面与业务模块中的空间配比和搭配效果。"}

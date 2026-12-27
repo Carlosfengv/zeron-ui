@@ -40,10 +40,10 @@ export function AgentGuide({ collection, slug, className }: AgentGuideProps) {
   return (
     <section className={cn("flex flex-col gap-3", className)}>
       <div>
-        <h2 className="text-title font-semibold leading-none text-fg-default">
+        <h2 className="text-title font-semibold text-fg-default">
           {copy.title}
         </h2>
-        <p className="mt-2 max-w-3xl text-body text-fg-muted">
+        <p className="doc-prose mt-2 text-fg-muted">
           {copy.description}
         </p>
       </div>

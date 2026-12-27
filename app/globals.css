@@ -482,6 +482,32 @@ h1, h2, h3 {
   }
 }
 
+/* Only constrain explanatory copy. Previews, controls, tables and code
+   samples keep the full section width and their own type scale. */
+@layer utilities {
+  .doc-prose,
+  .doc-section > :is(p, ul.list-disc, ol.list-decimal).text-body {
+    @apply text-reading;
+    max-inline-size: 65ch;
+    overflow-wrap: anywhere;
+
+    &:lang(zh) {
+      max-inline-size: 44em;
+      max-inline-size: 44ic;
+      text-autospace: normal;
+    }
+
+    & > code,
+    & > li > code {
+      @apply text-ui;
+    }
+
+    :is(code, kbd, samp) {
+      text-autospace: no-autospace;
+    }
+  }
+}
+
 /* Theme-toggle cross-fade: ThemeProvider adds `.transitioning` around the
    class swap. Dense charts inherit a zero duration to avoid per-cell tweens. */
 html.transitioning :not([data-theme-transition="instant"], [data-theme-transition="instant"] *),

@@ -342,7 +342,7 @@ export default function ButtonGroupDoc() {
       </DocSection>
 
       <DocSection title={t("accessibility")}>
-        <div className="flex max-w-3xl flex-col gap-2 text-body text-fg-muted">
+        <div className="flex flex-col gap-2 doc-prose text-fg-muted">
           <p>{t("accessibilityGroup")}</p>
           <p>{t("accessibilityKeyboard")}</p>
           <p>{t("accessibilitySelection")}</p>

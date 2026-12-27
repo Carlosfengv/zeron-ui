@@ -13,7 +13,7 @@ export default function IconsOverviewPage() {
       <DocSection title={t("modelTitle")}>
         <div className="flex items-start gap-3 rounded-lg border border-border p-4">
           <Palette className="mt-0.5 shrink-0 text-brand" size={20} />
-          <p className="text-body text-fg-muted">{t("modelDescription")}</p>
+          <p className="doc-prose text-fg-muted">{t("modelDescription")}</p>
         </div>
       </DocSection>
     </DocPage>

@@ -52,11 +52,11 @@ export function DocPage({
   return (
     <div className="flex flex-col gap-8 px-6">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-heading text-fg-default leading-none mb-2 font-bold">
+        <div className="min-w-0">
+          <h1 className="mb-2 text-heading font-bold text-fg-default wrap-anywhere">
             {title}
           </h1>
-          <p className="text-body text-fg-muted">
+          <p className="doc-prose text-fg-muted">
             {slug && meta.has(`descriptions.${slug}`) ? meta(`descriptions.${slug}`) : description}
           </p>
         </div>
@@ -66,7 +66,7 @@ export function DocPage({
       {slug && registrySlug && showInstall && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-title text-fg-default leading-none font-semibold">
+            <h2 className="text-title font-semibold text-fg-default">
               {installationLabel ?? t("installation")}
             </h2>
             {collection === "components" && (
@@ -97,8 +97,8 @@ export function DocPage({
 
 export function DocSection({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <div id={id} className="flex scroll-mt-6 flex-col gap-3">
-      <h2 className="text-title text-fg-default leading-none font-semibold">
+    <div id={id} className="doc-section flex scroll-mt-6 flex-col gap-3">
+      <h2 className="text-title font-semibold text-fg-default">
         {title}
       </h2>
       {children}

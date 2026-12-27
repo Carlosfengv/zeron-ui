@@ -328,11 +328,7 @@ export default function ScrollbarsDoc() {
       }
     >
       <DocSection title={t("problem")}>
-        <div className="flex flex-col gap-3 text-body text-fg-muted">
-          <p>
-            {t("problemBody")}
-          </p>
-        </div>
+        <P>{t("problemBody")}</P>
         <ProblemDemo />
       </DocSection>
 
