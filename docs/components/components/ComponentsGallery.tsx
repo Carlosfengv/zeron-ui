@@ -231,6 +231,8 @@ function ComponentNavigationItem({ active, entry, href }: { active: boolean; ent
   );
 }
 
+const scrollInterruptKeys = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+
 export function ComponentsGallery({ localePrefix = "" }: { localePrefix?: string }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -239,6 +241,8 @@ export function ComponentsGallery({ localePrefix = "" }: { localePrefix?: string
   const contentRef = useRef<HTMLDivElement>(null);
   const galleryTitleRef = useRef<HTMLHeadingElement>(null);
   const initialSectionRef = useRef<ComponentSection | null | undefined>(undefined);
+  const isProgrammaticScrollRef = useRef(false);
+  const releaseScrollLockRef = useRef<(() => void) | null>(null);
   const [section, setSection] = useState<ComponentSection | null>(null);
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const language = localePrefix === "/en" ? "en" : "zh";
@@ -272,14 +276,102 @@ export function ComponentsGallery({ localePrefix = "" }: { localePrefix?: string
     normalizedQuery ? `“${query.trim()}”` : null,
   ].filter(Boolean).join(" · ") || text.all;
 
+  const getScrollRoot = useCallback(() => {
+    const layout = layoutRef.current;
+    const content = contentRef.current;
+    if (!layout || !content) return null;
+    return [content, layout].find((node) => node.scrollHeight > node.clientHeight + 1) ?? null;
+  }, []);
+
+  const lockScrollSpy = useCallback((scrollRoot: HTMLElement, behavior: ScrollBehavior) => {
+    releaseScrollLockRef.current?.();
+    isProgrammaticScrollRef.current = true;
+
+    const supportsScrollEnd = "onscrollend" in window;
+    const idleDelay = behavior === "auto" ? 100 : supportsScrollEnd ? 250 : 150;
+    let idleTimer = 0;
+
+    const unlock = () => {
+      window.clearTimeout(idleTimer);
+      isProgrammaticScrollRef.current = false;
+      scrollRoot.removeEventListener("scroll", scheduleIdleUnlock);
+      scrollRoot.removeEventListener("scrollend", unlock);
+      scrollRoot.removeEventListener("wheel", unlock);
+      scrollRoot.removeEventListener("touchmove", unlock);
+      scrollRoot.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+      if (releaseScrollLockRef.current === unlock) {
+        releaseScrollLockRef.current = null;
+      }
+    };
+
+    const scheduleIdleUnlock = () => {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(unlock, idleDelay);
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if ((event.target as Element | null)?.closest("[data-slot=page-sidebar]")) return;
+      unlock();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!scrollInterruptKeys.has(event.key)) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-slot=page-sidebar], input, textarea, [contenteditable]")) return;
+      unlock();
+    };
+
+    releaseScrollLockRef.current = unlock;
+    scrollRoot.addEventListener("scroll", scheduleIdleUnlock, { passive: true });
+    scrollRoot.addEventListener("scrollend", unlock, { once: true });
+    scrollRoot.addEventListener("wheel", unlock, { passive: true });
+    scrollRoot.addEventListener("touchmove", unlock, { passive: true });
+    scrollRoot.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    window.addEventListener("keydown", handleKeyDown, { passive: true });
+    scheduleIdleUnlock();
+  }, []);
+
   const scrollToSection = useCallback((nextSection: ComponentSection | null, behavior: ScrollBehavior = "smooth") => {
     const target = nextSection
       ? document.getElementById(`component-group-${nextSection}`)
       : galleryTitleRef.current;
     if (!target) return;
+
+    const resolvedBehavior: ScrollBehavior =
+      behavior === "smooth" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : behavior;
+    const scrollRoot = getScrollRoot();
+
+    if (!scrollRoot) {
+      releaseScrollLockRef.current?.();
+      setSection(nextSection);
+      target.scrollIntoView({ behavior: resolvedBehavior, block: "start" });
+      return;
+    }
+
+    const scrollMarginTop = Number.parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0;
+    const rawTop = nextSection === null && scrollRoot === contentRef.current
+      ? 0
+      : scrollRoot.scrollTop + target.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top - scrollMarginTop;
+    const maxScrollTop = Math.max(0, scrollRoot.scrollHeight - scrollRoot.clientHeight);
+    const targetTop = Math.min(Math.max(0, rawTop), maxScrollTop);
+
+    if (Math.abs(targetTop - scrollRoot.scrollTop) < 1) {
+      releaseScrollLockRef.current?.();
+      setSection(nextSection);
+      return;
+    }
+
+    lockScrollSpy(scrollRoot, resolvedBehavior);
     setSection(nextSection);
-    target.scrollIntoView({ behavior, block: "start" });
-  }, []);
+    if (typeof scrollRoot.scrollTo === "function") {
+      scrollRoot.scrollTo({ top: targetTop, behavior: resolvedBehavior });
+    } else {
+      scrollRoot.scrollTop = targetTop;
+    }
+  }, [getScrollRoot, lockScrollSpy]);
 
   const selectSection = useCallback((nextSection: ComponentSection | null) => {
     const hash = nextSection ? `#component-group-${nextSection}` : "";
@@ -304,9 +396,11 @@ export function ComponentsGallery({ localePrefix = "" }: { localePrefix?: string
 
     let frame = 0;
     const updateActiveSection = () => {
+      if (isProgrammaticScrollRef.current) return;
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
-        const scrollRoot = [content, layout].find((node) => node.scrollHeight > node.clientHeight + 1);
+        if (isProgrammaticScrollRef.current) return;
+        const scrollRoot = getScrollRoot();
         const activationLine = (scrollRoot?.getBoundingClientRect().top ?? 0) + 32;
         const visibleSections = componentSections
           .map((item) => ({ item, node: document.getElementById(`component-group-${item}`) }))
@@ -333,13 +427,14 @@ export function ComponentsGallery({ localePrefix = "" }: { localePrefix?: string
     updateActiveSection();
 
     return () => {
+      releaseScrollLockRef.current?.();
       window.cancelAnimationFrame(frame);
       content.removeEventListener("scroll", updateActiveSection);
       layout.removeEventListener("scroll", updateActiveSection);
       window.removeEventListener("resize", updateActiveSection);
       resizeObserver?.disconnect();
     };
-  }, [componentGroups]);
+  }, [componentGroups, getScrollRoot]);
 
   return (
     <section aria-labelledby="component-gallery-title" className="flex h-full min-h-0 w-full bg-surface-base">
