@@ -171,9 +171,10 @@ for (const scenario of ["network", "compatibility", "installer", "success", "ada
 }
 
 test("prints the package version without a command", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   const output = outputBuffer();
   assert.equal(await runCli(["--version"], { stdout: output.stream }), 0);
-  assert.equal(output.value(), "0.2.0-beta.18\n");
+  assert.equal(output.value(), `${manifest.version}\n`);
 });
 
 test("checks the supported Node range", () => {

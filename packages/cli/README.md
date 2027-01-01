@@ -25,8 +25,8 @@ starter body colors to Zeron's semantic colors, so the starter's unlayered CSS
 does not block dark mode. Custom colors and stylesheets with imports other than
 `tailwindcss` and `tw-animate-css` keep their body colors unchanged.
 Custom colors and unrelated body styles are preserved.
-For an existing installation missing these mappings, use `zeron-ui add surfaces`
-after the corrected Registry is published. If initialization stopped after
+For an existing installation missing these mappings, use `zeron-ui add surfaces`.
+If initialization stopped after
 configuration was created, retry `zeron-ui add surfaces utils` with the same
 `--registry` option. Review existing file conflicts before using `--overwrite`.
 
@@ -98,22 +98,18 @@ it does not silently create a second component tree. When an application has
 `src`, aliases for these Registry items must resolve to the corresponding `src`
 locations. Arbitrary output directories are not supported by this installer.
 
-The local source CLI also restores encoded Registry image/font assets to their
+The CLI restores encoded Registry image/font assets to their
 original bytes after installation. Binary targets participate in the same
-preflight conflict checks and install receipts as source files. A Registry that
-uses the `zeron:base64:` asset transport requires this CLI implementation; the
-underlying shadcn installer alone writes the transport string. Verify the
-published CLI/Registry pair before relying on this local capability publicly.
+preflight conflict checks and install receipts as source files.
 
-## Migration inspection (local development)
+## Migration inspection
 
-The source CLI now includes read-only migration helpers. These commands are not
-an automatic replacement engine, and availability in a published CLI must be
-checked with `--help` before use.
+Use the read-only migration commands to inventory a project and check its
+migration plan.
 
 ```sh
-node packages/cli/src/index.js swap scan --cwd /path/to/app --json
-node packages/cli/src/index.js swap check --cwd /path/to/app --plan .zeron/migrations/example/plan.json --json
+npx zeron-ui swap scan --cwd /path/to/app --json
+npx zeron-ui swap check --cwd /path/to/app --plan .zeron/migrations/example/plan.json --json
 ```
 
 `scan` inventories source imports (including re-exports), JSX, CSS tokens and
